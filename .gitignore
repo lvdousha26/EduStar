@@ -58,3 +58,5 @@ replay_pid*
 # Maven
 # ==============================
 .m2repo/
+
+package-lock.json
