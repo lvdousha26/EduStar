@@ -1,0 +1,62 @@
+# ==============================
+# 依赖
+# ==============================
+node_modules/
+
+# ==============================
+# 构建产物
+# ==============================
+frontend/dist/
+backend/target/
+out/
+*.class
+
+# ==============================
+# IDE 和编辑器配置
+# ==============================
+.idea/
+.vscode/
+*.iml
+
+# ==============================
+# 操作系统文件
+# ==============================
+.DS_Store
+Thumbs.db
+
+# ==============================
+# 密钥和本地配置（绝对不准提交）
+# ==============================
+.env
+.env.*
+application-local.yml
+backend/src/main/resources/application.yml
+backend/src/main/resources/application-local.yml
+backend/src/main/resources/application-dev.yml
+backend/src/main/resources/application-test.yml
+
+# ==============================
+# 上传文件
+# ==============================
+uploads/
+backend/uploads/
+
+# ==============================
+# 日志
+# ==============================
+*.log
+backend/logs/
+logs/
+
+# ==============================
+# JVM 崩溃日志
+# ==============================
+hs_err_pid*
+replay_pid*
+
+# ==============================
+# Maven
+# ==============================
+.m2repo/
+
+package-lock.json

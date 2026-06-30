@@ -1,0 +1,8 @@
+# 默认忽略的文件
+/../../../:edu-star/.idea/shelf/
+/../../../:edu-star/.idea/workspace.xml
+# 基于编辑器的 HTTP 客户端请求
+/../../../:edu-star/.idea/httpRequests/
+# Datasource local storage ignored files
+/../../../:edu-star/.idea/dataSources/
+/../../../:edu-star/.idea/dataSources.local.xml
