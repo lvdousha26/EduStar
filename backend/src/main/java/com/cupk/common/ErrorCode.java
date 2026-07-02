@@ -21,7 +21,16 @@ public enum ErrorCode {
     UNAUTHORIZED(401, "用户未登录"),
 
     /** JWT过期 */
-    TOKEN_EXPIRED(401, "用户令牌已过期");
+    TOKEN_EXPIRED(401, "用户令牌已过期"),
+
+    /** 请求参数错误 */
+    BAD_REQUEST(400, "请求参数错误"),
+
+    /** 验证码错误或过期 */
+    VERIFY_CODE_INVALID(10007, "验证码错误或过期"),
+
+    /** 验证码发送过于频繁 */
+    VERIFY_CODE_SEND_TOO_FREQUENT(400, "请稍后再试");
 
     /** 错误码 */
     private final int code;
