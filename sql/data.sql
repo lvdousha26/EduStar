@@ -1,9 +1,9 @@
 USE edu_star;
 
 INSERT INTO sys_role (id, role_id, role_name) VALUES
-(1, 1, '管理员'),
-(2, 2, '教师'),
-(3, 3, '学生');
+(1, 1, 'ADMIN'),
+(2, 2, 'TEACHER'),
+(3, 3, 'STUDENT');
 
 INSERT INTO user (id, username, password, real_name, phone, email, avatar_url, status, last_login_time, create_time, update_time) VALUES
 (1,  'admin',           '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '系统管理员',   '13800000001', 'admin@edustar.com',      NULL, 1, '2026-01-15 08:00:00', '2025-12-01 09:00:00', '2026-01-15 08:00:00'),
