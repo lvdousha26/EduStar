@@ -1,0 +1,89 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+import request from '@/shared/utils/request'
+import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, clearAuth, ROLES, ADMIN_ROLES } from '@/shared/utils/auth'
+
+export const useAuthStore = defineStore('auth', () => {
+  const user = ref(null)
+  const roles = ref([])
+  const menus = ref([])
+  const buttons = ref([])
+  const dataScope = ref(null)
+
+  const isLoggedIn = computed(() => !!getAccessToken())
+  const isAdmin = computed(() => roles.value.some((r) => ADMIN_ROLES.includes(r.roleCode)))
+  const isStudent = computed(() => roles.value.some((r) => r.roleCode === ROLES.STUDENT))
+
+  async function login(credentials, loginType = 'student') {
+    const url = loginType === 'admin' ? '/auth/admin/login' : '/auth/student/login'
+    const res = await request.post(url, credentials)
+    setAccessToken(res.data.accessToken)
+    setRefreshToken(res.data.refreshToken)
+    user.value = res.data.userInfo
+    roles.value = res.data.userInfo?.roles || []
+    return res
+  }
+
+  async function logout() {
+    try {
+      await request.post('/auth/logout')
+    } finally {
+      clearAuth()
+      user.value = null
+      roles.value = []
+      menus.value = []
+      buttons.value = []
+      dataScope.value = null
+    }
+  }
+
+  async function fetchUserInfo() {
+    const res = await request.get('/auth/me')
+    user.value = res.data
+    roles.value = res.data?.roles || []
+    return res
+  }
+
+  async function fetchPermissions() {
+    const res = await request.get('/auth/permissions')
+    menus.value = res.data?.menus || []
+    buttons.value = res.data?.buttons || []
+    dataScope.value = res.data?.dataScope || null
+    return res
+  }
+
+  async function sendVerifyCode(email, purpose = 'REGISTER') {
+    return await request.post('/auth/send-verify-code', { email, purpose })
+  }
+
+  async function register(data) {
+    return await request.post('/auth/register', data)
+  }
+
+  async function refreshAccessToken() {
+    const refreshToken = getRefreshToken()
+    if (!refreshToken) throw new Error('无刷新令牌')
+    const res = await request.post('/auth/refresh', { refreshToken })
+    setAccessToken(res.data.accessToken)
+    setRefreshToken(res.data.refreshToken)
+    return res
+  }
+
+  return {
+    user,
+    roles,
+    menus,
+    buttons,
+    dataScope,
+    isLoggedIn,
+    isAdmin,
+    isStudent,
+    login,
+    logout,
+    fetchUserInfo,
+    fetchPermissions,
+    sendVerifyCode,
+    register,
+    refreshAccessToken,
+  }
+})
