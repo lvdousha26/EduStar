@@ -1,17 +1,11 @@
 <script setup>
+import HomeBanner from '@/student/components/HomeBanner.vue'
 </script>
 
 <template>
   <div class="page-container">
-    <!-- 区块1: Banner轮播占位 -->
-    <div class="banner-placeholder glass-card" style="height: 400px; margin-bottom: 24px;">
-      <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: var(--color-text-secondary);">
-        <div style="text-align: center;">
-          <el-icon :size="48"><PictureFilled /></el-icon>
-          <p style="margin-top: 12px;">Banner 轮播区（D 实现）</p>
-        </div>
-      </div>
-    </div>
+    <!-- 区块1: Banner轮播 -->
+    <HomeBanner />
 
     <!-- 区块2: 统计卡片 -->
     <div class="stats-row" style="display: flex; gap: 16px; margin-bottom: 24px;">
