@@ -4,17 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="26904dd9-755d-46c1-a66d-ebbd14cd0574" name="更改" comment="">
-      <change afterPath="E:/edu-star/.gitignore" afterDir="false" />
-      <change afterPath="E:/edu-star/.idea/.gitignore" afterDir="false" />
-      <change afterPath="E:/edu-star/.idea/misc.xml" afterDir="false" />
-      <change afterPath="E:/edu-star/.idea/modules.xml" afterDir="false" />
-      <change afterPath="E:/edu-star/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="E:/edu-star/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="E:/edu-star/docs/Git代码管理规范.md" afterDir="false" />
-      <change afterPath="E:/edu-star/edu-star.iml" afterDir="false" />
-      <change afterPath="E:/edu-star/sql/data.sql" afterDir="false" />
-      <change afterPath="E:/edu-star/sql/schema.sql" afterDir="false" />
+    <list default="true" id="26904dd9-755d-46c1-a66d-ebbd14cd0574" name="更改" comment="doc(project): 为项目增加了README.md的命令行快速运行内容">
+      <change beforePath="E:/edu-star/.idea/workspace.xml" beforeDir="false" afterPath="E:/edu-star/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -22,38 +13,48 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="E:/edu-star" value="feature/project-requirements-doc" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="E:/edu-star" />
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 7
-}]]></component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="CurrentFile" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 7
+}</component>
   <component name="ProjectId" id="3FqFK91FJVCBDppy6LIVLnNPl0j" />
   <component name="ProjectLevelVcsManager" settingsEditedManually="true" />
   <component name="ProjectViewState">
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "git-widget-placeholder": "master",
-    "junie.onboarding.icon.badge.shown": "true",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "E:/edu-star/docs",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "project.propVCSSupport.DirectoryMappings",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;develop&quot;,
+    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;E:/algorithm-animation&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;project.propVCSSupport.DirectoryMappings&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;C:\\Program Files\\JetBrains\\IntelliJ IDEA 2024.3.4\\plugins\\javascript-plugin\\jsLanguageServicesImpl\\external&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   },
-  "keyToStringList": {
-    "DatabaseDriversLRU": [
-      "mysql"
+  &quot;keyToStringList&quot;: {
+    &quot;DatabaseDriversLRU&quot;: [
+      &quot;mysql&quot;
     ]
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="E:\edu-star\docs" />
@@ -76,15 +77,58 @@
       <option name="presentableId" value="Default" />
       <updated>1782794626861</updated>
       <workItem from="1782794628104" duration="784000" />
+      <workItem from="1782795430538" duration="4123000" />
+      <workItem from="1782880842787" duration="8565000" />
+      <workItem from="1782956442507" duration="1498000" />
     </task>
+    <task id="LOCAL-00001" summary="feat: 初始化项目结构">
+      <option name="closed" value="true" />
+      <created>1782795881294</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1782795881294</updated>
+    </task>
+    <task id="LOCAL-00002" summary="feat(project): 初始化项目结构">
+      <option name="closed" value="true" />
+      <created>1782796351514</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1782796351514</updated>
+    </task>
+    <task id="LOCAL-00003" summary="doc(project): 为项目增加了README.md的命令行快速运行内容">
+      <option name="closed" value="true" />
+      <created>1782796620590</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1782796620590</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
   <component name="VcsManagerConfiguration">
     <ignored-roots>
       <path value="E:/edu-star/backend" />
     </ignored-roots>
+    <MESSAGE value="feat: 初始化项目结构" />
+    <MESSAGE value="feat(project): 初始化项目结构" />
+    <MESSAGE value="doc(project): 为项目增加了README.md的命令行快速运行内容" />
+    <option name="LAST_COMMIT_MESSAGE" value="doc(project): 为项目增加了README.md的命令行快速运行内容" />
   </component>
 </project>
