@@ -21,7 +21,7 @@ function goBack() {
         <el-dropdown trigger="click">
           <span class="user-dropdown">
             <el-avatar :size="28" :icon="UserFilled" />
-            <span class="username">{{ auth.user?.realName || '管理员' }}</span>
+            <span class="username">{{ auth.user?.realName || '教师' }}</span>
             <el-icon :size="12"><ArrowDown /></el-icon>
           </span>
           <template #dropdown>

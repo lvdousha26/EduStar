@@ -35,9 +35,8 @@ export function isAdminPath(path) {
 }
 
 export const ROLES = Object.freeze({
-  ADMIN: 'ADMIN',
   TEACHER: 'TEACHER',
   STUDENT: 'STUDENT',
 })
 
-export const ADMIN_ROLES = [ROLES.ADMIN, ROLES.TEACHER]
+export const TEACHER_ROLES = [ROLES.TEACHER]
