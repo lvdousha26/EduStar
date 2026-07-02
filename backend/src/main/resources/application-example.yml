@@ -6,3 +6,12 @@ spring:
     username: ${backend.datasource.username:your-database-username}
     password: ${backend.datasource.password:your-database-password}
     driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+app:
+  jwt:
+    secret: ${backend.sha256.secret:your-sha256-secret}
+    expire-minutes: 60
