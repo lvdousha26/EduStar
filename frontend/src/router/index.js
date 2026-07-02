@@ -12,7 +12,7 @@ const routes = [
   {
     path: '/admin',
     component: () => import('@/admin/layouts/AdminLayout.vue'),
-    meta: { auth: true, roles: ['ADMIN', 'TEACHER'] },
+    meta: { auth: true, roles: ['TEACHER'] },
     children: [
       {
         path: '',
