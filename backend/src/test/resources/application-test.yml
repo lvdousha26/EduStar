@@ -1,0 +1,8 @@
+# ==================== 测试环境专用配置 ====================
+# 数据源和 MyBatis-Plus 配置继承自 main/resources/application.yml
+# 此处仅覆盖测试所需的差异项
+
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
