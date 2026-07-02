@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: edu-star-backend
+  datasource:
+    url: ${backend.datasource.url:jdbc:mysql://localhost:3306/edu_star?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false}
+    username: ${backend.datasource.username:your-database-username}
+    password: ${backend.datasource.password:your-database-password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
