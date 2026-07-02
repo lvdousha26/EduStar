@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import request from '@/shared/utils/request'
-import { getAccessToken, setAccessToken, setRefreshToken, clearAuth } from '@/shared/utils/auth'
+import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, clearAuth } from '@/shared/utils/auth'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -52,6 +52,23 @@ export const useAuthStore = defineStore('auth', () => {
     return res
   }
 
+  async function sendVerifyCode(email, purpose = 'REGISTER') {
+    return await request.post('/auth/send-verify-code', { email, purpose })
+  }
+
+  async function register(data) {
+    return await request.post('/auth/register', data)
+  }
+
+  async function refreshAccessToken() {
+    const refreshToken = getRefreshToken()
+    if (!refreshToken) throw new Error('无刷新令牌')
+    const res = await request.post('/auth/refresh', { refreshToken })
+    setAccessToken(res.data.accessToken)
+    setRefreshToken(res.data.refreshToken)
+    return res
+  }
+
   return {
     user,
     roles,
@@ -65,5 +82,8 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     fetchUserInfo,
     fetchPermissions,
+    sendVerifyCode,
+    register,
+    refreshAccessToken,
   }
 })

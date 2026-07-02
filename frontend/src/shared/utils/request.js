@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { getAccessToken, clearAuth } from './auth'
+import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, clearAuth } from './auth'
 import { ElMessage } from 'element-plus'
 
 const request = axios.create({
@@ -7,6 +7,19 @@ const request = axios.create({
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 })
+
+let isRefreshing = false
+let refreshQueue = []
+
+function resolveRefreshQueue(token) {
+  refreshQueue.forEach(({ resolve }) => resolve(token))
+  refreshQueue = []
+}
+
+function rejectRefreshQueue(error) {
+  refreshQueue.forEach(({ reject }) => reject(error))
+  refreshQueue = []
+}
 
 request.interceptors.request.use(
   (config) => {
@@ -28,9 +41,43 @@ request.interceptors.response.use(
     }
     return data
   },
-  (error) => {
-    const status = error.response?.status
-    if (status === 401) {
+  async (error) => {
+    const { config, response } = error
+    const status = response?.status
+
+    if (status === 401 && !config.url?.includes('/auth/refresh')) {
+      const refreshToken = getRefreshToken()
+      if (refreshToken && !config._retry) {
+        config._retry = true
+
+        if (isRefreshing) {
+          return new Promise((resolve, reject) => {
+            refreshQueue.push({ resolve, reject })
+          }).then((token) => {
+            config.headers.Authorization = `Bearer ${token}`
+            return request(config)
+          })
+        }
+
+        isRefreshing = true
+        try {
+          const res = await request.post('/auth/refresh', { refreshToken })
+          setAccessToken(res.data.accessToken)
+          setRefreshToken(res.data.refreshToken)
+          resolveRefreshQueue(res.data.accessToken)
+          config.headers.Authorization = `Bearer ${res.data.accessToken}`
+          return request(config)
+        } catch {
+          rejectRefreshQueue(new Error('刷新失败'))
+          clearAuth()
+          const isAdmin = window.location.pathname.startsWith('/admin')
+          window.location.href = isAdmin ? '/admin/login' : '/student/login'
+          return Promise.reject(error)
+        } finally {
+          isRefreshing = false
+        }
+      }
+
       clearAuth()
       const isAdmin = window.location.pathname.startsWith('/admin')
       window.location.href = isAdmin ? '/admin/login' : '/student/login'
