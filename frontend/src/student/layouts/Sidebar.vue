@@ -15,7 +15,7 @@ const menuItems = [
   { path: '/student/home', icon: 'HomeFilled', label: '首页' },
   { path: '/student/courses', icon: 'Reading', label: '课程中心' },
   { path: '/student/challenges', icon: 'VideoGame', label: '闯关学习' },
-  { path: '/student/messages', icon: 'ChatDotRound', label: '消息中心', badge: 0 },
+  { path: '/student/messages', icon: 'ChatDotRound', label: '消息中心' },
   { path: '/student/homeworks', icon: 'Document', label: '我的作业' },
   { path: '/student/grades', icon: 'DataAnalysis', label: '我的成绩' },
   { path: '/student/notices', icon: 'Bell', label: '校园公告' },
@@ -27,7 +27,7 @@ const menuItems = [
 ]
 
 function isActive(path) {
-  return route.path === path || route.path.startsWith(path + '/')
+  return route.path === path || route.path.startsWith(path) && route.path.charAt(path.length) === '/'
 }
 
 function navigateTo(path) {

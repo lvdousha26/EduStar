@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import request from '@/shared/utils/request'
-import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, clearAuth } from '@/shared/utils/auth'
+import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, clearAuth, ROLES, ADMIN_ROLES } from '@/shared/utils/auth'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -11,8 +11,8 @@ export const useAuthStore = defineStore('auth', () => {
   const dataScope = ref(null)
 
   const isLoggedIn = computed(() => !!getAccessToken())
-  const isAdmin = computed(() => roles.value.some((r) => ['ADMIN', 'TEACHER'].includes(r.roleCode)))
-  const isStudent = computed(() => roles.value.some((r) => r.roleCode === 'STUDENT'))
+  const isAdmin = computed(() => roles.value.some((r) => ADMIN_ROLES.includes(r.roleCode)))
+  const isStudent = computed(() => roles.value.some((r) => r.roleCode === ROLES.STUDENT))
 
   async function login(credentials, loginType = 'student') {
     const url = loginType === 'admin' ? '/auth/admin/login' : '/auth/student/login'

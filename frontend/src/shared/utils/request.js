@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, clearAuth } from './auth'
+import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, clearAuth, isAdminPath } from './auth'
 import { ElMessage } from 'element-plus'
 
 const request = axios.create({
@@ -70,7 +70,7 @@ request.interceptors.response.use(
         } catch {
           rejectRefreshQueue(new Error('刷新失败'))
           clearAuth()
-          const isAdmin = window.location.pathname.startsWith('/admin')
+          const isAdmin = isAdminPath(window.location.pathname)
           window.location.href = isAdmin ? '/admin/login' : '/student/login'
           return Promise.reject(error)
         } finally {
@@ -79,7 +79,7 @@ request.interceptors.response.use(
       }
 
       clearAuth()
-      const isAdmin = window.location.pathname.startsWith('/admin')
+      const isAdmin = isAdminPath(window.location.pathname)
       window.location.href = isAdmin ? '/admin/login' : '/student/login'
     } else if (status === 403) {
       ElMessage.error('无权限访问')

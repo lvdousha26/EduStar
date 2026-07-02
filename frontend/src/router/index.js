@@ -184,18 +184,18 @@ const router = createRouter({
 
 router.beforeEach(async (to, from, next) => {
   const token = getAccessToken()
+  const isAdminRoute = to.path.startsWith('/admin')
   const isAuthRoute = to.matched.some((r) => r.meta.auth)
   const isGuestRoute = to.matched.some((r) => r.meta.guest)
 
   if (isAuthRoute && !token) {
-    const loginPath = to.path.startsWith('/admin') ? '/admin/login' : '/student/login'
+    const loginPath = isAdminRoute ? '/admin/login' : '/student/login'
     next(`${loginPath}?redirect=${encodeURIComponent(to.fullPath)}`)
     return
   }
 
   if (isGuestRoute && token) {
-    const fromAdmin = to.path.startsWith('/admin')
-    next(fromAdmin ? '/admin/dashboard' : '/student/home')
+    next(isAdminRoute ? '/admin/dashboard' : '/student/home')
     return
   }
 
@@ -205,7 +205,7 @@ router.beforeEach(async (to, from, next) => {
       try {
         await auth.fetchUserInfo()
       } catch {
-        next('/student/login')
+        next(isAdminRoute ? '/admin/login' : '/student/login')
         return
       }
     }
@@ -215,8 +215,7 @@ router.beforeEach(async (to, from, next) => {
     if (requiredRoles.length > 0) {
       const hasRole = auth.roles.some((r) => requiredRoles.includes(r.roleCode))
       if (!hasRole) {
-        const isAdminRoute = to.path.startsWith('/admin')
-        next(isAdminRoute ? '/admin/login' : '/student/home')
+        next(isAdminRoute ? '/student/home' : '/student/home')
         return
       }
     }

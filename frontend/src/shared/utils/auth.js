@@ -29,3 +29,15 @@ export function clearAuth() {
   removeAccessToken()
   removeRefreshToken()
 }
+
+export function isAdminPath(path) {
+  return path.startsWith('/admin')
+}
+
+export const ROLES = Object.freeze({
+  ADMIN: 'ADMIN',
+  TEACHER: 'TEACHER',
+  STUDENT: 'STUDENT',
+})
+
+export const ADMIN_ROLES = [ROLES.ADMIN, ROLES.TEACHER]
