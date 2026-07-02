@@ -61,14 +61,21 @@ function togglePin() {
       <template v-for="(item, index) in menuItems" :key="index">
         <li v-if="item.type === 'divider'" class="menu-divider" />
         <li
-          v-else
+          v-if="item.type !== 'divider'"
           class="menu-item"
           :class="{ active: isActive(item.path) }"
           @click="navigateTo(item.path)"
         >
-          <el-icon :size="22">
-            <component :is="item.icon" />
-          </el-icon>
+          <el-tooltip
+            :content="item.label"
+            :disabled="isExpanded"
+            placement="right"
+            :show-after="300"
+          >
+            <el-icon :size="22">
+              <component :is="item.icon" />
+            </el-icon>
+          </el-tooltip>
           <span v-show="isExpanded" class="menu-label">{{ item.label }}</span>
           <el-badge
             v-if="item.badge && !isExpanded"

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { getAccessToken } from '@/shared/utils/auth'
+import { useAuthStore } from '@/stores/auth'
 
 const routes = [
   {
@@ -167,6 +168,10 @@ const routes = [
     redirect: '/student/home',
   },
   {
+    path: '/admin/:pathMatch(.*)*',
+    redirect: '/admin/dashboard',
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: '/student/home',
   },
@@ -192,6 +197,29 @@ router.beforeEach(async (to, from, next) => {
     const fromAdmin = to.path.startsWith('/admin')
     next(fromAdmin ? '/admin/dashboard' : '/student/home')
     return
+  }
+
+  if (isAuthRoute && token) {
+    const auth = useAuthStore()
+    if (auth.roles.length === 0) {
+      try {
+        await auth.fetchUserInfo()
+      } catch {
+        next('/student/login')
+        return
+      }
+    }
+    const requiredRoles = to.matched
+      .filter((r) => r.meta.roles)
+      .flatMap((r) => r.meta.roles)
+    if (requiredRoles.length > 0) {
+      const hasRole = auth.roles.some((r) => requiredRoles.includes(r.roleCode))
+      if (!hasRole) {
+        const isAdminRoute = to.path.startsWith('/admin')
+        next(isAdminRoute ? '/admin/login' : '/student/home')
+        return
+      }
+    }
   }
 
   next()

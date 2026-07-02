@@ -15,7 +15,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isStudent = computed(() => roles.value.some((r) => r.roleCode === 'STUDENT'))
 
   async function login(credentials, loginType = 'student') {
-    const url = loginType === 'admin' ? '/api/auth/admin/login' : '/api/auth/student/login'
+    const url = loginType === 'admin' ? '/auth/admin/login' : '/auth/student/login'
     const res = await request.post(url, credentials)
     setAccessToken(res.data.accessToken)
     setRefreshToken(res.data.refreshToken)
@@ -26,7 +26,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function logout() {
     try {
-      await request.post('/api/auth/logout')
+      await request.post('/auth/logout')
     } finally {
       clearAuth()
       user.value = null
@@ -38,14 +38,14 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchUserInfo() {
-    const res = await request.get('/api/auth/me')
+    const res = await request.get('/auth/me')
     user.value = res.data
     roles.value = res.data?.roles || []
     return res
   }
 
   async function fetchPermissions() {
-    const res = await request.get('/api/auth/permissions')
+    const res = await request.get('/auth/permissions')
     menus.value = res.data?.menus || []
     buttons.value = res.data?.buttons || []
     dataScope.value = res.data?.dataScope || null
