@@ -12,7 +12,7 @@ defineProps({
 <template>
   <div :class="['glass-card course-card', { compact }]">
     <div class="card-cover" :style="{ background: coverColor }">
-      <span class="cover-icon">📘</span>
+      <el-icon :size="36" color="rgba(255,255,255,0.8)"><Reading /></el-icon>
     </div>
     <div class="card-info">
       <h4 class="card-title">{{ title }}</h4>
@@ -54,11 +54,6 @@ defineProps({
 
 .compact .card-cover {
   height: 100px;
-}
-
-.cover-icon {
-  font-size: 36px;
-  filter: grayscale(0.3);
 }
 
 .card-info {

@@ -43,12 +43,27 @@ onUnmounted(() => { clearInterval(bannerTimer) })
 // --- 区块3: 推荐Tab ---
 const recommendTabs = ['最受欢迎', '最近上新', '与你匹配']
 const activeRecommendTab = ref('最受欢迎')
-const recommendCourses = [
-  { title: '数据结构', teacher: '张教授', rating: 4.8, tags: ['编程', '基础'], coverColor: '#667eea' },
-  { title: 'Python 入门', teacher: '王教授', rating: 4.9, tags: ['入门', '编程'], coverColor: '#11998e' },
-  { title: '机器学习', teacher: '赵教授', rating: 4.6, tags: ['AI', '进阶'], coverColor: '#fc4a1a' },
-  { title: '算法导论', teacher: '李老师', rating: 4.5, tags: ['算法', '面试'], coverColor: '#4facfe' },
-]
+const recommendData = {
+  '最受欢迎': [
+    { title: 'Python 入门', teacher: '王教授', rating: 4.9, tags: ['入门', '编程'], coverColor: '#11998e' },
+    { title: '数据结构', teacher: '张教授', rating: 4.8, tags: ['编程', '基础'], coverColor: '#667eea' },
+    { title: '机器学习', teacher: '赵教授', rating: 4.6, tags: ['AI', '进阶'], coverColor: '#fc4a1a' },
+    { title: '算法导论', teacher: '李老师', rating: 4.5, tags: ['算法', '面试'], coverColor: '#4facfe' },
+  ],
+  '最近上新': [
+    { title: 'C++高级编程', teacher: '刘教授', rating: 4.9, tags: ['进阶', '系统'], coverColor: '#e040fb' },
+    { title: '系统设计', teacher: '王教授', rating: 4.7, tags: ['架构', '面试'], coverColor: '#ff6e40' },
+    { title: '计算机网络', teacher: '陈老师', rating: 4.4, tags: ['基础', '网络'], coverColor: '#00bfa5' },
+    { title: 'Rust实战', teacher: '李老师', rating: 4.8, tags: ['新语言', '安全'], coverColor: '#ff6d00' },
+  ],
+  '与你匹配': [
+    { title: '操作系统', teacher: '陈老师', rating: 4.4, tags: ['系统', '基础'], coverColor: '#546e7a' },
+    { title: '数据库原理', teacher: '赵教授', rating: 4.6, tags: ['后端', '基础'], coverColor: '#1565c0' },
+    { title: '数据分析', teacher: '张教授', rating: 4.7, tags: ['Python', '数据'], coverColor: '#2e7d32' },
+    { title: 'Web全栈', teacher: '王教授', rating: 4.8, tags: ['前端', '全栈'], coverColor: '#e65100' },
+  ],
+}
+const recommendCourses = computed(() => recommendData[activeRecommendTab.value])
 
 // --- 区块4: 热门分类 ---
 const categories = [
@@ -64,31 +79,42 @@ const categories = [
 // --- 区块5: 学习趋势 ---
 const trendTabs = ['数据结构', 'AI热门', '考试冲刺']
 const activeTrendTab = ref('数据结构')
-const trendCourses = [
-  { title: '链表专题', teacher: '张教授', rating: 4.7, tags: ['数据结构'], coverColor: '#667eea' },
-  { title: '树与图论', teacher: '李老师', rating: 4.8, tags: ['算法'], coverColor: '#4facfe' },
-  { title: '动态规划', teacher: '赵教授', rating: 4.5, tags: ['笔试'], coverColor: '#fc4a1a' },
-]
+const trendData = {
+  '数据结构': [
+    { title: '链表专题', teacher: '张教授', rating: 4.7, tags: ['数据结构'], coverColor: '#667eea' },
+    { title: '树与图论', teacher: '李老师', rating: 4.8, tags: ['算法'], coverColor: '#4facfe' },
+    { title: '动态规划', teacher: '赵教授', rating: 4.5, tags: ['笔试'], coverColor: '#fc4a1a' },
+  ],
+  'AI热门': [
+    { title: '深度学习', teacher: '王教授', rating: 4.9, tags: ['AI', '进阶'], coverColor: '#1a237e' },
+    { title: 'NLP实战', teacher: '刘教授', rating: 4.6, tags: ['NLP', '热门'], coverColor: '#004d40' },
+    { title: '计算机视觉', teacher: '陈老师', rating: 4.8, tags: ['CV', '热门'], coverColor: '#b71c1c' },
+  ],
+  '考试冲刺': [
+    { title: 'LeetCode高频', teacher: '李老师', rating: 4.9, tags: ['面试', '高频'], coverColor: '#e65100' },
+    { title: '笔试真题精讲', teacher: '赵教授', rating: 4.7, tags: ['笔试', '真题'], coverColor: '#33691e' },
+    { title: '机试模拟', teacher: '张教授', rating: 4.6, tags: ['模拟', '实战'], coverColor: '#4527a0' },
+  ],
+}
+const trendCourses = computed(() => trendData[activeTrendTab.value])
 
 // --- 区块8: 热力图 ---
-function randomHeatLevel() {
-  const r = Math.random()
-  if (r < 0.3) return 0
-  if (r < 0.55) return 1
-  if (r < 0.75) return 2
-  if (r < 0.9) return 3
-  return 4
-}
-
 function fmt(y, m, d) { return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}` }
 
 const today = new Date()
 const thisYear = today.getFullYear()
 const thisMonth = today.getMonth()
-const heatEndDate = fmt(thisYear, thisMonth, new Date(thisYear, thisMonth + 1, 0).getDate())
-const heatValues = Array.from({ length: today.getDate() }, (_, i) => ({
+const HEAT_MOCK = [
+  3, 4, 2, 1, 0, 2, 3, 4, 3, 4,
+  1, 0, 2, 4, 3, 4, 0, 1, 3, 4,
+  2, 0, 4, 3, 2, 1, 0, 4, 3, 2,
+  0,
+]
+
+const heatEndDate = fmt(thisYear, thisMonth, Math.min(today.getDate(), HEAT_MOCK.length))
+const heatValues = Array.from({ length: Math.min(today.getDate(), HEAT_MOCK.length) }, (_, i) => ({
   date: fmt(thisYear, thisMonth, i + 1),
-  count: randomHeatLevel(),
+  count: HEAT_MOCK[i],
 }))
 
 const heatRangeColor = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39']
@@ -209,7 +235,7 @@ const heatLocale = {
         <h4 class="card-heading">待闯关提醒</h4>
         <div class="task-list">
           <div class="task-item">
-            <span class="task-icon unlock">🔓</span>
+            <span class="task-icon unlock"><el-icon><Unlock /></el-icon></span>
             <div class="task-info">
               <p class="task-name">链表反转</p>
               <span class="task-status unlock-text">可挑战</span>
@@ -217,7 +243,7 @@ const heatLocale = {
             <el-button size="small" type="primary" plain>去闯关</el-button>
           </div>
           <div class="task-item">
-            <span class="task-icon lock">🔒</span>
+            <span class="task-icon lock"><el-icon><Lock /></el-icon></span>
             <div class="task-info">
               <p class="task-name">二叉树遍历</p>
               <span class="task-status lock-text">未解锁</span>
@@ -230,7 +256,7 @@ const heatLocale = {
         <h4 class="card-heading">待提交作业</h4>
         <div class="task-list">
           <div class="task-item">
-            <span class="task-icon">📝</span>
+            <span class="task-icon"><el-icon><Document /></el-icon></span>
             <div class="task-info">
               <p class="task-name">数据结构练习</p>
               <span class="task-deadline">截止：01-20</span>
@@ -238,7 +264,7 @@ const heatLocale = {
             <el-button size="small" type="warning" plain>提交</el-button>
           </div>
           <div class="task-item">
-            <span class="task-icon">📝</span>
+            <span class="task-icon"><el-icon><Document /></el-icon></span>
             <div class="task-info">
               <p class="task-name">算法实验报告</p>
               <span class="task-deadline">截止：01-25</span>
@@ -286,15 +312,15 @@ const heatLocale = {
       <div class="glass-card notice-list">
         <div class="notice-item">
           <span class="notice-date">01-15</span>
-          <span class="notice-text">📢 期末考试安排通知</span>
+          <span class="notice-text"><el-icon><Bell /></el-icon>期末考试安排通知</span>
         </div>
         <div class="notice-item">
           <span class="notice-date">01-10</span>
-          <span class="notice-text">📢 寒假课程调整通知</span>
+          <span class="notice-text"><el-icon><Bell /></el-icon>寒假课程调整通知</span>
         </div>
         <div class="notice-item">
           <span class="notice-date">01-05</span>
-          <span class="notice-text">📢 新学期课程开放选课</span>
+          <span class="notice-text"><el-icon><Bell /></el-icon>新学期课程开放选课</span>
         </div>
       </div>
     </section>
@@ -602,6 +628,11 @@ const heatLocale = {
   cursor: default;
 }
 
+.logo-item:hover {
+  transform: none;
+  box-shadow: var(--shadow-card);
+}
+
 /* === 热力图 === */
 .heatmap-card {
   padding: 20px 24px;
@@ -616,6 +647,11 @@ const heatLocale = {
 /* === 公告 === */
 .notice-list {
   padding: 4px 20px;
+}
+
+.notice-list:hover {
+  transform: none;
+  box-shadow: var(--shadow-card);
 }
 
 .notice-item {
@@ -638,6 +674,9 @@ const heatLocale = {
 .notice-text {
   font-size: 14px;
   color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* === 页脚 === */
