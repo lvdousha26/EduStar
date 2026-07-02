@@ -13,7 +13,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
-import java.util.List;
 
 @Service
 public class JwtTokenService {
@@ -33,8 +32,8 @@ public class JwtTokenService {
                 .subject(currentUserInfo.getUserName())
                 .claim("userId", currentUserInfo.getUserId())
                 .claim("realName", currentUserInfo.getRealName())
-                .claim("roleId", currentUserInfo.getRoleIds())
-                .claim("roleNames", currentUserInfo.getRoleNames())
+                .claim("roleId", currentUserInfo.getRoleId())
+                .claim("roleName", currentUserInfo.getRoleName())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(expireMinutes)))
                 .signWith(secret)
@@ -50,16 +49,12 @@ public class JwtTokenService {
     }
 
     public CurrentUserInfo toCurrentUserInfo(Claims claims) {
-        Long userId = ((Number) claims.get("userId")).longValue();
+        Integer userId = ((Number) claims.get("userId")).intValue();
         String realName = (String) claims.get("realName");
+        Integer roleId = claims.get("roleId") == null ? null : ((Number) claims.get("roleId")).intValue();
+        String roleName = (String) claims.get("roleName");
 
-        @SuppressWarnings("unchecked")
-        List<Long> roleIds = claims.get("roles", List.class);
-
-        @SuppressWarnings("unchecked")
-        List<String> roleNames = claims.get("roleNames", List.class);
-
-        return new CurrentUserInfo(userId, claims.getSubject(), realName, roleIds, roleNames);
+        return new CurrentUserInfo(userId, claims.getSubject(), realName, roleId, roleName);
     }
 
     private byte[] sha256(String secret) {

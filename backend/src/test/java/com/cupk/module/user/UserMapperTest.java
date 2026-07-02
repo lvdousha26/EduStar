@@ -6,6 +6,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.cupk.MapperTest;
 import com.cupk.module.user.entity.User;
 import com.cupk.module.user.mapper.UserMapper;
+import com.cupk.module.role.mapper.SysRoleMapper;
+import com.cupk.module.role.mapper.UserRoleMapper;
+import com.cupk.testsupport.DatabaseTestSupport;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -27,12 +30,18 @@ class UserMapperTest {
     @Autowired
     private UserMapper userMapper;
 
+    @Autowired
+    private UserRoleMapper userRoleMapper;
+
+    @Autowired
+    private SysRoleMapper sysRoleMapper;
+
     /**
-     * 每个测试方法执行前清空 user 表，保证测试独立。
+     * 按外键顺序清空关联表，避免 seed 数据或残留 user_role 导致清理失败。
      */
     @BeforeEach
     void cleanTable() {
-        userMapper.delete(new LambdaQueryWrapper<>());
+        DatabaseTestSupport.cleanAll(userRoleMapper, userMapper, sysRoleMapper);
     }
 
     // ==================== Create ====================
@@ -147,7 +156,7 @@ class UserMapperTest {
     @Test
     @DisplayName("查询不存在的ID返回null")
     void testSelectByIdNotFound() {
-        User dbUser = userMapper.selectById(99999L);
+        User dbUser = userMapper.selectById(99999);
         assertThat(dbUser).isNull();
     }
 
@@ -200,7 +209,7 @@ class UserMapperTest {
     void testDeleteById() {
         User user = buildUser("delete@test.com", "待删除");
         userMapper.insert(user);
-        Long userId = user.getId();
+        Integer userId = user.getId();
 
         int rows = userMapper.deleteById(userId);
 
@@ -232,7 +241,7 @@ class UserMapperTest {
     @DisplayName("更新不存在的记录返回0")
     void testUpdateNonExistent() {
         User ghost = new User();
-        ghost.setId(99999L);
+        ghost.setId(99999);
         ghost.setRealName("幽灵");
         int rows = userMapper.updateById(ghost);
         assertThat(rows).isEqualTo(0);
@@ -241,7 +250,7 @@ class UserMapperTest {
     @Test
     @DisplayName("删除不存在的记录返回0")
     void testDeleteNonExistent() {
-        int rows = userMapper.deleteById(99999L);
+        int rows = userMapper.deleteById(99999);
         assertThat(rows).isEqualTo(0);
     }
 

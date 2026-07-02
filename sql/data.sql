@@ -1,9 +1,9 @@
 USE edu_star;
 
-INSERT INTO sys_role (id, role_id, role_name) VALUES
-(1, 1, 'ADMIN'),
-(2, 2, 'TEACHER'),
-(3, 3, 'STUDENT');
+INSERT INTO sys_role (id, role_name) VALUES
+(1, 'ADMIN'),
+(2, 'TEACHER'),
+(3, 'STUDENT');
 
 INSERT INTO user (id, username, password, real_name, phone, email, avatar_url, status, last_login_time, create_time, update_time) VALUES
 (1,  'admin',           '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '系统管理员',   '13800000001', 'admin@edustar.com',      NULL, 1, '2026-01-15 08:00:00', '2025-12-01 09:00:00', '2026-01-15 08:00:00'),
@@ -18,13 +18,13 @@ INSERT INTO user (id, username, password, real_name, phone, email, avatar_url, s
 (10, 'student_zhou',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '周同学',       '13800000010', 'zhou@edustar.com',       NULL, 1, '2026-01-10 15:30:00', '2025-12-10 09:00:00', '2026-01-10 15:30:00');
 
 INSERT INTO user_role (id, user_id, role_id) VALUES
-(1,  1,  1),   -- admin         → 管理员
-(2,  2,  2),   -- teacher_zhang → 教师
-(3,  3,  2),   -- teacher_chen  → 教师
-(4,  4,  2),   -- teacher_liu   → 教师
-(5,  5,  3),   -- student_li    → 学生
-(6,  6,  3),   -- student_wang  → 学生
-(7,  7,  3),   -- student_zhao  → 学生
-(8,  8,  3),   -- student_qian  → 学生
-(9,  9,  3),   -- student_sun   → 学生（禁用）
-(10, 10, 3);   -- student_zhou  → 学生
+(1,  1,  1),   -- admin         → ADMIN
+(2,  2,  2),   -- teacher_zhang → TEACHER
+(3,  3,  2),   -- teacher_chen  → TEACHER
+(4,  4,  2),   -- teacher_liu   → TEACHER
+(5,  5,  3),   -- student_li    → STUDENT
+(6,  6,  3),   -- student_wang  → STUDENT
+(7,  7,  3),   -- student_zhao  → STUDENT
+(8,  8,  3),   -- student_qian  → STUDENT
+(9,  9,  3),   -- student_sun   → STUDENT（禁用）
+(10, 10, 3);   -- student_zhou  → STUDENT

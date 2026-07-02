@@ -4,23 +4,21 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
-
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class CurrentUserInfo {
-    private Long userId;
+    private Integer userId;
     private String userName;
     private String realName;
-    private List<Long> roleIds;
-    private List<String> roleNames;
+    private Integer roleId;
+    private String roleName;
 
-    public boolean hasRole(Long roleId) {
-        return this.roleIds != null && this.roleIds.contains(roleId);
+    public boolean hasRole(Integer roleId) {
+        return this.roleId != null && this.roleId.equals(roleId);
     }
 
     public boolean hasRole(String roleName) {
-        return this.roleNames != null && this.roleNames.contains(roleName);
+        return this.roleName != null && this.roleName.equals(roleName);
     }
 }

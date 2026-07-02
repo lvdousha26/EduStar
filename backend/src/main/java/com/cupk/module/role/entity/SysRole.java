@@ -9,7 +9,6 @@ import lombok.Data;
 @TableName("sys_role")
 public class SysRole {
     @TableId(type = IdType.AUTO)
-    private Long id;
-    private Long roleId;
+    private Integer id;
     private String roleName;
 }

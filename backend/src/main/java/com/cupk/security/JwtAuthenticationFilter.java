@@ -19,6 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Configuration
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -53,12 +54,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 //组装授权信息
                 //ROLE_前缀拼接可以让SecurityConfig识别到身份信息，如ROLE_ADMIN
                 //即此处的ROLE_ADMIN对应SecurityConfig的hasRole("ADMIN")
+                String roleName = currentUserInfo.getRoleName();
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         currentUserInfo,
                         null,
-                        currentUserInfo.getRoleNames()
-                                .stream().map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-                                .toList()
+                        roleName == null
+                                ? List.of()
+                                : List.of(new SimpleGrantedAuthority("ROLE_" + roleName))
                 );
                 //上交授权信息
                 SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -85,6 +87,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             //错误信息
             response.getWriter().write(objectMapper.writeValueAsString(Result.error(errorCode)));
+        } finally {
+            CurrentUserInfoHolder.clear();
+            SecurityContextHolder.clearContext();
         }
     }
 
