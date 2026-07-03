@@ -1,4 +1,25 @@
 <script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const router = useRouter()
+const authStore = useAuthStore()
+const form = ref({ account: '', password: '' })
+const loading = ref(false)
+
+async function handleLogin() {
+  if (!form.value.account || !form.value.password) return
+  loading.value = true
+  try {
+    await authStore.login(form.value, 'admin')
+    router.push('/admin/dashboard')
+  } catch {
+    // error handled by interceptor
+  } finally {
+    loading.value = false
+  }
+}
 </script>
 
 <template>
@@ -6,12 +27,11 @@
     <div class="login-card">
       <h2 class="card-title">管理端登录</h2>
       <p class="card-subtitle">请使用教师账号登录</p>
-      <!-- TODO: A 填充登录表单 -->
-      <div class="form-placeholder">
-        <el-input placeholder="用户名" disabled />
-        <el-input placeholder="密码" type="password" disabled />
-        <el-button type="primary" disabled style="width: 100%">登 录</el-button>
-      </div>
+      <form class="form-placeholder" @submit.prevent="handleLogin">
+        <el-input v-model="form.account" placeholder="邮箱 / 用户名" />
+        <el-input v-model="form.password" placeholder="密码" type="password" show-password />
+        <el-button type="primary" native-type="submit" :loading="loading" style="width: 100%">登 录</el-button>
+      </form>
       <p class="hint">学生请前往 <a href="/student/login">学生端</a></p>
     </div>
   </div>
