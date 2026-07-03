@@ -77,7 +77,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
-        return Result.fail(ErrorCode.FILE_TOO_LARGE);
+        return Result.error(ErrorCode.FILE_TOO_LARGE);
     }
 
     @ExceptionHandler(DatabaseException.class)
@@ -96,6 +96,6 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<Void> handleException(Exception ex) {
         log.error("系统异常", ex);
-        return Result.fail(ErrorCode.SERVER_INTERNAL_ERROR);
+        return Result.error(ErrorCode.SERVER_INTERNAL_ERROR);
     }
 }

@@ -17,8 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.io.IOException;
-
 @RestController
 @RequestMapping("/api/files")
 public class FileMetadataController {
@@ -30,7 +28,7 @@ public class FileMetadataController {
     }
 
     @PostMapping(value = "/upload", consumes = "multipart/form-data")
-    public Result<FileMetadata> upload(@Valid @ModelAttribute FileUploadRequest request) throws IOException {
+    public Result<FileMetadata> upload(@Valid @ModelAttribute FileUploadRequest request) {
         return Result.success(fileMetadataService.upload(
                 request.getFile(),
                 request.getBusinessType(),
@@ -55,7 +53,7 @@ public class FileMetadataController {
 
     @PutMapping(value = "/{id}/replace", consumes = "multipart/form-data")
     public Result<FileMetadata> replace(@PathVariable Long id,
-                                        @RequestParam("file") org.springframework.web.multipart.MultipartFile file) throws IOException {
+                                        @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
         return Result.success(fileMetadataService.replace(id, file));
     }
 }

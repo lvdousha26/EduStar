@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
@@ -33,53 +34,52 @@ public class FileMetadataServiceImpl extends ServiceImpl<FileMetadataMapper, Fil
     private final Path storageRoot;
     private final String publicBaseUrl;
 
-    public FileMetadataServiceImpl(@Value("${app.file.storage-path:upload-files}") String storagePath,
-                                   @Value("${app.file.public-base-url:/files}") String publicBaseUrl) {
+    public FileMetadataServiceImpl(@Value("${file.upload-path:uploads}") String storagePath,
+                                   @Value("${app.file.public-base-url:/uploads}") String publicBaseUrl) {
         this.storageRoot = Paths.get(storagePath).toAbsolutePath().normalize();
         this.publicBaseUrl = publicBaseUrl;
     }
 
     @Override
     @Transactional
-    public FileMetadata upload(MultipartFile file, String businessType, String businessId) throws IOException {
+    public FileMetadata upload(MultipartFile file, String businessType, String businessId) {
         validateFile(file, businessType);
-        Files.createDirectories(storageRoot);
 
         String originalName = Objects.requireNonNullElse(file.getOriginalFilename(), "unknown");
         String extension = extractExtension(originalName);
         String storedName = UUID.randomUUID().toString().replace("-", "") + extension;
-        Path targetPath = storageRoot.resolve(storedName);
-        file.transferTo(targetPath);
+        CurrentUserInfo currentUserInfo = CurrentUserInfoHolder.optional().orElse(null);
+
+        FileMetadata metadata = new FileMetadata();
+        metadata.setOriginalName(originalName);
+        metadata.setStoredName(storedName);
+        metadata.setFileType(detectFileType(file, originalName));
+        metadata.setFileSize(file.getSize());
+        metadata.setUrl(buildUrl(storedName));
+        metadata.setUploaderId(currentUserInfo == null ? null : currentUserInfo.getUserId());
+        metadata.setUploaderName(currentUserInfo == null ? null : currentUserInfo.getRealName());
+        metadata.setBusinessType(businessType);
+        metadata.setBusinessId(businessId);
+        metadata.setVersion(1);
+        metadata.setDeleted(0);
+        metadata.setCreateTime(LocalDateTime.now());
+        metadata.setUpdateTime(LocalDateTime.now());
+
+        boolean saved = save(metadata);
+        if (!saved) {
+            throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED, "文件元数据入库失败");
+        }
 
         try {
-            CurrentUserInfo currentUserInfo = CurrentUserInfoHolder.optional().orElse(null);
-
-            FileMetadata metadata = new FileMetadata();
-            metadata.setOriginalName(originalName);
-            metadata.setStoredName(storedName);
-            metadata.setFileType(detectFileType(file, originalName));
-            metadata.setFileSize(file.getSize());
-            metadata.setUrl(buildUrl(storedName));
-            metadata.setUploaderId(currentUserInfo == null ? null : currentUserInfo.getUserId());
-            metadata.setUploaderName(currentUserInfo == null ? null : currentUserInfo.getRealName());
-            metadata.setBusinessType(businessType);
-            metadata.setBusinessId(businessId);
-            metadata.setVersion(1);
-            metadata.setDeleted(0);
-            metadata.setCreateTime(LocalDateTime.now());
-            metadata.setUpdateTime(LocalDateTime.now());
-
-            boolean saved = save(metadata);
-            if (!saved) {
-                safeDelete(targetPath);
-                throw new IllegalStateException("文件元数据入库失败");
-            }
-
-            return metadata;
-        } catch (RuntimeException ex) {
-            safeDelete(targetPath);
-            throw ex;
+            Files.createDirectories(storageRoot);
+            Path targetPath = storageRoot.resolve(storedName);
+            file.transferTo(targetPath);
+        } catch (IOException ex) {
+            log.error("文件写入磁盘失败: {}", storedName, ex);
+            throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED, "文件写入磁盘失败");
         }
+
+        return metadata;
     }
 
     @Override
@@ -106,12 +106,18 @@ public class FileMetadataServiceImpl extends ServiceImpl<FileMetadataMapper, Fil
             throw new BusinessException(ErrorCode.NOT_FOUND, "文件记录不存在");
         }
 
+        CurrentUserInfo currentUserInfo = CurrentUserInfoHolder.optional().orElse(null);
+        if (currentUserInfo != null && metadata.getUploaderId() != null
+                && !metadata.getUploaderId().equals(currentUserInfo.getUserId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "无权操作他人文件");
+        }
+
         metadata.setDeleted(1);
         metadata.setUpdateTime(LocalDateTime.now());
 
         boolean updated = updateById(metadata);
         if (!updated) {
-            throw new IllegalStateException("文件记录删除失败");
+            throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED, "文件记录删除失败");
         }
 
         deleteFileAfterCommit(metadata.getStoredName());
@@ -119,49 +125,58 @@ public class FileMetadataServiceImpl extends ServiceImpl<FileMetadataMapper, Fil
 
     @Override
     @Transactional
-    public FileMetadata replace(Long id, MultipartFile file) throws IOException {
+    public FileMetadata replace(Long id, MultipartFile file) {
         FileMetadata metadata = getById(id);
         if (metadata == null || Integer.valueOf(1).equals(metadata.getDeleted())) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "文件记录不存在");
         }
 
+        CurrentUserInfo currentUserInfo = CurrentUserInfoHolder.optional().orElse(null);
+        if (currentUserInfo != null && metadata.getUploaderId() != null
+                && !metadata.getUploaderId().equals(currentUserInfo.getUserId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "无权操作他人文件");
+        }
+
         validateFile(file, metadata.getBusinessType());
-        Files.createDirectories(storageRoot);
 
         String originalName = Objects.requireNonNullElse(file.getOriginalFilename(), "unknown");
         String extension = extractExtension(originalName);
         String newStoredName = UUID.randomUUID().toString().replace("-", "") + extension;
-        Path newPath = storageRoot.resolve(newStoredName);
-        file.transferTo(newPath);
-        StoredFileRec result = new StoredFileRec(originalName, newStoredName, newPath);
-
         String oldStoredName = metadata.getStoredName();
 
-        try {
-            metadata.setOriginalName(result.originalName());
-            metadata.setStoredName(result.newStoredName());
-            metadata.setFileType(detectFileType(file, result.originalName()));
-            metadata.setFileSize(file.getSize());
-            metadata.setUrl(buildUrl(result.newStoredName()));
-            metadata.setVersion(metadata.getVersion() == null ? 1 : metadata.getVersion() + 1);
-            metadata.setUpdateTime(LocalDateTime.now());
+        metadata.setOriginalName(originalName);
+        metadata.setStoredName(newStoredName);
+        metadata.setFileType(detectFileType(file, originalName));
+        metadata.setFileSize(file.getSize());
+        metadata.setUrl(buildUrl(newStoredName));
+        metadata.setVersion(metadata.getVersion() == null ? 1 : metadata.getVersion() + 1);
+        metadata.setUpdateTime(LocalDateTime.now());
 
-            boolean updated = updateById(metadata);
-            if (!updated) {
-                safeDelete(result.newPath());
-                throw new IllegalStateException("文件替换失败");
-            }
-
-            deleteFileAfterCommit(oldStoredName);
-            return metadata;
-        } catch (RuntimeException ex) {
-            safeDelete(result.newPath());
-            throw ex;
+        boolean updated = updateById(metadata);
+        if (!updated) {
+            throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED, "文件替换失败");
         }
+
+        try {
+            Files.createDirectories(storageRoot);
+            Path newPath = storageRoot.resolve(newStoredName);
+            file.transferTo(newPath);
+        } catch (IOException ex) {
+            log.error("替换文件写入磁盘失败: {}", newStoredName, ex);
+            throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED, "文件写入磁盘失败");
+        }
+
+        deleteFileAfterCommit(oldStoredName);
+        return metadata;
     }
 
-    private record StoredFileRec(String originalName, String newStoredName, Path newPath) {
-    }
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
+            "jpg", "jpeg", "png", "gif", "webp", "bmp", "svg",
+            "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+            "txt", "md", "csv", "json", "xml", "yaml", "yml",
+            "zip", "rar", "7z", "tar", "gz",
+            "mp3", "mp4", "avi", "mov", "wmv"
+    );
 
     private void validateFile(MultipartFile file, String businessType) {
         if (file == null || file.isEmpty()) {
@@ -169,6 +184,13 @@ public class FileMetadataServiceImpl extends ServiceImpl<FileMetadataMapper, Fil
         }
         if (businessType == null || businessType.isBlank()) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "业务类型不能为空");
+        }
+        String originalName = file.getOriginalFilename();
+        if (originalName != null && originalName.contains(".")) {
+            String ext = originalName.substring(originalName.lastIndexOf('.') + 1).toLowerCase();
+            if (!ALLOWED_EXTENSIONS.contains(ext)) {
+                throw new BusinessException(ErrorCode.FILE_TYPE_NOT_ALLOWED);
+            }
         }
     }
 
@@ -214,11 +236,4 @@ public class FileMetadataServiceImpl extends ServiceImpl<FileMetadataMapper, Fil
         }
     }
 
-    private void safeDelete(Path path) {
-        try {
-            Files.deleteIfExists(path);
-        } catch (IOException ex) {
-            log.warn("文件回滚删除失败: {}", path, ex);
-        }
-    }
 }
