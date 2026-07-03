@@ -1,7 +1,7 @@
 package com.cupk.module.banner.controller;
 
-import com.cupk.common.ErrorCode;
-import com.cupk.common.Result;
+import com.cupk.common.infrastructure.ErrorCode;
+import com.cupk.common.infrastructure.Result;
 import com.cupk.module.banner.entity.Banner;
 import com.cupk.module.banner.service.BannerService;
 import jakarta.validation.Valid;

@@ -1,5 +1,7 @@
 package com.cupk.common;
 
+import com.cupk.common.infrastructure.ErrorCode;
+import com.cupk.common.infrastructure.Result;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindException;

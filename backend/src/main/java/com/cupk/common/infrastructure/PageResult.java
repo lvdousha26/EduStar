@@ -1,4 +1,4 @@
-package com.cupk.common;
+package com.cupk.common.infrastructure;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.AllArgsConstructor;
