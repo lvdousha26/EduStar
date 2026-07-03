@@ -27,3 +27,6 @@ INSERT INTO user_role (id, user_id, role_id) VALUES
 (8,  8,  2),   -- student_qian  → STUDENT
 (9,  9,  2),   -- student_sun   → STUDENT（禁用）
 (10, 10, 2);   -- student_zhou  → STUDENT
+
+INSERT INTO file_metadata (id, original_name, stored_name, file_type, file_size, url, uploader_id, uploader_name, business_type, business_id, version, deleted, create_time, update_time) VALUES
+(1, "Git代码管理规范.md","60691600b9fa499bb6b38bc284d3653d.md","text/markdown",6051,"/files/60691600b9fa499bb6b38bc284d3653d.md",5,"李同学","homework",12345,1,0,"2026-07-03 16:19:03","2026-07-03 16:19:03");
