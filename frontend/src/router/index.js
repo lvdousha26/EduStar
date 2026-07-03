@@ -147,7 +147,7 @@ const routes = [
         path: 'heatmap',
         name: 'StudentHeatmap',
         component: () => import('@/student/views/heatmap/HeatmapView.vue'),
-        meta: { title: '学习热力图' },
+        meta: { title: '学习数据' },
       },
       {
         path: 'orders',

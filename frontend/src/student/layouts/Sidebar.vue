@@ -19,7 +19,7 @@ const menuItems = [
   { path: '/student/grades', icon: 'DataAnalysis', label: '我的成绩' },
   { path: '/student/notices', icon: 'Bell', label: '校园公告' },
   { path: '/student/forum', icon: 'Collection', label: '学习论坛' },
-  { path: '/student/heatmap', icon: 'PieChart', label: '学习热力图' },
+  { path: '/student/heatmap', icon: 'PieChart', label: '学习数据' },
   { path: '/student/orders', icon: 'Wallet', label: '我的订单' },
   { type: 'divider' },
   { path: '/student/profile', icon: 'User', label: '个人中心' },

@@ -7,7 +7,7 @@ import RegisterView from './RegisterView.vue'
 const router = useRouter()
 const authStore = useAuthStore()
 const isLogin = ref(true)
-const form = ref({ username: '', password: '' })
+const form = ref({ account: '', password: '' })
 const loading = ref(false)
 
 function toggle() {
@@ -15,7 +15,7 @@ function toggle() {
 }
 
 async function handleLogin() {
-  if (!form.value.username || !form.value.password) return
+  if (!form.value.account || !form.value.password) return
   loading.value = true
   try {
     await authStore.login(form.value)
@@ -37,7 +37,7 @@ async function handleLogin() {
           <h2 class="card-title">学生登录</h2>
           <p class="card-subtitle">欢迎回到智慧教育平台</p>
           <form class="form-placeholder" @submit.prevent="handleLogin">
-            <el-input v-model="form.username" placeholder="邮箱 / 用户名" />
+            <el-input v-model="form.account" placeholder="邮箱 / 用户名" />
             <el-input v-model="form.password" placeholder="密码" type="password" show-password />
             <el-button type="primary" native-type="submit" :loading="loading" style="width: 100%">登 录</el-button>
           </form>
