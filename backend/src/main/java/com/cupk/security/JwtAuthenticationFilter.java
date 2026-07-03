@@ -48,7 +48,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             //如果JWT存在，就试着解析JWT，并且给当前请求授权
             if (token != null) {
                 //解析并转成可读的用户认证信息
-                CurrentUserInfo currentUserInfo = jwtTokenService.toCurrentUserInfo(jwtTokenService.parse(token));
+                CurrentUserInfo currentUserInfo = jwtTokenService.parseAccessToken(token);
                 //存到当前线程
                 CurrentUserInfoHolder.set(currentUserInfo);
                 //组装授权信息

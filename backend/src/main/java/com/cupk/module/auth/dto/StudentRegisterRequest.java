@@ -35,6 +35,7 @@ public class StudentRegisterRequest {
     @Email
     @NotBlank
     private String email;
+    @NotBlank
     @Size(min = 6, max = 6)
     private String verifyCode;
     @Size(min = 6, max = 16)
