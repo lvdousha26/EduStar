@@ -7,16 +7,16 @@ import { useAuthStore } from '@/stores/auth'
 const router = useRouter()
 const auth = useAuthStore()
 const loading = ref(false)
-const form = reactive({ username: '', password: '' })
+const form = reactive({ account: '', password: '' })
 
 async function handleLogin() {
-  if (!form.username || !form.password) {
+  if (!form.account || !form.password) {
     ElMessage.warning('请输入用户名和密码')
     return
   }
   loading.value = true
   try {
-    await auth.login(form)
+    await auth.login(form, 'admin')
     ElMessage.success('登录成功')
     router.push('/admin/dashboard')
   } catch {
@@ -33,7 +33,7 @@ async function handleLogin() {
       <h2 class="card-title">管理端登录</h2>
       <p class="card-subtitle">请使用教师账号登录</p>
       <div class="form-placeholder">
-        <el-input v-model="form.username" placeholder="用户名" />
+        <el-input v-model="form.account" placeholder="用户名" />
         <el-input v-model="form.password" placeholder="密码" type="password" @keyup.enter="handleLogin" />
         <el-button type="primary" :loading="loading" style="width: 100%" @click="handleLogin">登 录</el-button>
       </div>

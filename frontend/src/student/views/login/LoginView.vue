@@ -9,20 +9,20 @@ const router = useRouter()
 const auth = useAuthStore()
 const isLogin = ref(true)
 const loading = ref(false)
-const form = reactive({ username: '', password: '' })
+const form = reactive({ account: '', password: '' })
 
 function toggle() {
   isLogin.value = !isLogin.value
 }
 
 async function handleLogin() {
-  if (!form.username || !form.password) {
+  if (!form.account || !form.password) {
     ElMessage.warning('请输入用户名和密码')
     return
   }
   loading.value = true
   try {
-    await auth.login(form)
+    await auth.login(form, 'student')
     ElMessage.success('登录成功')
     router.push('/student/home')
   } catch {
@@ -42,7 +42,7 @@ async function handleLogin() {
           <h2 class="card-title">学生登录</h2>
           <p class="card-subtitle">欢迎回到智慧教育平台</p>
           <div class="form-placeholder">
-            <el-input v-model="form.username" placeholder="邮箱 / 用户名" />
+            <el-input v-model="form.account" placeholder="邮箱 / 用户名" />
             <el-input v-model="form.password" placeholder="密码" type="password" @keyup.enter="handleLogin" />
             <el-button type="primary" :loading="loading" style="width: 100%" @click="handleLogin">登 录</el-button>
           </div>

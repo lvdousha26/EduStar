@@ -6,8 +6,6 @@ import com.cupk.module.announcement.dto.AnnouncementDTO;
 import com.cupk.module.announcement.dto.AnnouncementQueryDTO;
 import com.cupk.module.announcement.entity.Announcement;
 import com.cupk.module.announcement.service.AnnouncementService;
-import com.cupk.security.CurrentUserInfo;
-import com.cupk.security.CurrentUserInfoHolder;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -40,11 +38,8 @@ public class AnnouncementController {
     public Result<PageResult<Announcement>> listForStudent(
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "10") int pageSize) {
-        // 从 Token 中获取学生班级ID（当前暂不实现班级，传 null 只查全校公告）
+        // TODO: 后续接入班级模块后，从 Token 获取学生班级ID，当前传 null 只查全校公告
         Integer studentClassId = null;
-        CurrentUserInfo currentUser = CurrentUserInfoHolder.get();
-        // TODO: 后续接入班级模块后，从 user 关联表查询 classId
-        // 当前实现：所有学生能看到全校公告，教师角色也能看到
         PageResult<Announcement> page = announcementService.pageForStudent(pageNo, pageSize, studentClassId);
         return Result.page(page);
     }
