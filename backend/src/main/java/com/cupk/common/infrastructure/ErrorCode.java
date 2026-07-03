@@ -60,6 +60,10 @@ public enum ErrorCode {
     FILE_TYPE_NOT_ALLOWED(60002, "文件类型不允许"),
     FILE_UPLOAD_FAILED(60003, "文件上传失败"),
 
+    // ==================== 公告 (80001-80009) ====================
+    ANNOUNCEMENT_NOT_FOUND(80001, "公告不存在"),
+    ANNOUNCEMENT_NO_PERMISSION(80002, "无权限修改此公告"),
+
     /** 服务器内部错误 */
     SERVER_INTERNAL_ERROR(501, "服务器内部出错");
 

@@ -15,7 +15,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isStudent = computed(() => roles.value.some((r) => r.roleCode === ROLES.STUDENT))
 
   async function login(credentials, loginType = 'student') {
-    const url = loginType === 'admin' ? '/auth/admin/login' : '/auth/student/login'
+    const url = loginType === 'admin' ? '/auth/teacher/login' : '/auth/student/login'
     const res = await request.post(url, credentials)
     setAccessToken(res.data.accessToken)
     setRefreshToken(res.data.refreshToken)

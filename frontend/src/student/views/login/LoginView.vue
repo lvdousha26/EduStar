@@ -1,11 +1,35 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { useAuthStore } from '@/stores/auth'
 import RegisterView from './RegisterView.vue'
 
+const router = useRouter()
+const auth = useAuthStore()
 const isLogin = ref(true)
+const loading = ref(false)
+const form = reactive({ account: '', password: '' })
 
 function toggle() {
   isLogin.value = !isLogin.value
+}
+
+async function handleLogin() {
+  if (!form.account || !form.password) {
+    ElMessage.warning('请输入用户名和密码')
+    return
+  }
+  loading.value = true
+  try {
+    await auth.login(form, 'student')
+    ElMessage.success('登录成功')
+    router.push('/student/home')
+  } catch {
+    // 错误由 request 拦截器处理
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -17,11 +41,10 @@ function toggle() {
         <div class="auth-card">
           <h2 class="card-title">学生登录</h2>
           <p class="card-subtitle">欢迎回到智慧教育平台</p>
-          <!-- TODO: A 填充登录表单 -->
           <div class="form-placeholder">
-            <el-input placeholder="邮箱 / 用户名" disabled />
-            <el-input placeholder="密码" type="password" disabled />
-            <el-button type="primary" disabled style="width: 100%">登 录</el-button>
+            <el-input v-model="form.account" placeholder="邮箱 / 用户名" />
+            <el-input v-model="form.password" placeholder="密码" type="password" @keyup.enter="handleLogin" />
+            <el-button type="primary" :loading="loading" style="width: 100%" @click="handleLogin">登 录</el-button>
           </div>
           <p class="toggle-link">
             没有账号？<span class="link" @click="toggle">去注册 →</span>
