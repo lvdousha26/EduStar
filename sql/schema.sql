@@ -31,3 +31,17 @@ CREATE TABLE user_role (
     CONSTRAINT fk_user_role_user FOREIGN KEY (user_id) REFERENCES user (id),
     CONSTRAINT fk_user_role_role FOREIGN KEY (role_id) REFERENCES sys_role (id)
 );
+
+CREATE TABLE announcement (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(256) NOT NULL COMMENT '公告标题',
+    content TEXT NOT NULL COMMENT '公告正文',
+    publisher_id INT NOT NULL COMMENT '发布人ID',
+    scope VARCHAR(16) NOT NULL DEFAULT 'ALL' COMMENT '范围：ALL=全校, CLASS=班级',
+    class_id INT DEFAULT NULL COMMENT '班级ID（scope=CLASS时必填）',
+    status INT NOT NULL DEFAULT 0 COMMENT '状态：1=已发布, 0=草稿',
+    is_deleted INT NOT NULL DEFAULT 0 COMMENT '逻辑删除：0=未删除, 1=已删除',
+    create_time DATETIME COMMENT '创建时间',
+    update_time DATETIME COMMENT '更新时间',
+    CONSTRAINT fk_announcement_publisher FOREIGN KEY (publisher_id) REFERENCES user (id)
+);
