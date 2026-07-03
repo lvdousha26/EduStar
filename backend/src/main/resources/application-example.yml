@@ -21,7 +21,8 @@ mybatis-plus:
 app:
   jwt:
     secret: ${backend.sha256.secret:your-sha256-secret}
-    expire-minutes: 60
+    expire-minutes: 120
+    refresh-expire-days: 7
   verify-code:
     expire-minutes: 5
     retry-after-seconds: 60

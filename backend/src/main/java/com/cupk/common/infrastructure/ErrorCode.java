@@ -7,9 +7,6 @@ import lombok.Getter;
  * <p>
  * 涵盖计算机智慧教育平台所有业务模块的错误码定义，
  * 与接口文档 v1.0 第 1.7 节保持一致。
- *
- * @author edu-star
- * @since 1.0
  */
 @Getter
 public enum ErrorCode {
@@ -31,22 +28,31 @@ public enum ErrorCode {
 
     FORBIDDEN(403, "用户无权限访问"),
 
+    /** 用户名或密码错误 */
+    INVALID_CREDENTIALS(10001, "用户名或密码错误"),
+
+    /** 账号已被禁用 */
+    ACCOUNT_DISABLED(10002, "账号已被禁用"),
+
+    /** 用户不存在 */
+    USER_NOT_FOUND(10004, "用户不存在"),
+
+    /** 邮箱已注册 */
+    EMAIL_ALREADY_REGISTERED(10006, "邮箱已注册"),
+
     /** 验证码错误或过期 */
     VERIFY_CODE_INVALID(10007, "验证码错误或过期"),
 
-    /** 两次密码输入不一致 */
-    PASSWORD_NOT_CONFIRMED(10008, "两次密码不一致"),
+    /** 不允许操作本人账号状态 */
+    CANNOT_OPERATE_SELF(10008, "不允许操作本人账号状态"),
+
+    /** 学生账号无权限访问教师端 */
+    STUDENT_NO_TEACHER_ACCESS(10009, "学生账号无权限访问教师端"),
 
     /** 服务器内部错误 */
-    SERVER_INTERNAL_ERROR(501, "服务器内部出错"),
+    SERVER_INTERNAL_ERROR(501, "服务器内部出错");
 
-    /** 邮箱尝试重复注册 */
-    EMAIL_ALREADY_REGISTERED(10006, "邮箱已注册");
-
-    /** 错误码 */
     private final int code;
-
-    /** 错误信息 */
     private final String message;
 
     ErrorCode(int code, String message) {
