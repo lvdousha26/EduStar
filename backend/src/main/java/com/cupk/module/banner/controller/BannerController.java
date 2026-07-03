@@ -40,7 +40,7 @@ public class BannerController {
 
     @GetMapping("/banners/active")
     public Result<List<Banner>> getActiveBanners() {
-        return Result.ok(bannerService.findActive());
+        return Result.success(bannerService.findActive());
     }
 
     // ==================== 管理端接口 ====================
@@ -50,51 +50,51 @@ public class BannerController {
             @RequestParam(required = false) String title,
             @RequestParam(required = false) Boolean isActive) {
         if (title != null && !title.isEmpty()) {
-            return Result.ok(bannerService.findByCondition(title, isActive));
+            return Result.success(bannerService.findByCondition(title, isActive));
         }
-        return Result.ok(bannerService.findAll());
+        return Result.success(bannerService.findAll());
     }
 
     @GetMapping("/admin/banners/{id}")
     public Result<Banner> getBanner(@PathVariable Integer id) {
-        return Result.ok(bannerService.findById(id));
+        return Result.success(bannerService.findById(id));
     }
 
     @PostMapping("/admin/banners")
     public Result<Banner> createBanner(@Valid @RequestBody Banner banner) {
-        return Result.ok(bannerService.create(banner));
+        return Result.success(bannerService.create(banner));
     }
 
     @PutMapping("/admin/banners/{id}")
     public Result<Banner> updateBanner(@PathVariable Integer id, @Valid @RequestBody Banner banner) {
-        return Result.ok(bannerService.update(id, banner));
+        return Result.success(bannerService.update(id, banner));
     }
 
     @DeleteMapping("/admin/banners/{id}")
     public Result<?> deleteBanner(@PathVariable Integer id) {
         bannerService.delete(id);
-        return Result.ok();
+        return Result.success();
     }
 
     @PatchMapping("/admin/banners/{id}/toggle")
     public Result<Banner> toggleBanner(@PathVariable Integer id) {
-        return Result.ok(bannerService.toggleStatus(id));
+        return Result.success(bannerService.toggleStatus(id));
     }
 
     @PostMapping("/admin/banners/upload")
     public Result<String> uploadImage(@RequestParam("file") MultipartFile file) {
         if (file.isEmpty()) {
-            return Result.fail(ErrorCode.FILE_UPLOAD_FAILED);
+            return Result.error(ErrorCode.FILE_UPLOAD_FAILED);
         }
 
         String originalFilename = file.getOriginalFilename();
         if (originalFilename == null) {
-            return Result.fail(ErrorCode.FILE_UPLOAD_FAILED);
+            return Result.error(ErrorCode.FILE_UPLOAD_FAILED);
         }
 
         String extension = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
         if (!extension.matches("\\.(jpg|jpeg|png|gif|webp)$")) {
-            return Result.fail(ErrorCode.FILE_TYPE_NOT_ALLOWED);
+            return Result.error(ErrorCode.FILE_TYPE_NOT_ALLOWED);
         }
 
         String savedName = UUID.randomUUID().toString() + extension;
@@ -110,10 +110,10 @@ public class BannerController {
             file.transferTo(dest);
             String url = "/uploads/" + relativeDir + "/" + savedName;
             log.info("Banner图片上传成功: {}", url);
-            return Result.ok(url);
+            return Result.success(url);
         } catch (IOException e) {
             log.error("Banner图片上传失败", e);
-            return Result.fail(ErrorCode.FILE_UPLOAD_FAILED);
+            return Result.error(ErrorCode.FILE_UPLOAD_FAILED);
         }
     }
 }

@@ -5,7 +5,7 @@
   <div class="login-page">
     <div class="login-card">
       <h2 class="card-title">管理端登录</h2>
-      <p class="card-subtitle">请使用管理员或教师账号登录</p>
+      <p class="card-subtitle">请使用教师账号登录</p>
       <!-- TODO: A 填充登录表单 -->
       <div class="form-placeholder">
         <el-input placeholder="用户名" disabled />

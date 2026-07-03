@@ -20,31 +20,31 @@ public class GlobalExceptionHandler {
                 .map(err -> err.getField() + ": " + err.getDefaultMessage())
                 .reduce((a, b) -> a + "; " + b)
                 .orElse("参数校验失败");
-        return Result.fail(ErrorCode.BAD_REQUEST, msg);
+        return Result.error(ErrorCode.BAD_REQUEST, msg);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<?> handleMissingParam(MissingServletRequestParameterException e) {
-        return Result.fail(ErrorCode.BAD_REQUEST, "缺少必要参数: " + e.getParameterName());
+        return Result.error(ErrorCode.BAD_REQUEST, "缺少必要参数: " + e.getParameterName());
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<?> handleMaxUploadSize(MaxUploadSizeExceededException e) {
-        return Result.fail(ErrorCode.FILE_TOO_LARGE);
+        return Result.error(ErrorCode.FILE_TOO_LARGE);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<?> handleIllegalArgument(IllegalArgumentException e) {
-        return Result.fail(ErrorCode.BAD_REQUEST, e.getMessage());
+        return Result.error(ErrorCode.BAD_REQUEST, e.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<?> handleException(Exception e) {
         log.error("系统异常", e);
-        return Result.fail(ErrorCode.INTERNAL_ERROR);
+        return Result.error(ErrorCode.INTERNAL_ERROR);
     }
 }
