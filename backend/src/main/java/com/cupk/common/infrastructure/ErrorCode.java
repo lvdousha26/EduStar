@@ -28,6 +28,8 @@ public enum ErrorCode {
 
     FORBIDDEN(403, "用户无权限访问"),
 
+    NOT_FOUND(404, "访问资源不存在"),
+
     /** 用户名或密码错误 */
     INVALID_CREDENTIALS(10001, "用户名或密码错误"),
 
