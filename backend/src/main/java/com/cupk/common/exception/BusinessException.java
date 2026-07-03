@@ -1,5 +1,6 @@
-package com.cupk.common;
+package com.cupk.common.exception;
 
+import com.cupk.common.infrastructure.ErrorCode;
 import lombok.Getter;
 
 /**
@@ -15,7 +16,7 @@ import lombok.Getter;
 public class BusinessException extends RuntimeException {
 
     /** 业务错误码 */
-    private final int code;
+    private final ErrorCode errorCode;
 
     /**
      * 通过 ErrorCode 枚举创建异常（推荐）
@@ -24,7 +25,7 @@ public class BusinessException extends RuntimeException {
      */
     public BusinessException(ErrorCode errorCode) {
         super(errorCode.getMessage());
-        this.code = errorCode.getCode();
+        this.errorCode = errorCode;
     }
 
     /**
@@ -35,17 +36,6 @@ public class BusinessException extends RuntimeException {
      */
     public BusinessException(ErrorCode errorCode, String message) {
         super(message);
-        this.code = errorCode.getCode();
-    }
-
-    /**
-     * 通过原始 code + message 创建异常（兼容旧用法）
-     *
-     * @param code    错误码
-     * @param message 错误信息
-     */
-    public BusinessException(int code, String message) {
-        super(message);
-        this.code = code;
+        this.errorCode = errorCode;
     }
 }

@@ -1,6 +1,7 @@
 package com.cupk.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,27 +18,32 @@ import java.util.Date;
 @Service
 public class JwtTokenService {
 
+    private static final String TOKEN_TYPE_ACCESS = "access";
+    private static final String TOKEN_TYPE_REFRESH = "refresh";
+    private static final String CLAIM_TOKEN_TYPE = "type";
+
     private final SecretKey secret;
-    private final Duration expireMinutes;
+    private final Duration accessExpire;
+    private final Duration refreshExpire;
 
     public JwtTokenService(@Value("${app.jwt.secret}") String secret,
-                           @Value("${app.jwt.expire-minutes}") long expireMinutes) {
+                           @Value("${app.jwt.expire-minutes}") long expireMinutes,
+                           @Value("${app.jwt.refresh-expire-days:7}") long refreshExpireDays) {
         this.secret = Keys.hmacShaKeyFor(sha256(secret));
-        this.expireMinutes = Duration.ofMinutes(expireMinutes);
+        this.accessExpire = Duration.ofMinutes(expireMinutes);
+        this.refreshExpire = Duration.ofDays(refreshExpireDays);
     }
 
-    public String createToken(CurrentUserInfo currentUserInfo) {
-        Instant now = Instant.now();
-        return Jwts.builder()
-                .subject(currentUserInfo.getUserName())
-                .claim("userId", currentUserInfo.getUserId())
-                .claim("realName", currentUserInfo.getRealName())
-                .claim("roleId", currentUserInfo.getRoleId())
-                .claim("roleName", currentUserInfo.getRoleName())
-                .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plus(expireMinutes)))
-                .signWith(secret)
-                .compact();
+    public String createAccessToken(CurrentUserInfo currentUserInfo) {
+        return buildToken(currentUserInfo, accessExpire, TOKEN_TYPE_ACCESS);
+    }
+
+    public String createRefreshToken(CurrentUserInfo currentUserInfo) {
+        return buildToken(currentUserInfo, refreshExpire, TOKEN_TYPE_REFRESH);
+    }
+
+    public long getAccessTokenExpiresInSeconds() {
+        return accessExpire.toSeconds();
     }
 
     public Claims parse(String token) {
@@ -48,8 +54,24 @@ public class JwtTokenService {
                 .getPayload();
     }
 
+    public CurrentUserInfo parseAccessToken(String token) {
+        Claims claims = parse(token);
+        assertTokenType(claims, TOKEN_TYPE_ACCESS);
+        return toCurrentUserInfo(claims);
+    }
+
+    public CurrentUserInfo parseRefreshToken(String token) {
+        Claims claims = parse(token);
+        assertTokenType(claims, TOKEN_TYPE_REFRESH);
+        return toCurrentUserInfo(claims);
+    }
+
     public CurrentUserInfo toCurrentUserInfo(Claims claims) {
-        Integer userId = ((Number) claims.get("userId")).intValue();
+        Number userIdNum = (Number) claims.get("userId");
+        if (userIdNum == null) {
+            throw new JwtException("令牌缺少用户标识");
+        }
+        Integer userId = userIdNum.intValue();
         String realName = (String) claims.get("realName");
         Integer roleId = claims.get("roleId") == null ? null : ((Number) claims.get("roleId")).intValue();
         String roleName = (String) claims.get("roleName");
@@ -57,9 +79,36 @@ public class JwtTokenService {
         return new CurrentUserInfo(userId, claims.getSubject(), realName, roleId, roleName);
     }
 
+    private String buildToken(CurrentUserInfo currentUserInfo, Duration expire, String tokenType) {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(currentUserInfo.getUserName())
+                .claim("userId", currentUserInfo.getUserId())
+                .claim("realName", currentUserInfo.getRealName())
+                .claim("roleId", currentUserInfo.getRoleId())
+                .claim("roleName", currentUserInfo.getRoleName())
+                .claim(CLAIM_TOKEN_TYPE, tokenType)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(expire)))
+                .signWith(secret)
+                .compact();
+    }
+
+    private void assertTokenType(Claims claims, String expectedType) {
+        String tokenType = (String) claims.get(CLAIM_TOKEN_TYPE);
+        if (tokenType == null) {
+            // 兼容旧版未携带 type 的 access token
+            if (TOKEN_TYPE_ACCESS.equals(expectedType)) {
+                return;
+            }
+        }
+        if (!expectedType.equals(tokenType)) {
+            throw new JwtException("令牌类型不匹配");
+        }
+    }
+
     private byte[] sha256(String secret) {
         try {
-            // 配置中的 secret 长度可能不足 HS256 要求，先做 SHA-256 摘要得到稳定长度密钥
             return MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8));
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 is not available", ex);
