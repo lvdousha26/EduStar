@@ -53,6 +53,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchUserInfo() {
+    if (import.meta.env.DEV && getAccessToken() === 'dev-mock-token') {
+      user.value = { id: 1, username: 'devadmin', realName: '开发管理员', email: 'dev@test.com' }
+      roles.value = [{ roleCode: 'ADMIN' }, { roleCode: 'TEACHER' }, { roleCode: 'STUDENT' }]
+      return { data: user.value }
+    }
     const res = await request.get('/auth/me')
     const info = res.data
     user.value = {
@@ -65,6 +70,12 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchPermissions() {
+    if (import.meta.env.DEV && getAccessToken() === 'dev-mock-token') {
+      menus.value = []
+      buttons.value = ['*']
+      dataScope.value = null
+      return { data: { menus: [], buttons: ['*'] } }
+    }
     const res = await request.get('/auth/permissions')
     menus.value = res.data?.menus || []
     buttons.value = res.data?.buttons || []

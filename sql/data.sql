@@ -1,12 +1,11 @@
 USE edu_star;
 
 INSERT INTO sys_role (id, role_name) VALUES
-(1, 'ADMIN'),
-(2, 'TEACHER'),
-(3, 'STUDENT');
+(1, 'TEACHER'),
+(2, 'STUDENT');
 
 INSERT INTO user (id, username, password, real_name, phone, email, avatar_url, status, last_login_time, create_time, update_time) VALUES
-(1,  'admin',           '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '系统管理员',   '13800000001', 'admin@edustar.com',      NULL, 1, '2026-01-15 08:00:00', '2025-12-01 09:00:00', '2026-01-15 08:00:00'),
+(1,  'teacher_admin',   '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '系统教师',     '13800000001', 'admin@edustar.com',      NULL, 1, '2026-01-15 08:00:00', '2025-12-01 09:00:00', '2026-01-15 08:00:00'),
 (2,  'teacher_zhang',   '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '张教授',       '13800000002', 'zhang@edustar.com',      NULL, 1, '2026-01-15 09:30:00', '2025-12-02 10:00:00', '2026-01-15 09:30:00'),
 (3,  'teacher_chen',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '陈老师',       '13800000003', 'chen@edustar.com',       NULL, 1, '2026-01-14 16:45:00', '2025-12-03 08:30:00', '2026-01-14 16:45:00'),
 (4,  'teacher_liu',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '刘老师',       '13800000004', 'liu@edustar.com',        NULL, 1, '2026-01-13 10:00:00', '2025-12-04 11:00:00', '2026-01-13 10:00:00'),
@@ -18,16 +17,16 @@ INSERT INTO user (id, username, password, real_name, phone, email, avatar_url, s
 (10, 'student_zhou',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '周同学',       '13800000010', 'zhou@edustar.com',       NULL, 1, '2026-01-10 15:30:00', '2025-12-10 09:00:00', '2026-01-10 15:30:00');
 
 INSERT INTO user_role (id, user_id, role_id) VALUES
-(1,  1,  1),   -- admin         → ADMIN
-(2,  2,  2),   -- teacher_zhang → TEACHER
-(3,  3,  2),   -- teacher_chen  → TEACHER
-(4,  4,  2),   -- teacher_liu   → TEACHER
-(5,  5,  3),   -- student_li    → STUDENT
-(6,  6,  3),   -- student_wang  → STUDENT
-(7,  7,  3),   -- student_zhao  → STUDENT
-(8,  8,  3),   -- student_qian  → STUDENT
-(9,  9,  3),   -- student_sun   → STUDENT（禁用）
-(10, 10, 3);   -- student_zhou  → STUDENT
+(1,  1,  1),   -- teacher_admin → TEACHER
+(2,  2,  1),   -- teacher_zhang → TEACHER
+(3,  3,  1),   -- teacher_chen  → TEACHER
+(4,  4,  1),   -- teacher_liu   → TEACHER
+(5,  5,  2),   -- student_li    → STUDENT
+(6,  6,  2),   -- student_wang  → STUDENT
+(7,  7,  2),   -- student_zhao  → STUDENT
+(8,  8,  2),   -- student_qian  → STUDENT
+(9,  9,  2),   -- student_sun   → STUDENT（禁用）
+(10, 10, 2);   -- student_zhou  → STUDENT
 
 INSERT INTO announcement (id, title, content, publisher_id, scope, class_id, status, create_time, update_time) VALUES
 (1, '关于期末考试安排的通知', '各位同学：\n\n本学期期末考试将于2026年1月20日至1月25日进行，请同学们提前做好复习准备。\n\n具体考试安排如下：\n- 1月20日：数据结构\n- 1月22日：操作系统\n- 1月25日：计算机网络\n\n请携带学生证准时参加考试。\n\n教务处\n2026年1月10日', 2, 'ALL', NULL, 1, '2026-01-10 09:00:00', '2026-01-10 09:00:00'),

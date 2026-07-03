@@ -190,6 +190,16 @@ const router = createRouter({
 
 router.beforeEach(async (to, from, next) => {
   const token = getAccessToken()
+
+  // 开发模式：无 token 时自动注入 mock token，跳过登录页
+  if (import.meta.env.DEV && !token && to.path !== '/admin/login' && to.path !== '/student/login') {
+    const { setAccessToken, setRefreshToken } = await import('@/shared/utils/auth')
+    setAccessToken('dev-mock-token')
+    setRefreshToken('dev-mock-refresh')
+    window.location.reload()
+    return
+  }
+
   const isAdminRoute = to.path.startsWith('/admin')
   const isAuthRoute = to.matched.some((r) => r.meta.auth)
   const isGuestRoute = to.matched.some((r) => r.meta.guest)

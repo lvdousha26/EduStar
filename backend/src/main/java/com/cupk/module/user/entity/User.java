@@ -17,6 +17,8 @@ public class User {
     private String realName;
     private String phone;
     private String email;
+    private String major;
+    private String subject;
     private String avatarUrl;
     private Integer status;
     private LocalDateTime lastLoginTime;

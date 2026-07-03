@@ -1,4 +1,4 @@
-package com.cupk.common;
+package com.cupk.common.infrastructure;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Getter;
@@ -74,5 +74,9 @@ public class Result<T> {
 
     public static <T> Result<PageResult<T>> page(PageResult<T> pageData) {
         return new Result<>(SUCCESS_CODE, "操作成功", pageData, true);
+    }
+
+    public static Result<Void> fail(ErrorCode errorCode, String message) {
+        return new Result<>(errorCode.getCode(), message, null, false);
     }
 }

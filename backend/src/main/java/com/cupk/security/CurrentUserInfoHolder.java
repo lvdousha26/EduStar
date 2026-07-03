@@ -1,7 +1,7 @@
 package com.cupk.security;
 
-import com.cupk.common.BusinessException;
-import com.cupk.common.ErrorCode;
+import com.cupk.common.exception.BusinessException;
+import com.cupk.common.infrastructure.ErrorCode;
 
 public class CurrentUserInfoHolder {
     private static final ThreadLocal<CurrentUserInfo> HOLDER = new ThreadLocal<>();
