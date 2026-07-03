@@ -47,6 +47,6 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<?> handleException(Exception e) {
         log.error("系统异常", e);
-        return Result.error(ErrorCode.INTERNAL_ERROR);
+        return Result.error(ErrorCode.SERVER_INTERNAL_ERROR);
     }
 }
