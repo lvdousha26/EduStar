@@ -37,8 +37,12 @@ public class SecurityConfig {
                         //对于以下路径，直接放行
                         .requestMatchers(
                                 "/api/auth/login",
+                                "/api/auth/register",
+                                "/api/auth/send-verify-code",
                                 "/api/auth/refresh",
+                                "/api/banners/active",
                                 "/api/health",
+                                "/uploads/**",
                                 "/doc.html",
                                 "/webjars/**",
                                 "/v3/api-docs/**",
