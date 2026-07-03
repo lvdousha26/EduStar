@@ -71,3 +71,30 @@ CREATE TABLE announcement (
     update_time DATETIME COMMENT '更新时间',
     CONSTRAINT fk_announcement_publisher FOREIGN KEY (publisher_id) REFERENCES user (id)
 );
+
+-- ============================================================
+-- 文件元数据表
+-- ============================================================
+DROP TABLE IF EXISTS file_metadata;
+
+CREATE TABLE file_metadata (
+    id             BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    original_name  VARCHAR(255)  NOT NULL COMMENT '原始文件名',
+    stored_name    VARCHAR(128)  NOT NULL COMMENT '存储文件名（UUID）',
+    file_type      VARCHAR(128)  DEFAULT NULL COMMENT '文件类型/MIME',
+    file_size      BIGINT        DEFAULT NULL COMMENT '文件大小（字节）',
+    url            VARCHAR(500)  DEFAULT NULL COMMENT '访问URL',
+    uploader_id    INT           DEFAULT NULL COMMENT '上传者用户ID',
+    uploader_name  VARCHAR(64)   DEFAULT NULL COMMENT '上传者姓名',
+    business_type  VARCHAR(64)   NOT NULL COMMENT '业务类型',
+    business_id    VARCHAR(64)   DEFAULT NULL COMMENT '业务关联ID',
+    version        INT           DEFAULT 1 COMMENT '版本号',
+    deleted        TINYINT(1)    DEFAULT 0 COMMENT '是否删除 0=否 1=是',
+    create_time    DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time    DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX idx_business_type (business_type),
+    INDEX idx_business_id (business_id),
+    INDEX idx_deleted (deleted),
+    INDEX idx_uploader_id (uploader_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文件元数据表';
+
