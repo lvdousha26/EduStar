@@ -14,13 +14,28 @@ export const useAuthStore = defineStore('auth', () => {
   const isTeacher = computed(() => roles.value.some((r) => TEACHER_ROLES.includes(r.roleCode)))
   const isStudent = computed(() => roles.value.some((r) => r.roleCode === ROLES.STUDENT))
 
-  async function login(credentials, loginType = 'student') {
-    const url = loginType === 'admin' ? '/auth/admin/login' : '/auth/student/login'
-    const res = await request.post(url, credentials)
+  function parseJwt(token) {
+    try {
+      const base64Url = token.split('.')[1]
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
+      return JSON.parse(atob(base64))
+    } catch {
+      return {}
+    }
+  }
+
+  async function login(credentials) {
+    const res = await request.post('/auth/login', credentials)
     setAccessToken(res.data.accessToken)
     setRefreshToken(res.data.refreshToken)
-    user.value = res.data.userInfo
-    roles.value = res.data.userInfo?.roles || []
+    // 从JWT中解析用户信息
+    const payload = parseJwt(res.data.accessToken)
+    user.value = {
+      userId: payload.userId,
+      userName: payload.sub,
+      realName: payload.realName,
+    }
+    roles.value = payload.roleName ? [{ roleCode: payload.roleName }] : []
     return res
   }
 
@@ -39,8 +54,13 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function fetchUserInfo() {
     const res = await request.get('/auth/me')
-    user.value = res.data
-    roles.value = res.data?.roles || []
+    const info = res.data
+    user.value = {
+      userId: info.userId,
+      userName: info.userName,
+      realName: info.realName,
+    }
+    roles.value = info.roleName ? [{ roleCode: info.roleName }] : []
     return res
   }
 

@@ -1,4 +1,30 @@
 <script setup>
+import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { useAuthStore } from '@/stores/auth'
+
+const router = useRouter()
+const auth = useAuthStore()
+const loading = ref(false)
+const form = reactive({ username: '', password: '' })
+
+async function handleLogin() {
+  if (!form.username || !form.password) {
+    ElMessage.warning('请输入用户名和密码')
+    return
+  }
+  loading.value = true
+  try {
+    await auth.login(form)
+    ElMessage.success('登录成功')
+    router.push('/admin/dashboard')
+  } catch {
+    // 错误由 request 拦截器处理
+  } finally {
+    loading.value = false
+  }
+}
 </script>
 
 <template>
@@ -6,11 +32,10 @@
     <div class="login-card">
       <h2 class="card-title">管理端登录</h2>
       <p class="card-subtitle">请使用教师账号登录</p>
-      <!-- TODO: A 填充登录表单 -->
       <div class="form-placeholder">
-        <el-input placeholder="用户名" disabled />
-        <el-input placeholder="密码" type="password" disabled />
-        <el-button type="primary" disabled style="width: 100%">登 录</el-button>
+        <el-input v-model="form.username" placeholder="用户名" />
+        <el-input v-model="form.password" placeholder="密码" type="password" @keyup.enter="handleLogin" />
+        <el-button type="primary" :loading="loading" style="width: 100%" @click="handleLogin">登 录</el-button>
       </div>
       <p class="hint">学生请前往 <a href="/student/login">学生端</a></p>
     </div>
