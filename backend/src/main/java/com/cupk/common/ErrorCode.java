@@ -21,7 +21,33 @@ public enum ErrorCode {
     UNAUTHORIZED(401, "用户未登录"),
 
     /** JWT过期 */
-    TOKEN_EXPIRED(401, "用户令牌已过期");
+    TOKEN_EXPIRED(401, "用户令牌已过期"),
+
+    // ==================== AI 助手模块 ====================
+
+    /** AI功能未解锁 */
+    AI_NOT_UNLOCKED(403, "请先解锁AI功能"),
+
+    /** AI服务异常 */
+    AI_SERVICE_ERROR(503, "AI服务暂时不可用"),
+
+    /** AI功能已解锁 */
+    AI_ALREADY_UNLOCKED(400, "已解锁，无需重复购买"),
+
+    /** AI会话不存在 */
+    SESSION_NOT_FOUND(404, "会话不存在"),
+
+    /** 订单不存在 */
+    ORDER_NOT_FOUND(404, "订单不存在"),
+
+    /** 文件上传失败 */
+    FILE_UPLOAD_FAILED(500, "文件上传失败"),
+
+    /** 文件类型不允许 */
+    FILE_TYPE_NOT_ALLOWED(400, "文件类型不允许"),
+
+    /** 参数校验失败 */
+    PARAM_ERROR(400, "参数校验失败");
 
     /** 错误码 */
     private final int code;

@@ -5,7 +5,8 @@ import { CalendarHeatmap } from 'vue3-calendar-heatmap'
 import 'vue3-calendar-heatmap/dist/style.css'
 import {
   StarFilled, TrendCharts, Clock, Trophy, Unlock,
-  Promotion, ArrowRight, ArrowLeft, Search
+  Promotion, ArrowRight, ArrowLeft, Search,
+  Lock, Document, Bell
 } from '@element-plus/icons-vue'
 import StatCard from '@/shared/components/StatCard.vue'
 import CourseCard from '@/shared/components/CourseCard.vue'
