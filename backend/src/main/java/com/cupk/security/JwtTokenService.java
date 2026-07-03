@@ -67,7 +67,11 @@ public class JwtTokenService {
     }
 
     public CurrentUserInfo toCurrentUserInfo(Claims claims) {
-        Integer userId = ((Number) claims.get("userId")).intValue();
+        Number userIdNum = (Number) claims.get("userId");
+        if (userIdNum == null) {
+            throw new JwtException("令牌缺少用户标识");
+        }
+        Integer userId = userIdNum.intValue();
         String realName = (String) claims.get("realName");
         Integer roleId = claims.get("roleId") == null ? null : ((Number) claims.get("roleId")).intValue();
         String roleName = (String) claims.get("roleName");
