@@ -6,3 +6,10 @@ spring:
   autoconfigure:
     exclude:
       - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+  data:
+    redis:
+      host: ${backend.redis.host:localhost}
+      port: ${backend.redis.port:6379}
+      password: ${backend.redis.password:}
+      database: ${backend.redis.database:0}
+      timeout: 3s
