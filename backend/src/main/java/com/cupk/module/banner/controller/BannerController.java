@@ -2,12 +2,14 @@ package com.cupk.module.banner.controller;
 
 import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.common.infrastructure.Result;
+import com.cupk.module.banner.dto.BannerCreateRequest;
+import com.cupk.module.banner.dto.BannerUpdateRequest;
 import com.cupk.module.banner.entity.Banner;
 import com.cupk.module.banner.service.BannerService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -61,12 +63,16 @@ public class BannerController {
     }
 
     @PostMapping("/admin/banners")
-    public Result<Banner> createBanner(@Valid @RequestBody Banner banner) {
+    public Result<Banner> createBanner(@Valid @RequestBody BannerCreateRequest request) {
+        Banner banner = new Banner();
+        BeanUtils.copyProperties(request, banner);
         return Result.success(bannerService.create(banner));
     }
 
     @PutMapping("/admin/banners/{id}")
-    public Result<Banner> updateBanner(@PathVariable Integer id, @Valid @RequestBody Banner banner) {
+    public Result<Banner> updateBanner(@PathVariable Integer id, @Valid @RequestBody BannerUpdateRequest request) {
+        Banner banner = new Banner();
+        BeanUtils.copyProperties(request, banner);
         return Result.success(bannerService.update(id, banner));
     }
 
@@ -88,8 +94,8 @@ public class BannerController {
         }
 
         String originalFilename = file.getOriginalFilename();
-        if (originalFilename == null) {
-            return Result.error(ErrorCode.FILE_UPLOAD_FAILED);
+        if (originalFilename == null || !originalFilename.contains(".")) {
+            return Result.error(ErrorCode.FILE_TYPE_NOT_ALLOWED);
         }
 
         String extension = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
