@@ -1,7 +1,7 @@
 package com.cupk.module.announcement.controller;
 
-import com.cupk.common.PageResult;
-import com.cupk.common.Result;
+import com.cupk.common.infrastructure.PageResult;
+import com.cupk.common.infrastructure.Result;
 import com.cupk.module.announcement.dto.AnnouncementDTO;
 import com.cupk.module.announcement.dto.AnnouncementQueryDTO;
 import com.cupk.module.announcement.entity.Announcement;

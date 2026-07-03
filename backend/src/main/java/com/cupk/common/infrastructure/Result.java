@@ -76,6 +76,10 @@ public class Result<T> {
         return new Result<>(SUCCESS_CODE, "操作成功", pageData, true);
     }
 
+    public static Result<Void> fail(ErrorCode errorCode) {
+        return new Result<>(errorCode.getCode(), errorCode.getMessage(), null, false);
+    }
+
     public static Result<Void> fail(ErrorCode errorCode, String message) {
         return new Result<>(errorCode.getCode(), message, null, false);
     }
