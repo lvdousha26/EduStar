@@ -49,6 +49,15 @@ public enum ErrorCode {
     /** 学生账号无权限访问教师端 */
     STUDENT_NO_TEACHER_ACCESS(10009, "学生账号无权限访问教师端"),
 
+    // ==================== Banner 管理 (30001-30009) ====================
+    BANNER_NOT_FOUND(30001, "Banner不存在"),
+    BANNER_IMAGE_UPLOAD_FAILED(30002, "Banner图片上传失败"),
+
+    // ==================== 文件相关 (60001-60009) ====================
+    FILE_TOO_LARGE(60001, "文件大小超出限制"),
+    FILE_TYPE_NOT_ALLOWED(60002, "文件类型不允许"),
+    FILE_UPLOAD_FAILED(60003, "文件上传失败"),
+
     /** 服务器内部错误 */
     SERVER_INTERNAL_ERROR(501, "服务器内部出错");
 
