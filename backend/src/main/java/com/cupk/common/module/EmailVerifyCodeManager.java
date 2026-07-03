@@ -1,11 +1,12 @@
-package com.cupk.common;
+package com.cupk.common.module;
 
+import com.cupk.common.exception.BusinessException;
+import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.module.auth.enums.EmailVerifyPurpose;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.Locale;
@@ -46,12 +47,14 @@ public class EmailVerifyCodeManager {
      *
      * @return 新生成的 6 位数字验证码
      */
-    public void createCode(String email, String code, EmailVerifyPurpose purpose) {
+    public String createCode(String email, EmailVerifyPurpose purpose) {
+        String code = SecureRandomCodeGenerator.generateNumeric();
         String normalizedEmail = normalizeEmail(email);
         assertNotInCooldown(normalizedEmail, purpose);
 
         redisTemplate.opsForValue().set(codeKey(normalizedEmail, purpose), code, codeTtl);
         redisTemplate.opsForValue().set(cooldownKey(normalizedEmail, purpose), "1", cooldownTtl);
+        return code;
     }
 
     /**

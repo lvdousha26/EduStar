@@ -1,7 +1,7 @@
 package com.cupk.security;
 
-import com.cupk.common.ErrorCode;
-import com.cupk.common.Result;
+import com.cupk.common.infrastructure.ErrorCode;
+import com.cupk.common.infrastructure.Result;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;

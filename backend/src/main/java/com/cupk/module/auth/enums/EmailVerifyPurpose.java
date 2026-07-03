@@ -1,7 +1,7 @@
 package com.cupk.module.auth.enums;
 
-import com.cupk.common.BusinessException;
-import com.cupk.common.ErrorCode;
+import com.cupk.common.exception.BusinessException;
+import com.cupk.common.infrastructure.ErrorCode;
 
 /**
  * 邮箱验证码用途，与接口文档 §2.3 保持一致。

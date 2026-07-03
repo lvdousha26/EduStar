@@ -16,7 +16,7 @@ CREATE TABLE user (
     password VARCHAR(64) NOT NULL,
     real_name VARCHAR(64),
     phone VARCHAR(64),
-    email VARCHAR(64),
+    email VARCHAR(64) UNIQUE,
     avatar_url VARCHAR(256),
     status INT,
     last_login_time DATETIME,

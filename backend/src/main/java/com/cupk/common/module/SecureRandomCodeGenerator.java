@@ -1,4 +1,4 @@
-package com.cupk.common;
+package com.cupk.common.module;
 
 import java.security.SecureRandom;
 

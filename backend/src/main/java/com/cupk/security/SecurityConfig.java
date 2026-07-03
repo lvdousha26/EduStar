@@ -36,7 +36,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         //对于以下路径，直接放行
                         .requestMatchers(
-                                "/api/auth/send-verify-code",
+                                "/api/auth/**",
                                 "/api/auth/refresh",
                                 "/api/health",
                                 "/doc.html",
