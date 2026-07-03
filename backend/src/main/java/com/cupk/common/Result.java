@@ -56,6 +56,10 @@ public class Result<T> {
         return new Result<>(SUCCESS_CODE, message, data, true);
     }
 
+    public static <T> Result<T> success(String message) {
+        return new Result<>(SUCCESS_CODE, message, null, true);
+    }
+
     public static <T> Result<T> error(ErrorCode errorCode) {
         return new Result<>(errorCode.getCode(), errorCode.getMessage(), null, false);
     }

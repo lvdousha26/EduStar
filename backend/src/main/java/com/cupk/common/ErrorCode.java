@@ -21,7 +21,17 @@ public enum ErrorCode {
     UNAUTHORIZED(401, "用户未登录"),
 
     /** JWT过期 */
-    TOKEN_EXPIRED(401, "用户令牌已过期");
+    TOKEN_EXPIRED(401, "用户令牌已过期"),
+
+    /** 用户名或密码错误 */
+    BAD_CREDENTIALS(10001, "用户名或密码错误"),
+    /** 账号已被禁用 */
+    ACCOUNT_DISABLED(10002, "账号已被禁用"),
+
+    /** 公告不存在 */
+    ANNOUNCEMENT_NOT_FOUND(80001, "公告不存在"),
+    /** 无权限修改此公告 */
+    ANNOUNCEMENT_NO_PERMISSION(80002, "无权限修改此公告");
 
     /** 错误码 */
     private final int code;

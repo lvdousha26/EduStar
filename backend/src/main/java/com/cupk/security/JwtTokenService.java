@@ -19,6 +19,8 @@ public class JwtTokenService {
 
     private final SecretKey secret;
     private final Duration expireMinutes;
+    /** refresh token 过期时间：7天 */
+    private static final Duration REFRESH_EXPIRE = Duration.ofDays(7);
 
     public JwtTokenService(@Value("${app.jwt.secret}") String secret,
                            @Value("${app.jwt.expire-minutes}") long expireMinutes) {
@@ -40,6 +42,21 @@ public class JwtTokenService {
                 .compact();
     }
 
+    public String createRefreshToken(CurrentUserInfo currentUserInfo) {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(currentUserInfo.getUserName())
+                .claim("userId", currentUserInfo.getUserId())
+                .claim("realName", currentUserInfo.getRealName())
+                .claim("roleId", currentUserInfo.getRoleId())
+                .claim("roleName", currentUserInfo.getRoleName())
+                .claim("type", "refresh")
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(REFRESH_EXPIRE)))
+                .signWith(secret)
+                .compact();
+    }
+
     public Claims parse(String token) {
         return Jwts.parser()
                 .verifyWith(secret)
@@ -55,6 +72,14 @@ public class JwtTokenService {
         String roleName = (String) claims.get("roleName");
 
         return new CurrentUserInfo(userId, claims.getSubject(), realName, roleId, roleName);
+    }
+
+    public CurrentUserInfo parseRefreshToken(String token) {
+        Claims claims = parse(token);
+        if (!"refresh".equals(claims.get("type"))) {
+            throw new IllegalArgumentException("不是有效的刷新令牌");
+        }
+        return toCurrentUserInfo(claims);
     }
 
     private byte[] sha256(String secret) {
