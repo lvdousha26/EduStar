@@ -1,20 +1,22 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { UserFilled } from '@element-plus/icons-vue'
+import request from '@/shared/utils/request'
 
 const route = useRoute()
 const router = useRouter()
 
 const isHovered = ref(false)
+const messageBadge = ref(0)
 
 const isExpanded = computed(() => isHovered.value)
 
-const menuItems = [
+const menuItems = computed(() => [
   { path: '/student/home', icon: 'House', label: '首页' },
   { path: '/student/courses', icon: 'Reading', label: '课程中心' },
   { path: '/student/challenges', icon: 'GoldMedal', label: '闯关学习' },
-  { path: '/student/messages', icon: 'ChatDotRound', label: '消息中心' },
+  { path: '/student/messages', icon: 'ChatDotRound', label: '消息中心', badge: messageBadge.value },
   { path: '/student/homeworks', icon: 'Document', label: '我的作业' },
   { path: '/student/grades', icon: 'DataAnalysis', label: '我的成绩' },
   { path: '/student/notices', icon: 'Bell', label: '校园公告' },
@@ -23,7 +25,30 @@ const menuItems = [
   { path: '/student/orders', icon: 'Wallet', label: '我的订单' },
   { type: 'divider' },
   { path: '/student/profile', icon: 'User', label: '个人中心' },
-]
+])
+
+let pollTimer = null
+
+async function fetchUnreadCount() {
+  try {
+    const res = await request.get('/messages/unread-count')
+    messageBadge.value = res.data?.total || 0
+  } catch {
+    // 未登录或接口不可用时静默处理
+  }
+}
+
+onMounted(() => {
+  fetchUnreadCount()
+  pollTimer = setInterval(fetchUnreadCount, 10000)
+})
+
+onUnmounted(() => {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+})
 
 function isActive(path) {
   return route.path === path || route.path.startsWith(path) && route.path.charAt(path.length) === '/'
