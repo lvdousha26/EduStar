@@ -20,6 +20,8 @@ public class User {
     private String major;
     private String subject;
     private String avatarUrl;
+    private String signature;
+    private String coverImage;
     private Integer status;
     private Integer aiUnlocked;
     private LocalDateTime lastLoginTime;

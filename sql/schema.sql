@@ -20,6 +20,8 @@ CREATE TABLE user (
     major VARCHAR(64),
     subject VARCHAR(64),
     avatar_url VARCHAR(256),
+    signature VARCHAR(200) COMMENT '个性签名',
+    cover_image VARCHAR(500) COMMENT '个人主页背景图URL',
     status INT,
     last_login_time DATETIME,
     create_time DATETIME,
@@ -82,6 +84,7 @@ CREATE TABLE ai_chat_message (
     CONSTRAINT fk_ai_msg_session FOREIGN KEY (session_id) REFERENCES ai_chat_session (id),
     INDEX idx_session_id (session_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI消息表';
+
 -- Banner 轮播图表
 -- ============================================================
 DROP TABLE IF EXISTS banner;

@@ -36,6 +36,9 @@ public enum ErrorCode {
     /** 账号已被禁用 */
     ACCOUNT_DISABLED(10002, "账号已被禁用"),
 
+    /** 原密码错误 */
+    WRONG_OLD_PASSWORD(10003, "原密码错误"),
+
     /** 用户不存在 */
     USER_NOT_FOUND(10004, "用户不存在"),
 
