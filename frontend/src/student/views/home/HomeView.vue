@@ -31,19 +31,67 @@ const banners = [
     btn: '开始闯关', link: '/student/challenges',
   },
 ]
-const bannerIndex = ref(0)
-let bannerTimer = null
+const displayBanners = computed(() => {
+  const last = banners[banners.length - 1]
+  const first = banners[0]
+  return [last, ...banners, first]
+})
 
-function nextBanner() { bannerIndex.value = (bannerIndex.value + 1) % banners.length }
-function prevBanner() { bannerIndex.value = (bannerIndex.value - 1 + banners.length) % banners.length }
-function goBanner(i) { bannerIndex.value = i }
+const noTransition = ref(false)
+const trackPosition = ref(1) // 初始为第一张真实幻灯片（displayBanners[1]）
+const bannerIndex = computed(() => {
+  if (trackPosition.value === 0) return banners.length - 1
+  if (trackPosition.value === displayBanners.value.length - 1) return 0
+  return trackPosition.value - 1
+})
+
+let bannerTimer = null
+let snapTimer = null
+
+function snapBanner() {
+  if (trackPosition.value === 0) {
+    noTransition.value = true
+    trackPosition.value = banners.length
+    requestAnimationFrame(() => { noTransition.value = false })
+  } else if (trackPosition.value === displayBanners.value.length - 1) {
+    noTransition.value = true
+    trackPosition.value = 1
+    requestAnimationFrame(() => { noTransition.value = false })
+  }
+  snapTimer = null
+}
+
+function resetAutoPlay() {
+  clearInterval(bannerTimer)
+  bannerTimer = setInterval(nextBanner, 5000)
+}
+
+function nextBanner() {
+  if (snapTimer) return
+  trackPosition.value++
+  snapTimer = setTimeout(snapBanner, 850)
+}
+function prevBanner() {
+  if (snapTimer) return
+  trackPosition.value--
+  snapTimer = setTimeout(snapBanner, 850)
+}
+function goBanner(i) {
+  clearTimeout(snapTimer)
+  snapTimer = null
+  resetAutoPlay()
+  noTransition.value = true
+  trackPosition.value = i + 1
+  requestAnimationFrame(() => { noTransition.value = false })
+}
 
 onMounted(() => { bannerTimer = setInterval(nextBanner, 5000); fetchNotices() })
-onUnmounted(() => { clearInterval(bannerTimer) })
+onUnmounted(() => { clearInterval(bannerTimer); clearTimeout(snapTimer) })
 
 // --- 区块3: 推荐Tab ---
 const recommendTabs = ['最受欢迎', '最近上新', '与你匹配']
 const activeRecommendTab = ref('最受欢迎')
+
 const recommendData = {
   '最受欢迎': [
     { title: 'Python 入门', teacher: '王教授', rating: 4.9, tags: ['入门', '编程'], coverColor: '#11998e' },
@@ -65,6 +113,7 @@ const recommendData = {
   ],
 }
 const recommendCourses = computed(() => recommendData[activeRecommendTab.value])
+
 
 // --- 区块4: 热门分类 ---
 const categories = [
@@ -139,9 +188,9 @@ async function fetchNotices() {
 
     <!-- 区块1: Banner 轮播 -->
     <section class="banner-section">
-      <div class="banner-track" :style="{ transform: `translateX(-${bannerIndex * 100}%)` }">
+      <div class="banner-track" :class="{ 'no-transition': noTransition }" :style="{ transform: `translateX(-${trackPosition * 100}%)` }">
         <div
-          v-for="b in banners" :key="b.id"
+          v-for="(b, i) in displayBanners" :key="`${b.id}-${i}`"
           class="banner-slide" :style="{ background: b.bg }"
         >
           <div class="banner-content">
@@ -193,11 +242,14 @@ async function fetchNotices() {
         </div>
       </div>
       <div class="scroll-row">
-        <CourseCard
-          v-for="course in recommendCourses" :key="course.title"
-          v-bind="course"
-          style="width: 240px;"
-        />
+        <div class="scroll-track">
+          <template v-for="course in recommendCourses" :key="course.title">
+            <CourseCard v-bind="course" />
+          </template>
+          <template v-for="course in recommendCourses" :key="course.title + '-dup'">
+            <CourseCard v-bind="course" />
+          </template>
+        </div>
       </div>
     </section>
 
@@ -351,6 +403,10 @@ async function fetchNotices() {
   transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.banner-track.no-transition {
+  transition: none;
+}
+
 .banner-slide {
   min-width: 100%;
   height: 100%;
@@ -483,27 +539,35 @@ async function fetchNotices() {
 
 /* === 横向滚动 === */
 .scroll-row {
+  overflow: hidden;
+  padding: 4px 0 8px;
+}
+
+.scroll-track {
   display: flex;
   gap: 16px;
-  overflow-x: auto;
-  padding: 4px 0 8px;
-  scroll-snap-type: x mandatory;
+  width: max-content;
+  animation: scroll-marquee 60s linear infinite;
 }
 
-.scroll-row > * {
-  scroll-snap-align: start;
+.scroll-track:hover {
+  animation-play-state: paused;
 }
 
-.scroll-row::-webkit-scrollbar { height: 6px; }
-.scroll-row::-webkit-scrollbar-thumb {
-  background: rgba(0,0,0,0.12);
-  border-radius: 3px;
+.scroll-track > * {
+  width: 280px;
+  flex-shrink: 0;
+}
+
+@keyframes scroll-marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
 }
 
 /* === 分类网格 === */
 .category-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 14px;
 }
 
@@ -609,10 +673,9 @@ async function fetchNotices() {
 
 /* === Logo墙 === */
 .logo-wall {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 16px;
-  overflow-x: auto;
-  padding-bottom: 8px;
 }
 
 .logo-item {
@@ -622,6 +685,7 @@ async function fetchNotices() {
   color: var(--color-text-secondary);
   white-space: nowrap;
   cursor: default;
+  text-align: center;
 }
 
 .logo-item:hover {

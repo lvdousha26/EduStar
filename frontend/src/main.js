@@ -7,6 +7,7 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
 import App from './App.vue'
 import router from './router'
+import 'highlight.js/styles/github-dark.css'
 import './shared/styles/global.css'
 
 const app = createApp(App)
