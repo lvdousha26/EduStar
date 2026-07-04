@@ -10,6 +10,7 @@ import {
 } from '@element-plus/icons-vue'
 import StatCard from '@/shared/components/StatCard.vue'
 import CourseCard from '@/shared/components/CourseCard.vue'
+import request from '@/shared/utils/request'
 
 const router = useRouter()
 
@@ -38,7 +39,7 @@ function nextBanner() { bannerIndex.value = (bannerIndex.value + 1) % banners.le
 function prevBanner() { bannerIndex.value = (bannerIndex.value - 1 + banners.length) % banners.length }
 function goBanner(i) { bannerIndex.value = i }
 
-onMounted(() => { bannerTimer = setInterval(nextBanner, 5000) })
+onMounted(() => { bannerTimer = setInterval(nextBanner, 5000); fetchNotices() })
 onUnmounted(() => { clearInterval(bannerTimer) })
 
 // --- 区块3: 推荐Tab ---
@@ -126,6 +127,22 @@ const heatLocale = {
   on: '',
   less: '少',
   more: '多',
+}
+
+// --- 区块9: 最新公告 ---
+const latestNotices = ref([])
+const noticesLoading = ref(false)
+
+async function fetchNotices() {
+  noticesLoading.value = true
+  try {
+    const res = await request.get('/announcements', { params: { pageNo: 1, pageSize: 3 } })
+    latestNotices.value = res.data.records || []
+  } catch {
+    latestNotices.value = []
+  } finally {
+    noticesLoading.value = false
+  }
 }
 </script>
 
@@ -310,19 +327,20 @@ const heatLocale = {
     <!-- 区块9: 最新公告 -->
     <section class="section">
       <h3 class="section-title">最新公告</h3>
-      <div class="glass-card notice-list">
-        <div class="notice-item">
-          <span class="notice-date">01-15</span>
-          <span class="notice-text"><el-icon><Bell /></el-icon>期末考试安排通知</span>
-        </div>
-        <div class="notice-item">
-          <span class="notice-date">01-10</span>
-          <span class="notice-text"><el-icon><Bell /></el-icon>寒假课程调整通知</span>
-        </div>
-        <div class="notice-item">
-          <span class="notice-date">01-05</span>
-          <span class="notice-text"><el-icon><Bell /></el-icon>新学期课程开放选课</span>
-        </div>
+      <div class="glass-card notice-list" v-loading="noticesLoading">
+        <template v-if="latestNotices.length > 0">
+          <div
+            v-for="item in latestNotices"
+            :key="item.id"
+            class="notice-item"
+          >
+            <span class="notice-date">{{ item.createTime?.slice(5, 10) || '-' }}</span>
+            <span class="notice-text">
+              <el-icon><Bell /></el-icon>{{ item.title }}
+            </span>
+          </div>
+        </template>
+        <p v-else class="notice-empty">暂无公告</p>
       </div>
     </section>
 
@@ -678,6 +696,14 @@ const heatLocale = {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.notice-empty {
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  padding: 24px 0;
+  margin: 0;
 }
 
 /* === 页脚 === */
