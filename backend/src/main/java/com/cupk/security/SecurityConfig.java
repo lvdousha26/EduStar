@@ -54,7 +54,6 @@ public class SecurityConfig {
                                 "/api/auth/logout",
                                 "/api/auth/send-verify-code",
                                 "/api/health",
-                                "/api/ai/**",
                                 "/api/banners/active",
                                 "/uploads/**",
                                 "/doc.html",
