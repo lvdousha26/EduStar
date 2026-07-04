@@ -40,4 +40,8 @@ public interface BannerMapper {
 
     @Update("UPDATE banner SET is_active = #{isActive}, update_time = NOW() WHERE id = #{id}")
     int toggleStatus(@Param("id") Integer id, @Param("isActive") Boolean isActive);
+
+    @Update("UPDATE banner SET sort_order = #{sortOrder}, update_time = NOW() WHERE id = #{id}")
+    int updateSortOrder(@Param("id") Integer id, @Param("sortOrder") Integer sortOrder);
 }
+
