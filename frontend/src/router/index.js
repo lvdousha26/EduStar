@@ -188,7 +188,7 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach(async (to, from, next) => {
+router.beforeEach(async (to, from) => {
   const token = getAccessToken()
 
   // 开发模式：无 token 时自动注入 mock token，跳过登录页
@@ -206,13 +206,11 @@ router.beforeEach(async (to, from, next) => {
 
   if (isAuthRoute && !token) {
     const loginPath = isAdminRoute ? '/admin/login' : '/student/login'
-    next(`${loginPath}?redirect=${encodeURIComponent(to.fullPath)}`)
-    return
+    return `${loginPath}?redirect=${encodeURIComponent(to.fullPath)}`
   }
 
   if (isGuestRoute && token) {
-    next(isAdminRoute ? '/admin/dashboard' : '/student/home')
-    return
+    return isAdminRoute ? '/admin/dashboard' : '/student/home'
   }
 
   if (isAuthRoute && token) {
@@ -221,8 +219,7 @@ router.beforeEach(async (to, from, next) => {
       try {
         await auth.fetchUserInfo()
       } catch {
-        next(isAdminRoute ? '/admin/login' : '/student/login')
-        return
+        return isAdminRoute ? '/admin/login' : '/student/login'
       }
     }
     const requiredRoles = to.matched
@@ -231,13 +228,12 @@ router.beforeEach(async (to, from, next) => {
     if (requiredRoles.length > 0) {
       const hasRole = auth.roles.some((r) => requiredRoles.includes(r.roleCode))
       if (!hasRole) {
-        next(isAdminRoute ? '/student/home' : '/student/home')
-        return
+        return isAdminRoute ? '/student/home' : '/student/home'
       }
     }
   }
 
-  next()
+  return true
 })
 
 export default router
