@@ -257,22 +257,22 @@ onMounted(() => {
       >
         <el-table-column prop="id" label="ID" width="70" align="center" />
         <el-table-column prop="title" label="公告标题" min-width="200" show-overflow-tooltip />
-        <el-table-column label="发布范围" width="100" align="center">
+        <el-table-column label="发布范围" width="180" align="center">
           <template #default="{ row }">
             <el-tag :type="scopeTagMap[row.scope]?.type || 'info'" size="small">
               {{ scopeTagMap[row.scope]?.label || row.scope }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column label="状态" width="160" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTagMap[row.status]?.type || 'info'" size="small">
               {{ statusTagMap[row.status]?.label || row.status }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="发布时间" width="170" align="center" />
-        <el-table-column label="操作" width="240" align="center" fixed="right">
+        <el-table-column prop="createTime" label="发布时间" width="240" align="center" />
+        <el-table-column label="操作" width="240" align="center">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="openEditDialog(row)">
               编辑

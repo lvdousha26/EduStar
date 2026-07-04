@@ -32,7 +32,7 @@ function handleSelect(path) {
   <div class="admin-layout">
     <header class="admin-header">
       <div class="header-left">
-        <span class="header-logo">智慧教育 · 管理端</span>
+        <span class="header-logo">EduStar · 管理端</span>
       </div>
       <div class="header-nav">
         <el-menu
