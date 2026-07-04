@@ -168,7 +168,7 @@ onUnmounted(() => {
   <!-- 无 Banner 时的默认占位 -->
   <div v-else class="home-banner banner-empty">
     <div class="banner-empty-content">
-      <h1>欢迎来到智慧教育平台</h1>
+      <h1>欢迎来到EduStar</h1>
       <p>开启你的编程学习之旅</p>
     </div>
   </div>

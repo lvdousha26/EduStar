@@ -328,7 +328,7 @@ const heatLocale = {
 
     <!-- 区块10: 页脚 -->
     <footer class="site-footer">
-      <p>&copy; 2026 计算机智慧教育平台 | 关于我们 | 帮助中心 | 用户协议</p>
+      <p>&copy; 2026 EduStar | 关于我们 | 帮助中心 | 用户协议</p>
     </footer>
 
   </div>
