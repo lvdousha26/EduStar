@@ -56,8 +56,7 @@ async function fetchMessages(contactId, reset = true) {
     const newMessages = res.data.records || []
     if (reset) {
       // 按时间升序展示（最新的在底部）
-      messages.value = newMessages.reverse()
-    }
+      messages.value = newMessages    }
     pagination.total = res.data.total
   } finally {
     loadingMessages.value = false
@@ -202,8 +201,7 @@ function startPolling() {
         const serverMessages = res.data.records || []
         // 仅当有新消息时才更新
         if (serverMessages.length > messages.value.length) {
-          messages.value = serverMessages.reverse()
-          await nextTick()
+          messages.value = serverMessages          await nextTick()
           scrollToBottom()
         }
         // 标记已读
