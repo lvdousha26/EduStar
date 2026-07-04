@@ -65,6 +65,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 //上交授权信息
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
+            // TODO: 测试用，上线前删除 —— 为 /api/ai/** 注入测试用户
+            if (token == null && request.getRequestURI().startsWith("/api/ai/")) {
+                CurrentUserInfo mockUser = new CurrentUserInfo(1, "test", "测试学生", 1, "STUDENT");
+                CurrentUserInfoHolder.set(mockUser);
+                SecurityContextHolder.getContext().setAuthentication(
+                        new UsernamePasswordAuthenticationToken(mockUser, null,
+                                List.of(new SimpleGrantedAuthority("ROLE_STUDENT"))));
+            }
             //放行
             //此处会进入下一个检查环节（SpringBoot内部），最终到达Controller
             filterChain.doFilter(request, response);

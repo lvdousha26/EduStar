@@ -19,6 +19,7 @@ public class User {
     private String email;
     private String avatarUrl;
     private Integer status;
+    private Integer aiUnlocked;
     private LocalDateTime lastLoginTime;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
