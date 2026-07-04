@@ -114,7 +114,7 @@ function navigateTo(path) {
   flex: 1;
   list-style: none;
   padding: 8px 0;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .menu-divider {
