@@ -16,11 +16,13 @@ import com.cupk.module.user.mapper.UserMapper;
 import com.cupk.module.user.service.UserService;
 import com.cupk.security.CurrentUserInfo;
 import com.cupk.security.CurrentUserInfoHolder;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -30,17 +32,12 @@ import java.util.stream.Collectors;
  * @since 1.0
  */
 @Service
+@RequiredArgsConstructor
 public class MessageService {
 
     private final PrivateMessageMapper privateMessageMapper;
     private final UserService userService;
     private final UserMapper userMapper;
-
-    public MessageService(PrivateMessageMapper privateMessageMapper, UserService userService, UserMapper userMapper) {
-        this.privateMessageMapper = privateMessageMapper;
-        this.userService = userService;
-        this.userMapper = userMapper;
-    }
 
     /**
      * 发送消息
@@ -86,9 +83,14 @@ public class MessageService {
         Integer userId = currentUser.getUserId();
 
         List<Integer> contactIds = privateMessageMapper.selectContactIds(userId);
+        if (contactIds.isEmpty()) return Collections.emptyList();
+
+        // 批量加载联系人信息
+        Map<Integer, User> contactMap = userMapper.selectBatchIds(contactIds).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
 
         return contactIds.stream()
-                .map(contactId -> buildContactResponse(userId, contactId))
+                .map(contactId -> buildContactResponse(userId, contactId, contactMap))
                 .collect(Collectors.toList());
     }
 
@@ -109,17 +111,20 @@ public class MessageService {
         Page<PrivateMessage> page = new Page<>(pageNo, pageSize);
         Page<PrivateMessage> result = privateMessageMapper.selectPage(page, wrapper);
 
-        List<MessageResponse> records = result.getRecords().stream()
-                .map(this::toMessageResponse)
+        // 批量加载发送者信息（避免 N+1）
+        List<PrivateMessage> msgList = result.getRecords();
+        Set<Integer> senderIds = msgList.stream()
+                .map(PrivateMessage::getSenderId)
+                .collect(Collectors.toSet());
+        Map<Integer, User> senderMap = senderIds.isEmpty() ? Collections.emptyMap()
+                : userMapper.selectBatchIds(senderIds).stream()
+                        .collect(Collectors.toMap(User::getId, Function.identity()));
+
+        List<MessageResponse> records = msgList.stream()
+                .map(msg -> toMessageResponse(msg, senderMap))
                 .collect(Collectors.toList());
 
-        PageResult<MessageResponse> pageResult = new PageResult<>();
-        pageResult.setRecords(records);
-        pageResult.setTotal(result.getTotal());
-        pageResult.setPageNo((int) result.getCurrent());
-        pageResult.setPageSize((int) result.getSize());
-        pageResult.setPages((int) result.getPages());
-        return pageResult;
+        return new PageResult<>(records, result.getTotal(), (int) result.getCurrent(), (int) result.getSize(), (int) result.getPages());
     }
 
     /**
@@ -127,18 +132,7 @@ public class MessageService {
      */
     public void markAsRead(Integer contactId) {
         CurrentUserInfo currentUser = CurrentUserInfoHolder.get();
-        Integer userId = currentUser.getUserId();
-
-        LambdaQueryWrapper<PrivateMessage> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(PrivateMessage::getSenderId, contactId)
-                .eq(PrivateMessage::getReceiverId, userId)
-                .eq(PrivateMessage::getIsRead, 0);
-
-        List<PrivateMessage> unreadMessages = privateMessageMapper.selectList(wrapper);
-        for (PrivateMessage msg : unreadMessages) {
-            msg.setIsRead(1);
-            privateMessageMapper.updateById(msg);
-        }
+        privateMessageMapper.updateReadByContact(currentUser.getUserId(), contactId);
     }
 
     /**
@@ -180,8 +174,8 @@ public class MessageService {
     /**
      * 构建联系人响应
      */
-    private ContactResponse buildContactResponse(Integer userId, Integer contactId) {
-        User contact = userService.getById(contactId);
+    private ContactResponse buildContactResponse(Integer userId, Integer contactId, Map<Integer, User> contactMap) {
+        User contact = contactMap.get(contactId);
         PrivateMessage lastMsg = privateMessageMapper.selectLastMessage(userId, contactId);
         int unreadCount = privateMessageMapper.countUnreadByContact(userId, contactId);
 
@@ -199,8 +193,8 @@ public class MessageService {
     /**
      * 将实体转为响应DTO
      */
-    private MessageResponse toMessageResponse(PrivateMessage msg) {
-        User sender = userService.getById(msg.getSenderId());
+    private MessageResponse toMessageResponse(PrivateMessage msg, Map<Integer, User> senderMap) {
+        User sender = senderMap.get(msg.getSenderId());
         return MessageResponse.builder()
                 .id(msg.getId())
                 .senderId(msg.getSenderId())

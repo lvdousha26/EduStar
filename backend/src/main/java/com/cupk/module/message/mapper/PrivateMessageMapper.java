@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.cupk.module.message.entity.PrivateMessage;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
@@ -45,4 +46,11 @@ public interface PrivateMessageMapper extends BaseMapper<PrivateMessage> {
     @Select("SELECT COUNT(*) FROM private_message WHERE is_deleted = 0 " +
             "AND receiver_id = #{userId} AND is_read = 0")
     int countTotalUnread(@Param("userId") Integer userId);
+
+    /**
+     * 批量标记某联系人的未读消息为已读
+     */
+    @Update("UPDATE private_message SET is_read = 1 WHERE sender_id = #{contactId} " +
+            "AND receiver_id = #{userId} AND is_read = 0")
+    int updateReadByContact(@Param("userId") Integer userId, @Param("contactId") Integer contactId);
 }
