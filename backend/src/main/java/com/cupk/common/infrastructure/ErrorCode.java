@@ -63,6 +63,13 @@ public enum ErrorCode {
     FILE_TYPE_NOT_ALLOWED(60002, "文件类型不允许"),
     FILE_UPLOAD_FAILED(60003, "文件上传失败"),
 
+    // ==================== AI 助手 (70001-70009) ====================
+    AI_NOT_UNLOCKED(70001, "请先解锁AI功能"),
+    AI_SERVICE_ERROR(70002, "AI服务暂时不可用"),
+    AI_ALREADY_UNLOCKED(70003, "已解锁，无需重复购买"),
+    SESSION_NOT_FOUND(70004, "会话不存在"),
+    AI_ORDER_NOT_FOUND(70005, "AI订单不存在"),
+
     // ==================== 公告 (80001-80009) ====================
     ANNOUNCEMENT_NOT_FOUND(80001, "公告不存在"),
     ANNOUNCEMENT_NO_PERMISSION(80002, "无权限修改此公告"),

@@ -26,3 +26,7 @@ app:
   verify-code:
     expire-minutes: 5
     retry-after-seconds: 60
+  deepseek:
+    api-key: your-deepseek-api-key-here
+    api-url: https://api.deepseek.com/v1/chat/completions
+    model: deepseek-chat
