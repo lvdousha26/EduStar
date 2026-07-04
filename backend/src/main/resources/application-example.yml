@@ -6,6 +6,13 @@ spring:
     username: ${backend.datasource.username:your-database-username}
     password: ${backend.datasource.password:your-database-password}
     driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${backend.redis.host:localhost}
+      port: ${backend.redis.port:6379}
+      password: ${backend.redis.password:}
+      database: ${backend.redis.database:0}
+      timeout: 3s
 
 mybatis-plus:
   configuration:
@@ -14,7 +21,11 @@ mybatis-plus:
 app:
   jwt:
     secret: ${backend.sha256.secret:your-sha256-secret}
-    expire-minutes: 60
+    expire-minutes: 120
+    refresh-expire-days: 7
+  verify-code:
+    expire-minutes: 5
+    retry-after-seconds: 60
   deepseek:
     api-key: your-deepseek-api-key-here
     api-url: https://api.deepseek.com/v1/chat/completions

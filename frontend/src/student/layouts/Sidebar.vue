@@ -6,21 +6,20 @@ import { UserFilled } from '@element-plus/icons-vue'
 const route = useRoute()
 const router = useRouter()
 
-const isPinned = ref(false)
 const isHovered = ref(false)
 
-const isExpanded = computed(() => isPinned.value || isHovered.value)
+const isExpanded = computed(() => isHovered.value)
 
 const menuItems = [
-  { path: '/student/home', icon: 'HomeFilled', label: '首页' },
+  { path: '/student/home', icon: 'House', label: '首页' },
   { path: '/student/courses', icon: 'Reading', label: '课程中心' },
-  { path: '/student/challenges', icon: 'VideoGame', label: '闯关学习' },
+  { path: '/student/challenges', icon: 'GoldMedal', label: '闯关学习' },
   { path: '/student/messages', icon: 'ChatDotRound', label: '消息中心' },
   { path: '/student/homeworks', icon: 'Document', label: '我的作业' },
   { path: '/student/grades', icon: 'DataAnalysis', label: '我的成绩' },
   { path: '/student/notices', icon: 'Bell', label: '校园公告' },
   { path: '/student/forum', icon: 'Collection', label: '学习论坛' },
-  { path: '/student/heatmap', icon: 'TrendCharts', label: '学习热力图' },
+  { path: '/student/heatmap', icon: 'PieChart', label: '学习热力图' },
   { path: '/student/orders', icon: 'Wallet', label: '我的订单' },
   { type: 'divider' },
   { path: '/student/profile', icon: 'User', label: '个人中心' },
@@ -34,9 +33,6 @@ function navigateTo(path) {
   router.push(path)
 }
 
-function togglePin() {
-  isPinned.value = !isPinned.value
-}
 </script>
 
 <template>
@@ -46,16 +42,6 @@ function togglePin() {
     @mouseenter="isHovered = true"
     @mouseleave="isHovered = false"
   >
-    <div class="sidebar-top">
-      <div class="logo-area" @click="navigateTo('/student/home')">
-        <span class="logo-icon">📚</span>
-        <span v-show="isExpanded" class="logo-text">智慧教育</span>
-      </div>
-      <div class="pin-btn" @click="togglePin">
-        <el-icon v-if="isPinned" :size="16"><StarFilled /></el-icon>
-        <el-icon v-else :size="16"><Star /></el-icon>
-      </div>
-    </div>
 
     <ul class="menu-list">
       <template v-for="(item, index) in menuItems" :key="index">
@@ -122,47 +108,6 @@ function togglePin() {
 
 .sidebar.expanded {
   width: var(--sidebar-expanded);
-}
-
-.sidebar-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 14px;
-  height: 60px;
-}
-
-.logo-area {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.logo-icon {
-  font-size: 24px;
-  flex-shrink: 0;
-}
-
-.logo-text {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.pin-btn {
-  cursor: pointer;
-  color: var(--color-text-secondary);
-  flex-shrink: 0;
-  padding: 4px;
-  border-radius: 4px;
-  transition: color var(--transition-fast);
-}
-
-.pin-btn:hover {
-  color: var(--color-primary);
 }
 
 .menu-list {

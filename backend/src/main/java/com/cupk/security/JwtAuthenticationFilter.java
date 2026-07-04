@@ -1,7 +1,7 @@
 package com.cupk.security;
 
-import com.cupk.common.ErrorCode;
-import com.cupk.common.Result;
+import com.cupk.common.infrastructure.ErrorCode;
+import com.cupk.common.infrastructure.Result;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -48,12 +48,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             //如果JWT存在，就试着解析JWT，并且给当前请求授权
             if (token != null) {
                 //解析并转成可读的用户认证信息
-                CurrentUserInfo currentUserInfo = jwtTokenService.toCurrentUserInfo(jwtTokenService.parse(token));
+                CurrentUserInfo currentUserInfo = jwtTokenService.parseAccessToken(token);
                 //存到当前线程
                 CurrentUserInfoHolder.set(currentUserInfo);
                 //组装授权信息
-                //ROLE_前缀拼接可以让SecurityConfig识别到身份信息，如ROLE_ADMIN
-                //即此处的ROLE_ADMIN对应SecurityConfig的hasRole("ADMIN")
+                // ROLE_ 前缀拼接后对应 SecurityConfig 的 hasRole("TEACHER") 等
                 String roleName = currentUserInfo.getRoleName();
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         currentUserInfo,

@@ -15,7 +15,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isStudent = computed(() => roles.value.some((r) => r.roleCode === ROLES.STUDENT))
 
   async function login(credentials, loginType = 'student') {
-    const url = loginType === 'admin' ? '/auth/admin/login' : '/auth/student/login'
+    const url = loginType === 'admin' ? '/auth/teacher/login' : '/auth/student/login'
     const res = await request.post(url, credentials)
     setAccessToken(res.data.accessToken)
     setRefreshToken(res.data.refreshToken)
@@ -38,6 +38,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchUserInfo() {
+    if (import.meta.env.DEV && getAccessToken() === 'dev-mock-token') {
+      user.value = { id: 1, username: 'devadmin', realName: '开发管理员', email: 'dev@test.com' }
+      roles.value = [{ roleCode: 'ADMIN' }, { roleCode: 'TEACHER' }, { roleCode: 'STUDENT' }]
+      return { data: user.value }
+    }
     const res = await request.get('/auth/me')
     user.value = res.data
     roles.value = res.data?.roles || []
@@ -45,6 +50,12 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchPermissions() {
+    if (import.meta.env.DEV && getAccessToken() === 'dev-mock-token') {
+      menus.value = []
+      buttons.value = ['*']
+      dataScope.value = null
+      return { data: { menus: [], buttons: ['*'] } }
+    }
     const res = await request.get('/auth/permissions')
     menus.value = res.data?.menus || []
     buttons.value = res.data?.buttons || []

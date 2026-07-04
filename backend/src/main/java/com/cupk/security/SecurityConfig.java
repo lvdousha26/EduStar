@@ -1,7 +1,13 @@
 package com.cupk.security;
 
+import com.cupk.common.infrastructure.ErrorCode;
+import com.cupk.common.infrastructure.Result;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -12,56 +18,73 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-//Spring Security 配置
+import java.nio.charset.StandardCharsets;
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ObjectMapper objectMapper;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, ObjectMapper objectMapper) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.objectMapper = objectMapper;
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
-                //禁用csrf，cors为默认（无状态设置）
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
-                //禁用会话，JWT无状态
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                //设置路径权限
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(this::writeUnauthorized)
+                        .accessDeniedHandler((request, response, accessDeniedException) ->
+                                writeError(response, ErrorCode.FORBIDDEN)))
                 .authorizeHttpRequests(auth -> auth
-                        //对于以下路径，直接放行
                         .requestMatchers(
-                                "/api/auth/login",
-                                "/api/auth/refresh",
+                                "/api/auth/send-verify-code",
+                                "/api/auth/student/register",
+                                "/api/auth/teacher/register",
                                 "/api/auth/student/login",
+                                "/api/auth/teacher/login",
+                                "/api/auth/refresh",
                                 "/api/auth/logout",
                                 "/api/auth/send-verify-code",
-                                "/api/auth/register",
                                 "/api/health",
                                 "/api/ai/**",
+                                "/api/banners/active",
+                                "/uploads/**",
                                 "/doc.html",
                                 "/webjars/**",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html"
                         ).permitAll()
-                        //对于以下路径，要求有管理员或教师身份
-                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "TEACHER")
-                        //对于其它路径，只要经过认证就行
+                        .requestMatchers("/api/admin/**").hasRole("TEACHER")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 
-    //密码BCrypt加密器
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    private void writeUnauthorized(HttpServletRequest request, HttpServletResponse response,
+                                   org.springframework.security.core.AuthenticationException authException)
+            throws java.io.IOException {
+        writeError(response, ErrorCode.UNAUTHORIZED);
+    }
+
+    private void writeError(HttpServletResponse response, ErrorCode errorCode) throws java.io.IOException {
+        response.setStatus(errorCode.getCode());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.getWriter().write(objectMapper.writeValueAsString(Result.error(errorCode)));
     }
 }

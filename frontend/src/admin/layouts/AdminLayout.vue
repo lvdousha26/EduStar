@@ -1,13 +1,30 @@
 <script setup>
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { ArrowLeft } from '@element-plus/icons-vue'
+import { UserFilled, ArrowDown } from '@element-plus/icons-vue'
 
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 
-function goBack() {
-  router.push('/admin/dashboard')
+const activeMenu = computed(() => route.path)
+
+const navItems = [
+  { path: '/admin/dashboard', label: '数据面板' },
+  { path: '/admin/users', label: '用户管理' },
+  { path: '/admin/classes', label: '班级管理' },
+  { path: '/admin/courses', label: '课程管理' },
+  { path: '/admin/questions', label: '题库管理' },
+  { path: '/admin/homeworks', label: '作业管理' },
+  { path: '/admin/banners', label: 'Banner管理' },
+  { path: '/admin/announcements', label: '公告管理' },
+  { path: '/admin/orders', label: '订单管理' },
+  { path: '/admin/forums', label: '论坛管理' },
+]
+
+function handleSelect(path) {
+  router.push(path)
 }
 </script>
 
@@ -16,6 +33,18 @@ function goBack() {
     <header class="admin-header">
       <div class="header-left">
         <span class="header-logo">智慧教育 · 管理端</span>
+      </div>
+      <div class="header-nav">
+        <el-menu
+          :default-active="activeMenu"
+          mode="horizontal"
+          :ellipsis="false"
+          @select="handleSelect"
+        >
+          <el-menu-item v-for="item in navItems" :key="item.path" :index="item.path">
+            {{ item.label }}
+          </el-menu-item>
+        </el-menu>
       </div>
       <div class="header-right">
         <el-dropdown trigger="click">
@@ -64,17 +93,44 @@ function goBack() {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .header-logo {
   font-size: 16px;
   font-weight: 600;
   color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.header-nav {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+
+.header-nav :deep(.el-menu) {
+  background: transparent;
+  border-bottom: none;
+}
+
+.header-nav :deep(.el-menu-item) {
+  height: 56px;
+  line-height: 56px;
+  font-size: 14px;
+  border-bottom: 2px solid transparent;
+}
+
+.header-nav :deep(.el-menu-item.is-active) {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .header-right {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .user-dropdown {

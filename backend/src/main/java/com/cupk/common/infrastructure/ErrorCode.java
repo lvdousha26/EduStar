@@ -1,0 +1,84 @@
+package com.cupk.common.infrastructure;
+
+import lombok.Getter;
+
+/**
+ * 统一错误码枚举
+ * <p>
+ * 涵盖计算机智慧教育平台所有业务模块的错误码定义，
+ * 与接口文档 v1.0 第 1.7 节保持一致。
+ */
+@Getter
+public enum ErrorCode {
+
+    /** 成功 */
+    SUCCESS(200, "操作成功"),
+
+    /** 请求参数错误 */
+    BAD_REQUEST(400, "请求参数错误"),
+
+    /** 验证码发送过于频繁 */
+    VERIFY_CODE_SEND_TOO_FREQUENT(400, "请稍后再试"),
+
+    /** JWT缺失 */
+    UNAUTHORIZED(401, "用户未登录"),
+
+    /** JWT过期 */
+    TOKEN_EXPIRED(401, "用户令牌已过期"),
+
+    FORBIDDEN(403, "用户无权限访问"),
+
+    NOT_FOUND(404, "访问资源不存在"),
+
+    /** 用户名或密码错误 */
+    INVALID_CREDENTIALS(10001, "用户名或密码错误"),
+
+    /** 账号已被禁用 */
+    ACCOUNT_DISABLED(10002, "账号已被禁用"),
+
+    /** 用户不存在 */
+    USER_NOT_FOUND(10004, "用户不存在"),
+
+    /** 邮箱已注册 */
+    EMAIL_ALREADY_REGISTERED(10006, "邮箱已注册"),
+
+    /** 验证码错误或过期 */
+    VERIFY_CODE_INVALID(10007, "验证码错误或过期"),
+
+    /** 不允许操作本人账号状态 */
+    CANNOT_OPERATE_SELF(10008, "不允许操作本人账号状态"),
+
+    /** 学生账号无权限访问教师端 */
+    STUDENT_NO_TEACHER_ACCESS(10009, "学生账号无权限访问教师端"),
+
+    // ==================== Banner 管理 (30001-30009) ====================
+    BANNER_NOT_FOUND(30001, "Banner不存在"),
+    BANNER_IMAGE_UPLOAD_FAILED(30002, "Banner图片上传失败"),
+
+    // ==================== 文件相关 (60001-60009) ====================
+    FILE_TOO_LARGE(60001, "文件大小超出限制"),
+    FILE_TYPE_NOT_ALLOWED(60002, "文件类型不允许"),
+    FILE_UPLOAD_FAILED(60003, "文件上传失败"),
+
+    // ==================== AI 助手 (70001-70009) ====================
+    AI_NOT_UNLOCKED(70001, "请先解锁AI功能"),
+    AI_SERVICE_ERROR(70002, "AI服务暂时不可用"),
+    AI_ALREADY_UNLOCKED(70003, "已解锁，无需重复购买"),
+    SESSION_NOT_FOUND(70004, "会话不存在"),
+    AI_ORDER_NOT_FOUND(70005, "AI订单不存在"),
+
+    // ==================== 公告 (80001-80009) ====================
+    ANNOUNCEMENT_NOT_FOUND(80001, "公告不存在"),
+    ANNOUNCEMENT_NO_PERMISSION(80002, "无权限修改此公告"),
+
+    /** 服务器内部错误 */
+    SERVER_INTERNAL_ERROR(501, "服务器内部出错");
+
+    private final int code;
+    private final String message;
+
+    ErrorCode(int code, String message) {
+        this.code = code;
+        this.message = message;
+    }
+}
