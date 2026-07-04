@@ -12,6 +12,7 @@ import com.cupk.module.message.dto.UnreadCountResponse;
 import com.cupk.module.message.entity.PrivateMessage;
 import com.cupk.module.message.mapper.PrivateMessageMapper;
 import com.cupk.module.user.entity.User;
+import com.cupk.module.user.mapper.UserMapper;
 import com.cupk.module.user.service.UserService;
 import com.cupk.security.CurrentUserInfo;
 import com.cupk.security.CurrentUserInfoHolder;
@@ -19,8 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -34,10 +34,12 @@ public class MessageService {
 
     private final PrivateMessageMapper privateMessageMapper;
     private final UserService userService;
+    private final UserMapper userMapper;
 
-    public MessageService(PrivateMessageMapper privateMessageMapper, UserService userService) {
+    public MessageService(PrivateMessageMapper privateMessageMapper, UserService userService, UserMapper userMapper) {
         this.privateMessageMapper = privateMessageMapper;
         this.userService = userService;
+        this.userMapper = userMapper;
     }
 
     /**
@@ -50,11 +52,8 @@ public class MessageService {
             throw new BusinessException(ErrorCode.MESSAGE_CONTENT_EMPTY);
         }
 
-        // 校验接收者存在
-        User receiver = userService.getById(request.getReceiverId());
-        if (receiver == null) {
-            throw new BusinessException(ErrorCode.MESSAGE_RECEIVER_NOT_FOUND);
-        }
+        // 校验接收者存在（getById 找不到时会抛出 USER_NOT_FOUND）
+        userService.getById(request.getReceiverId());
 
         User sender = userService.getById(currentUser.getUserId());
 
@@ -149,6 +148,33 @@ public class MessageService {
         CurrentUserInfo currentUser = CurrentUserInfoHolder.get();
         int total = privateMessageMapper.countTotalUnread(currentUser.getUserId());
         return new UnreadCountResponse(total);
+    }
+
+    /**
+     * 搜索用户（通过姓名或用户名模糊搜索，排除自己）
+     */
+    public List<Map<String, Object>> searchUsers(String keyword) {
+        CurrentUserInfo currentUser = CurrentUserInfoHolder.get();
+
+        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
+        wrapper.and(w -> w
+                .like(User::getRealName, keyword)
+                .or()
+                .like(User::getUsername, keyword)
+        );
+        wrapper.ne(User::getId, currentUser.getUserId());
+        wrapper.last("LIMIT 20");
+
+        List<User> users = userMapper.selectList(wrapper);
+
+        return users.stream().map(user -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("userId", user.getId());
+            map.put("userName", user.getUsername());
+            map.put("realName", user.getRealName());
+            map.put("avatarUrl", user.getAvatarUrl());
+            return map;
+        }).collect(Collectors.toList());
     }
 
     /**

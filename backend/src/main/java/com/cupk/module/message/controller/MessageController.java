@@ -2,14 +2,12 @@ package com.cupk.module.message.controller;
 
 import com.cupk.common.infrastructure.PageResult;
 import com.cupk.common.infrastructure.Result;
-import com.cupk.module.message.dto.ContactResponse;
-import com.cupk.module.message.dto.MessageResponse;
-import com.cupk.module.message.dto.SendMessageRequest;
-import com.cupk.module.message.dto.UnreadCountResponse;
+import com.cupk.module.message.dto.*;
 import com.cupk.module.message.service.MessageService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 私信接口控制器
@@ -43,6 +41,15 @@ public class MessageController {
     public Result<UnreadCountResponse> getUnreadCount() {
         UnreadCountResponse result = messageService.getUnreadCount();
         return Result.success(result);
+    }
+
+    /**
+     * 搜索用户（通过姓名或用户名模糊搜索）
+     */
+    @GetMapping("/search")
+    public Result<List<Map<String, Object>>> searchUsers(@RequestParam String keyword) {
+        List<Map<String, Object>> users = messageService.searchUsers(keyword);
+        return Result.success(users);
     }
 
     /**
