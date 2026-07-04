@@ -37,7 +37,7 @@ public class MessageController {
     /**
      * 获取未读消息总数
      */
-    @GetMapping("/unread-count")
+    @GetMapping({"/unread-count", "/unread"})
     public Result<UnreadCountResponse> getUnreadCount() {
         UnreadCountResponse result = messageService.getUnreadCount();
         return Result.success(result);
