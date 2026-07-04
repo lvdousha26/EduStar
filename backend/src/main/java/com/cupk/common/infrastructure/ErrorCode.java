@@ -63,6 +63,13 @@ public enum ErrorCode {
     FILE_TYPE_NOT_ALLOWED(60002, "文件类型不允许"),
     FILE_UPLOAD_FAILED(60003, "文件上传失败"),
 
+    // ==================== 闯关学习 (40001-40009) ====================
+    CHAPTER_NOT_FOUND(40001, "章节不存在"),
+    LEVEL_NOT_FOUND(40002, "关卡不存在"),
+    LEVEL_LOCKED(40003, "关卡未解锁，请先完成前置关卡"),
+    LEVEL_ALREADY_CLEARED(40004, "关卡已通关，不可重复挑战"),
+    QUESTION_NOT_FOUND(40005, "习题不存在"),
+
     // ==================== AI 助手 (70001-70009) ====================
     AI_NOT_UNLOCKED(70001, "请先解锁AI功能"),
     AI_SERVICE_ERROR(70002, "AI服务暂时不可用"),

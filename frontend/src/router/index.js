@@ -61,6 +61,12 @@ const routes = [
         meta: { title: 'Banner管理' },
       },
       {
+        path: 'challenges',
+        name: 'AdminChallenges',
+        component: () => import('@/admin/views/challenges/ChallengesManageView.vue'),
+        meta: { title: '闯关题库管理' },
+      },
+      {
         path: 'announcements',
         name: 'AdminAnnouncements',
         component: () => import('@/admin/views/announcements/AnnouncementsView.vue'),
@@ -112,6 +118,12 @@ const routes = [
         name: 'StudentCourses',
         component: () => import('@/student/views/courses/CoursesView.vue'),
         meta: { title: '课程中心' },
+      },
+      {
+        path: 'challenges/:levelId',
+        name: 'StudentChallengePlay',
+        component: () => import('@/student/views/challenges/ChallengePlayView.vue'),
+        meta: { title: '闯关答题' },
       },
       {
         path: 'challenges',
