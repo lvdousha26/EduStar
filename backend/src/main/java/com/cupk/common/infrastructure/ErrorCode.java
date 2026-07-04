@@ -67,11 +67,15 @@ public enum ErrorCode {
     ANNOUNCEMENT_NOT_FOUND(80001, "公告不存在"),
     ANNOUNCEMENT_NO_PERMISSION(80002, "无权限修改此公告"),
 
-    // ==================== 论坛 (90001-90009) ====================
-    FORUM_POST_NOT_FOUND(90001, "帖子不存在"),
-    FORUM_COMMENT_NOT_FOUND(90002, "评论不存在"),
-    FORUM_ALREADY_LIKED(90003, "已经点过赞了"),
-    FORUM_NOT_LIKED(90004, "尚未点赞"),
+    // ==================== 私信 (90001-90004) ====================
+    MESSAGE_CONTENT_EMPTY(90001, "消息内容不能为空"),
+    MESSAGE_RECEIVER_NOT_FOUND(90002, "接收用户不存在"),
+
+    // ==================== 论坛 (90005-90009) ====================
+    FORUM_POST_NOT_FOUND(90005, "帖子不存在"),
+    FORUM_COMMENT_NOT_FOUND(90006, "评论不存在"),
+    FORUM_ALREADY_LIKED(90007, "已经点过赞了"),
+    FORUM_NOT_LIKED(90008, "尚未点赞"),
 
     /** 服务器内部错误 */
     SERVER_INTERNAL_ERROR(501, "服务器内部出错");
