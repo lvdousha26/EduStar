@@ -6,8 +6,7 @@ import {
   User, Edit, Camera, StarFilled, TrendCharts, Trophy,
   Document, Unlock, ChatDotSquare, Clock, Plus
 } from '@element-plus/icons-vue'
-import { CalendarHeatmap } from 'vue3-calendar-heatmap'
-import 'vue3-calendar-heatmap/dist/style.css'
+import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import request from '@/shared/utils/request'
 
 const route = useRoute()
@@ -383,18 +382,7 @@ onMounted(() => {
         </div>
 
         <div class="right-column">
-          <div class="glass-card heatmap-card">
-            <h3 class="card-title">
-              <el-icon :size="18"><TrendCharts /></el-icon>
-              学习热力图（本月）
-            </h3>
-            <CalendarHeatmap
-              v-if="heatmapValues.length > 0"
-              :values="heatmapValues"
-              :range-color="['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39']"
-            />
-            <p v-else class="empty-hint">暂无学习记录</p>
-          </div>
+          <LearningHeatmap :values="heatmapValues" title="学习热力图（本月）" />
 
           <div class="glass-card activity-card">
             <h3 class="card-title">
@@ -766,10 +754,6 @@ onMounted(() => {
   font-weight: 400;
   color: var(--color-text-secondary);
   margin-left: 2px;
-}
-
-.heatmap-card {
-  padding: 20px;
 }
 
 .activity-card {

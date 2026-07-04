@@ -34,7 +34,7 @@ async function handleLogin() {
       <p class="card-subtitle">请使用教师账号登录</p>
       <div class="form-placeholder">
         <el-input v-model="form.account" placeholder="用户名" />
-        <el-input v-model="form.password" placeholder="密码" type="password" @keyup.enter="handleLogin" />
+        <el-input v-model="form.password" placeholder="密码" type="password" show-password @keyup.enter="handleLogin" />
         <el-button type="primary" :loading="loading" style="width: 100%" @click="handleLogin">登 录</el-button>
       </div>
       <p class="hint">学生请前往 <a href="/student/login">学生端</a></p>

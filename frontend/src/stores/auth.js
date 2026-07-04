@@ -68,7 +68,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function register(data) {
-    return await request.post('/auth/register', data)
+    return await request.post('/auth/student/register', data)
   }
 
   async function refreshAccessToken() {

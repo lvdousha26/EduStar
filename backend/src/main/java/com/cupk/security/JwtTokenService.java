@@ -97,7 +97,6 @@ public class JwtTokenService {
     private void assertTokenType(Claims claims, String expectedType) {
         String tokenType = (String) claims.get(CLAIM_TOKEN_TYPE);
         if (tokenType == null) {
-            // 兼容旧版未携带 type 的 access token
             if (TOKEN_TYPE_ACCESS.equals(expectedType)) {
                 return;
             }

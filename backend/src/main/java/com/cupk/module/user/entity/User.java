@@ -23,6 +23,7 @@ public class User {
     private String signature;
     private String coverImage;
     private Integer status;
+    private Integer aiUnlocked;
     private LocalDateTime lastLoginTime;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

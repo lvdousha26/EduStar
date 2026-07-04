@@ -35,7 +35,6 @@ CREATE TABLE user_role (
     CONSTRAINT fk_user_role_user FOREIGN KEY (user_id) REFERENCES user (id),
     CONSTRAINT fk_user_role_role FOREIGN KEY (role_id) REFERENCES sys_role (id)
 );
-
 -- ============================================================
 -- Banner 轮播图表
 -- ============================================================
