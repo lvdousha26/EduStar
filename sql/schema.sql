@@ -53,3 +53,47 @@ CREATE TABLE banner (
     INDEX idx_sort (sort_order),
     INDEX idx_active (is_active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='首页轮播Banner表';
+
+-- ============================================================
+-- 公告表
+-- ============================================================
+CREATE TABLE announcement (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(256) NOT NULL COMMENT '公告标题',
+    content TEXT NOT NULL COMMENT '公告正文',
+    publisher_id INT NOT NULL COMMENT '发布人ID',
+    scope VARCHAR(16) NOT NULL DEFAULT 'ALL' COMMENT '范围：ALL=全校, CLASS=班级',
+    class_id INT DEFAULT NULL COMMENT '班级ID（scope=CLASS时必填）',
+    status INT NOT NULL DEFAULT 0 COMMENT '状态：1=已发布, 0=草稿',
+    is_deleted INT NOT NULL DEFAULT 0 COMMENT '逻辑删除：0=未删除, 1=已删除',
+    create_time DATETIME COMMENT '创建时间',
+    update_time DATETIME COMMENT '更新时间',
+    CONSTRAINT fk_announcement_publisher FOREIGN KEY (publisher_id) REFERENCES user (id)
+);
+
+-- ============================================================
+-- 文件元数据表
+-- ============================================================
+DROP TABLE IF EXISTS file_metadata;
+
+CREATE TABLE file_metadata (
+    id             BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    original_name  VARCHAR(255)  NOT NULL COMMENT '原始文件名',
+    stored_name    VARCHAR(128)  NOT NULL COMMENT '存储文件名（UUID）',
+    file_type      VARCHAR(128)  DEFAULT NULL COMMENT '文件类型/MIME',
+    file_size      BIGINT        DEFAULT NULL COMMENT '文件大小（字节）',
+    url            VARCHAR(500)  DEFAULT NULL COMMENT '访问URL',
+    uploader_id    INT           DEFAULT NULL COMMENT '上传者用户ID',
+    uploader_name  VARCHAR(64)   DEFAULT NULL COMMENT '上传者姓名',
+    business_type  VARCHAR(64)   NOT NULL COMMENT '业务类型',
+    business_id    VARCHAR(64)   DEFAULT NULL COMMENT '业务关联ID',
+    version        INT           DEFAULT 1 COMMENT '版本号',
+    deleted        TINYINT(1)    DEFAULT 0 COMMENT '是否删除 0=否 1=是',
+    create_time    DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time    DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX idx_business_type (business_type),
+    INDEX idx_business_id (business_id),
+    INDEX idx_deleted (deleted),
+    INDEX idx_uploader_id (uploader_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文件元数据表';
+

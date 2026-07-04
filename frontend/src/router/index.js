@@ -61,6 +61,12 @@ const routes = [
         meta: { title: 'Banner管理' },
       },
       {
+        path: 'announcements',
+        name: 'AdminAnnouncements',
+        component: () => import('@/admin/views/announcements/AnnouncementsView.vue'),
+        meta: { title: '公告管理' },
+      },
+      {
         path: 'orders',
         name: 'AdminOrders',
         component: () => import('@/admin/views/orders/OrdersView.vue'),
