@@ -144,6 +144,18 @@ const routes = [
         meta: { title: '校园公告' },
       },
       {
+        path: 'forum/create',
+        name: 'StudentForumCreate',
+        component: () => import('@/student/views/forum/ForumCreate.vue'),
+        meta: { title: '发布帖子' },
+      },
+      {
+        path: 'forum/:id',
+        name: 'StudentForumDetail',
+        component: () => import('@/student/views/forum/ForumPostDetail.vue'),
+        meta: { title: '帖子详情' },
+      },
+      {
         path: 'forum',
         name: 'StudentForum',
         component: () => import('@/student/views/forum/ForumView.vue'),

@@ -62,3 +62,8 @@ replay_pid*
 .m2repo/
 
 package-lock.json
+
+# ==============================
+# Code review 临时文件
+# ==============================
+review-*.md

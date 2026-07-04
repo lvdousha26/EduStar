@@ -99,3 +99,53 @@ CREATE TABLE file_metadata (
     INDEX idx_uploader_id (uploader_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文件元数据表';
 
+-- ============================================================
+-- 论坛表
+-- ============================================================
+DROP TABLE IF EXISTS forum_comment;
+DROP TABLE IF EXISTS forum_post;
+DROP TABLE IF EXISTS user_like_record;
+
+CREATE TABLE forum_post (
+    id            BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT '帖子ID',
+    title         VARCHAR(128)  NOT NULL COMMENT '标题',
+    content       TEXT          NOT NULL COMMENT 'Markdown正文',
+    author_id     INT           NOT NULL COMMENT '作者用户ID',
+    category      VARCHAR(32)   NOT NULL DEFAULT 'general' COMMENT '分类：general/study/share/question',
+    is_pinned     TINYINT(1)    DEFAULT 0 COMMENT '教师置顶 1=置顶',
+    is_deleted    TINYINT(1)    DEFAULT 0 COMMENT '逻辑删除 1=已删除',
+    like_count    INT           DEFAULT 0 COMMENT '点赞数',
+    comment_count INT           DEFAULT 0 COMMENT '评论总数',
+    view_count    INT           DEFAULT 0 COMMENT '浏览次数',
+    create_time   DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time   DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX idx_forum_post_author (author_id),
+    INDEX idx_forum_post_category (category),
+    INDEX idx_forum_post_pinned (is_pinned),
+    INDEX idx_forum_post_create_time (create_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='论坛帖子表';
+
+CREATE TABLE forum_comment (
+    id               BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT '评论ID',
+    post_id          BIGINT        NOT NULL COMMENT '所属帖子ID',
+    parent_id        BIGINT        DEFAULT NULL COMMENT '父评论ID（NULL=顶层评论）',
+    reply_to_user_id INT           DEFAULT NULL COMMENT '回复目标用户ID',
+    author_id        INT           NOT NULL COMMENT '评论者用户ID',
+    content          TEXT          NOT NULL COMMENT 'Markdown正文',
+    is_deleted       TINYINT(1)    DEFAULT 0 COMMENT '逻辑删除 1=已删除',
+    like_count       INT           DEFAULT 0 COMMENT '点赞数',
+    create_time      DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    INDEX idx_forum_comment_post (post_id),
+    INDEX idx_forum_comment_parent (parent_id),
+    INDEX idx_forum_comment_author (author_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='论坛评论表（楼中楼）';
+
+CREATE TABLE user_like_record (
+    id          BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT 'ID',
+    user_id     INT           NOT NULL COMMENT '点赞用户ID',
+    target_type VARCHAR(16)   NOT NULL COMMENT '目标类型：post/comment',
+    target_id   BIGINT        NOT NULL COMMENT '帖子或评论ID',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    UNIQUE KEY uk_user_like (user_id, target_type, target_id),
+    INDEX idx_user_like_target (target_type, target_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户点赞记录表';
