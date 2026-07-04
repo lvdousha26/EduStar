@@ -1,8 +1,6 @@
 <script setup>
-import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
-import {
-  Search, UserFilled, Position
-} from '@element-plus/icons-vue'
+import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
+import { Search, UserFilled } from '@element-plus/icons-vue'
 import request from '@/shared/utils/request'
 
 // ==================== 状态 ====================
@@ -25,12 +23,6 @@ const pagination = reactive({
 
 const messagesContainer = ref(null)
 let pollTimer = null
-
-// ==================== 计算属性 ====================
-
-const currentUserId = ref(null)
-
-const hasMessages = () => messages.value.length > 0
 
 // ==================== 方法 ====================
 
@@ -56,7 +48,8 @@ async function fetchMessages(contactId, reset = true) {
     const newMessages = res.data.records || []
     if (reset) {
       // 按时间升序展示（最新的在底部）
-      messages.value = newMessages    }
+      messages.value = newMessages
+    }
     pagination.total = res.data.total
   } finally {
     loadingMessages.value = false
@@ -201,7 +194,8 @@ function startPolling() {
         const serverMessages = res.data.records || []
         // 仅当有新消息时才更新
         if (serverMessages.length > messages.value.length) {
-          messages.value = serverMessages          await nextTick()
+          messages.value = serverMessages
+          await nextTick()
           scrollToBottom()
         }
         // 标记已读
@@ -333,7 +327,7 @@ onUnmounted(() => {
 
           <!-- 消息列表 -->
           <div ref="messagesContainer" class="chat-messages" v-loading="loadingMessages">
-            <div v-if="!hasMessages() && !loadingMessages" class="empty-messages">
+            <div v-if="messages.length === 0 && !loadingMessages" class="empty-messages">
               <p>暂无消息记录，发送第一条消息吧</p>
             </div>
             <div
