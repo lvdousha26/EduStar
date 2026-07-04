@@ -67,6 +67,10 @@ public enum ErrorCode {
     ANNOUNCEMENT_NOT_FOUND(80001, "公告不存在"),
     ANNOUNCEMENT_NO_PERMISSION(80002, "无权限修改此公告"),
 
+    // ==================== 私信 (90001-90009) ====================
+    MESSAGE_CONTENT_EMPTY(90001, "消息内容不能为空"),
+    MESSAGE_RECEIVER_NOT_FOUND(90002, "接收用户不存在"),
+
     /** 服务器内部错误 */
     SERVER_INTERNAL_ERROR(501, "服务器内部出错");
 

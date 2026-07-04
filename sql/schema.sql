@@ -99,3 +99,22 @@ CREATE TABLE file_metadata (
     INDEX idx_uploader_id (uploader_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文件元数据表';
 
+-- ============================================================
+-- 私信表
+-- ============================================================
+DROP TABLE IF EXISTS private_message;
+
+CREATE TABLE private_message (
+    id          BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    sender_id   INT           NOT NULL COMMENT '发送者ID',
+    receiver_id INT           NOT NULL COMMENT '接收者ID',
+    content     TEXT          NOT NULL COMMENT '消息内容',
+    is_read     TINYINT(1)    DEFAULT 0 COMMENT '是否已读 0=未读 1=已读',
+    is_deleted  TINYINT(1)    DEFAULT 0 COMMENT '逻辑删除 0=未删除 1=已删除',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
+    INDEX idx_sender_receiver (sender_id, receiver_id),
+    INDEX idx_receiver_sender (receiver_id, sender_id),
+    CONSTRAINT fk_msg_sender FOREIGN KEY (sender_id) REFERENCES user (id),
+    CONSTRAINT fk_msg_receiver FOREIGN KEY (receiver_id) REFERENCES user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='私信消息表';
+
