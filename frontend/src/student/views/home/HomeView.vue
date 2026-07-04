@@ -1,8 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { CalendarHeatmap } from 'vue3-calendar-heatmap'
-import 'vue3-calendar-heatmap/dist/style.css'
+import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import {
   StarFilled, TrendCharts, Clock, Trophy, Unlock,
   Promotion, ArrowRight, ArrowLeft, Search,
@@ -112,22 +111,11 @@ const HEAT_MOCK = [
   2, 0, 4, 3, 2, 1, 0, 4, 3, 2,
   0,
 ]
-
-const heatEndDate = fmt(thisYear, thisMonth, Math.min(today.getDate(), HEAT_MOCK.length))
-const heatValues = Array.from({ length: Math.min(today.getDate(), HEAT_MOCK.length) }, (_, i) => ({
+const heatValues = Array.from({ length: 31 }, (_, i) => ({
   date: fmt(thisYear, thisMonth, i + 1),
-  count: HEAT_MOCK[i],
+  count: HEAT_MOCK[i] ?? 0,
 }))
 
-const heatRangeColor = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39']
-
-const heatLocale = {
-  months: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
-  days: ['日','一','二','三','四','五','六'],
-  on: '',
-  less: '少',
-  more: '多',
-}
 
 // --- 区块9: 最新公告 ---
 const latestNotices = ref([])
@@ -310,18 +298,7 @@ async function fetchNotices() {
         <h3 class="section-title">{{ thisMonth + 1 }}月学习热力图</h3>
         <a class="link-more" @click="router.push('/student/heatmap')">查看完整热力图 →</a>
       </div>
-      <div class="glass-card heatmap-card">
-        <CalendarHeatmap
-          :end-date="heatEndDate"
-          :values="heatValues"
-          :max="4"
-          :range-color="heatRangeColor"
-          :locale="heatLocale"
-          tooltip-unit="分钟"
-          :round="2"
-          :tooltip="true"
-        />
-      </div>
+      <LearningHeatmap :values="heatValues" />
     </section>
 
     <!-- 区块9: 最新公告 -->
@@ -653,10 +630,6 @@ async function fetchNotices() {
 }
 
 /* === 热力图 === */
-.heatmap-card {
-  padding: 20px 24px;
-}
-
 .link-more {
   font-size: 13px;
   color: var(--color-primary);
