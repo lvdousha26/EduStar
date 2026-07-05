@@ -1,5 +1,6 @@
 <script setup>
 defineProps({
+  id: { type: Number, default: null },
   title: { type: String, required: true },
   teacher: { type: String, required: true },
   rating: { type: Number, default: 4.5 },
@@ -7,10 +8,12 @@ defineProps({
   coverColor: { type: String, default: '#409eff' },
   compact: { type: Boolean, default: false },
 })
+
+const emit = defineEmits(['click'])
 </script>
 
 <template>
-  <div :class="['glass-card course-card', { compact }]">
+  <div :class="['glass-card course-card', { compact }]" @click="emit('click')">
     <div class="card-cover" :style="{ background: coverColor }">
       <el-icon :size="36" color="rgba(255,255,255,0.8)"><Reading /></el-icon>
     </div>
