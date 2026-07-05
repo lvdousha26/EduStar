@@ -94,9 +94,7 @@ const routes = [
   },
   {
     path: '/student/register',
-    name: 'StudentRegister',
-    component: () => import('@/student/views/login/RegisterView.vue'),
-    meta: { guest: true },
+    redirect: '/student/login',
   },
   {
     path: '/student',
