@@ -8,6 +8,8 @@ import {
 } from '@element-plus/icons-vue'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import request from '@/shared/utils/request'
+import { MusicPlayer } from 'vue3-music-player'
+import 'vue3-music-player/index.css'
 
 const route = useRoute()
 const router = useRouter()
@@ -243,6 +245,17 @@ async function postFeed() {
 onMounted(() => {
   fetchProfile()
 })
+
+// --- 音乐播放器 ---
+const playlist = [
+  {
+    id: 1,
+    title: '竹取飞翔',
+    artist: '上海爱丽丝幻乐团',
+    cover: '',
+    src: '/music/zhugu-fly.mp3',
+  },
+]
 </script>
 
 <template>
@@ -445,6 +458,15 @@ onMounted(() => {
         <p class="empty-hint">学习记录功能开发中，敬请期待</p>
       </div>
     </div>
+
+    <!-- 音乐播放器 - 左下角 -->
+    <MusicPlayer
+      :playlist="playlist"
+      initial-position="bottom-left"
+      :initial-expanded="false"
+      :auto-play="false"
+      theme="purple"
+    />
 
   </div>
 </template>

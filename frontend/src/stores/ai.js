@@ -118,6 +118,7 @@ export const useAiStore = defineStore('ai', () => {
   async function sendMessage(text) {
     if (!text.trim() || isStreaming.value) return
 
+    const isNewSession = !currentSessionId.value
     if (!currentSessionId.value) {
       const session = await createSession()
       if (!session) return
@@ -150,6 +151,7 @@ export const useAiStore = defineStore('ai', () => {
         }
         isStreaming.value = false
         activeStream = null
+        if (isNewSession) fetchSessions()
       },
       onError(err) {
         const msg = currentAiMsg()

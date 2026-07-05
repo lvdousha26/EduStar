@@ -1,5 +1,6 @@
 package com.cupk.module.ai.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cupk.common.exception.BusinessException;
 import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.module.ai.config.DeepSeekConfig;
@@ -81,6 +82,17 @@ public class AiChatService {
                     saveAssistantMessage(sessionId, result);
                     return result;
                 });
+
+                // 首次对话后，用用户第一条消息作为会话标题
+                long userMsgCount = messageMapper.selectCount(new LambdaQueryWrapper<AiChatMessage>()
+                        .eq(AiChatMessage::getSessionId, sessionId)
+                        .eq(AiChatMessage::getRole, "user")
+                        .eq(AiChatMessage::getIsDeleted, 0));
+                if (userMsgCount == 1) {
+                    String title = userMessage.replace("\n", " ").replace("\r", "");
+                    title = title.length() > 20 ? title.substring(0, 20) + "..." : title;
+                    sessionService.updateTitle(sessionId, title);
+                }
 
                 emitter.complete();
             } catch (Exception e) {
@@ -250,7 +262,7 @@ public class AiChatService {
                 }
             }
 
-            emitter.send(SseEmitter.event().name("done").data(""));
+            emitter.send(SseEmitter.event().name("done").data("[DONE]"));
             return fullContent.toString();
         } catch (IOException e) {
             log.error("DeepSeek API call failed", e);
