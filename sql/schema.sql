@@ -23,6 +23,7 @@ CREATE TABLE user (
     signature VARCHAR(200) COMMENT '个性签名',
     cover_image VARCHAR(500) COMMENT '个人主页背景图URL',
     status INT,
+	ai_unlocked INT DEFAULT 0 COMMENT 'AI解锁状态',
     last_login_time DATETIME,
     create_time DATETIME,
     update_time DATETIME

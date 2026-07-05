@@ -54,8 +54,14 @@ public class BannerService {
     public Banner update(Integer id, Banner banner) {
         Banner existing = findById(id);
         banner.setId(id);
-        bannerMapper.update(banner);
-        if (banner.getImageUrl() != null && !banner.getImageUrl().equals(existing.getImageUrl())) {
+
+        boolean imageReplaced = banner.getImageUrl() != null
+                && !banner.getImageUrl().isBlank()
+                && !banner.getImageUrl().equals(existing.getImageUrl());
+        Banner mergedBanner = mergeBanner(banner, existing);
+        bannerMapper.update(mergedBanner);
+
+        if (imageReplaced) {
             bannerFileStorageService.deleteBannerImageByUrl(existing.getImageUrl());
         }
         return bannerMapper.findById(id);
@@ -90,5 +96,20 @@ public class BannerService {
             bannerMapper.updateSortOrder(update.getId(), update.getSortOrder());
         }
     }
-}
 
+    private Banner mergeBanner(Banner requestBanner, Banner existing) {
+        Banner merged = new Banner();
+        merged.setId(requestBanner.getId());
+        merged.setImageUrl(requestBanner.getImageUrl() != null ? requestBanner.getImageUrl() : existing.getImageUrl());
+        merged.setTitle(requestBanner.getTitle() != null ? requestBanner.getTitle() : existing.getTitle());
+        merged.setSubtitle(requestBanner.getSubtitle() != null ? requestBanner.getSubtitle() : existing.getSubtitle());
+        merged.setButtonText(requestBanner.getButtonText() != null ? requestBanner.getButtonText() : existing.getButtonText());
+        merged.setButtonLink(requestBanner.getButtonLink() != null ? requestBanner.getButtonLink() : existing.getButtonLink());
+        merged.setBgColor(requestBanner.getBgColor() != null ? requestBanner.getBgColor() : existing.getBgColor());
+        merged.setSortOrder(requestBanner.getSortOrder() != null ? requestBanner.getSortOrder() : existing.getSortOrder());
+        merged.setIsActive(requestBanner.getIsActive() != null ? requestBanner.getIsActive() : existing.getIsActive());
+        merged.setCreateTime(existing.getCreateTime());
+        merged.setUpdateTime(existing.getUpdateTime());
+        return merged;
+    }
+}

@@ -112,9 +112,9 @@ public class BannerFileStorageService {
         }
         String fileName = normalized.substring("/uploads/banners/".length());
         if (fileName.isBlank() || fileName.contains("..") || fileName.contains("/") || fileName.contains("\\")) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "非法文件路径");
+            log.warn("跳过非法Banner图片路径: {}", imageUrl);
+            return null;
         }
         return getBannerDir().toPath().resolve(fileName);
     }
 }
-
