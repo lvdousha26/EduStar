@@ -430,12 +430,13 @@ async function fetchNotices() {
   align-items: center;
   gap: 10px;
   margin-bottom: 20px;
+  color: #111;
 }
 
 .home-logo-text {
   font-size: 22px;
   font-weight: 700;
-  color: var(--color-text-primary);
+  color: #111;
   letter-spacing: -0.5px;
 }
 
@@ -486,6 +487,10 @@ async function fetchNotices() {
 }
 
 .banner-btn {
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.4);
+  color: #fff;
+  border-radius: 0.5rem;
   box-shadow: 0 4px 15px rgba(0,0,0,0.15);
 }
 
@@ -505,7 +510,7 @@ async function fetchNotices() {
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transition: opacity var(--transition-fast);
+  transition: opacity 150ms;
 }
 
 .banner-section:hover .banner-arrow { opacity: 1; }
@@ -528,7 +533,7 @@ async function fetchNotices() {
   border-radius: 50%;
   background: rgba(255,255,255,0.5);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all 150ms;
 }
 
 .dot.active {
@@ -561,7 +566,7 @@ async function fetchNotices() {
 .section-title {
   font-size: 18px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: #111;
   margin-bottom: 20px;
   position: relative;
   z-index: 1;
@@ -575,17 +580,17 @@ async function fetchNotices() {
 .tab-item {
   padding: 6px 16px;
   font-size: 13px;
-  color: var(--color-text-secondary);
-  border-radius: 20px;
+  color: #555;
+  border-radius: 0.5rem;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background 150ms;
 }
 
-.tab-item:hover { color: var(--color-primary); }
+.tab-item:hover { background: #eee; }
 
 .tab-item.active {
-  background: var(--color-primary);
-  color: #fff;
+  background: #eee;
+  color: #111;
 }
 
 /* === 横向滚动 === */
@@ -638,7 +643,7 @@ async function fetchNotices() {
 
 .category-label {
   font-size: 13px;
-  color: var(--color-text-regular);
+  color: #333;
   font-weight: 500;
 }
 
@@ -668,7 +673,7 @@ async function fetchNotices() {
 .card-heading {
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: #111;
   margin-bottom: 14px;
 }
 
@@ -691,13 +696,13 @@ async function fetchNotices() {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: rgba(0,0,0,0.04);
+  border-radius: 0.5rem;
+  background: #f5f5f5;
   flex-shrink: 0;
 }
 
-.task-icon.unlock { background: rgba(64,158,255,0.1); }
-.task-icon.lock { background: rgba(0,0,0,0.06); }
+.task-icon.unlock { background: #f5f5f5; }
+.task-icon.lock { background: #f5f5f5; }
 
 .task-info {
   flex: 1;
@@ -706,7 +711,7 @@ async function fetchNotices() {
 
 .task-name {
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: #111;
   margin-bottom: 2px;
 }
 
@@ -714,12 +719,12 @@ async function fetchNotices() {
   font-size: 12px;
 }
 
-.unlock-text { color: var(--color-primary); }
-.lock-text { color: var(--color-text-secondary); }
+.unlock-text { color: #333; }
+.lock-text { color: #666; }
 
 .task-deadline {
   font-size: 12px;
-  color: var(--color-warning);
+  color: #666;
 }
 
 .task-empty {
@@ -741,7 +746,7 @@ async function fetchNotices() {
   padding: 20px 32px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text-secondary);
+  color: #333;
   white-space: nowrap;
   cursor: default;
   text-align: center;
@@ -755,7 +760,7 @@ async function fetchNotices() {
 /* === 热力图 === */
 .link-more {
   font-size: 13px;
-  color: var(--color-primary);
+  color: #333;
   cursor: pointer;
 }
 
@@ -774,21 +779,21 @@ async function fetchNotices() {
   align-items: center;
   gap: 14px;
   padding: 14px 0;
-  border-bottom: 1px solid rgba(0,0,0,0.04);
+  border-bottom: 1px solid #eee;
 }
 
 .notice-item:last-child { border-bottom: none; }
 
 .notice-date {
   font-size: 12px;
-  color: var(--color-text-secondary);
+  color: #666;
   font-variant-numeric: tabular-nums;
   min-width: 42px;
 }
 
 .notice-text {
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: #333;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -796,7 +801,7 @@ async function fetchNotices() {
 
 .notice-empty {
   text-align: center;
-  color: var(--color-text-secondary);
+  color: #666;
   font-size: 14px;
   padding: 24px 0;
   margin: 0;
@@ -810,6 +815,6 @@ async function fetchNotices() {
 
 .site-footer p {
   font-size: 13px;
-  color: var(--color-text-secondary);
+  color: #666;
 }
 </style>

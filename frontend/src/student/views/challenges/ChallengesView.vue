@@ -195,47 +195,45 @@ onMounted(() => {
 .level-node {
   width: 140px;
   padding: 20px 12px;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   text-align: center;
   cursor: pointer;
-  transition: all 0.3s ease;
-  border: 2px solid transparent;
+  transition: background 150ms;
+  border: 1px solid #eee;
 }
 
 .level-node.completed {
-  background: #e8f5e9;
-  border-color: #a5d6a7;
+  background: #f5f5f5;
+  border-color: #ddd;
 }
 
 .level-node.unlocked {
-  background: #e3f2fd;
-  border-color: #90caf9;
-  animation: pulse 2s infinite;
+  background: #fff;
+  border-color: #ccc;
 }
 
 .level-node.unlocked:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 6px 20px rgba(33, 150, 243, 0.25);
+  background: #f5f5f5;
 }
 
 .level-node.locked {
   background: #fafafa;
-  border-color: #e0e0e0;
+  border-color: #eee;
   cursor: not-allowed;
   opacity: 0.55;
 }
 
 @keyframes pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.3); }
-  50% { box-shadow: 0 0 0 8px rgba(33, 150, 243, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.04); }
+  50% { box-shadow: 0 0 0 8px rgba(0, 0, 0, 0); }
 }
 
-.node-icon { margin-bottom: 8px; color: var(--color-text-secondary); }
-.level-node.completed .node-icon { color: #66bb6a; }
-.level-node.unlocked .node-icon { color: #42a5f5; }
-.node-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
-.node-meta { font-size: 12px; color: var(--color-text-secondary); }
-.node-questions { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.node-icon { margin-bottom: 8px; color: #666; }
+.level-node.completed .node-icon { color: #f7ba2a; }
+.level-node.unlocked .node-icon { color: #67c23a; }
+.node-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: #111; }
+.node-meta { font-size: 12px; color: #666; }
+.node-questions { font-size: 11px; color: #666; margin-top: 2px; }
 
 .empty-state { text-align: center; padding: 60px 0; color: var(--color-text-secondary); }
 </style>

@@ -155,7 +155,7 @@ onMounted(() => {
 }
 
 .notice-item:hover {
-  box-shadow: var(--shadow-card-hover, 0 6px 20px rgba(0, 0, 0, 0.1));
+  box-shadow: var(--shadow-card-hover);
 }
 
 .notice-header {
@@ -210,7 +210,7 @@ onMounted(() => {
   margin-top: 12px;
   text-align: center;
   font-size: 13px;
-  color: var(--color-primary);
+  color: #333;
   user-select: none;
 }
 

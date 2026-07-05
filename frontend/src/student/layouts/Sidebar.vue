@@ -3,9 +3,11 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { UserFilled } from '@element-plus/icons-vue'
 import request from '@/shared/utils/request'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 
 const isHovered = ref(false)
 const messageBadge = ref(0)
@@ -23,6 +25,7 @@ const menuItems = computed(() => [
   { path: '/student/forum', icon: 'Collection', label: '学习论坛' },
   { path: '/student/heatmap', icon: 'PieChart', label: '学习数据' },
   { path: '/student/orders', icon: 'Wallet', label: '我的订单' },
+  { path: '/student/lab', icon: 'Compass', label: '实验室' },
   { type: 'divider' },
   { path: '/student/profile', icon: 'User', label: '个人中心' },
 ])
@@ -58,6 +61,11 @@ function navigateTo(path) {
   router.push(path)
 }
 
+async function handleLogout() {
+  await auth.logout()
+  router.push('/login')
+}
+
 </script>
 
 <template>
@@ -87,26 +95,34 @@ function navigateTo(path) {
               <component :is="item.icon" />
             </el-icon>
           </el-tooltip>
-          <span v-show="isExpanded" class="menu-label">{{ item.label }}</span>
+          <span class="menu-label">{{ item.label }}</span>
           <el-badge
             v-if="item.badge && !isExpanded"
             :value="item.badge"
             class="menu-badge-collapsed"
           />
           <el-badge
-            v-if="item.badge && isExpanded"
+            v-if="item.badge"
             :value="item.badge"
             class="menu-badge-expanded"
           />
         </li>
       </template>
+
+      <li class="menu-divider" />
+      <li class="menu-item logout-item" @click="handleLogout">
+        <el-tooltip content="退出登录" :disabled="isExpanded" placement="right" :show-after="300">
+          <el-icon :size="22"><SwitchButton /></el-icon>
+        </el-tooltip>
+        <span class="menu-label">退出登录</span>
+      </li>
     </ul>
 
     <div class="sidebar-bottom">
       <div class="user-area">
         <el-avatar :size="32" :icon="UserFilled" />
-        <span v-show="isExpanded" class="user-name">学生用户</span>
-        <el-icon v-show="isExpanded" :size="14" class="settings-icon"><Setting /></el-icon>
+        <span class="user-name">学生用户</span>
+        <el-icon :size="14" class="settings-icon"><Setting /></el-icon>
       </div>
     </div>
   </nav>
@@ -152,42 +168,47 @@ function navigateTo(path) {
   display: flex;
   align-items: center;
   height: 48px;
-  padding: 0 20px;
+  padding: 0;
+  margin: 2px 8px;
   cursor: pointer;
-  color: var(--color-text-regular);
+  color: #111;
   white-space: nowrap;
   position: relative;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  border-radius: 0.5rem;
+  transition: background var(--transition-fast);
 }
 
-.menu-item:hover {
-  background: rgba(64, 158, 255, 0.06);
-  color: var(--color-primary);
-}
-
-.menu-item.active {
-  color: var(--color-primary);
-  background: rgba(64, 158, 255, 0.08);
-}
-
-.menu-item.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 12px;
-  bottom: 12px;
-  width: 3px;
-  background: var(--color-primary);
-  border-radius: 0 2px 2px 0;
+.menu-item .el-icon {
+  width: 48px;
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #666;
 }
 
 .menu-item .el-icon {
   flex-shrink: 0;
+  color: #666;
+}
+
+.menu-item:hover {
+  background: #f5f5f5;
+}
+
+.menu-item.active {
+  background: #f5f5f5;
 }
 
 .menu-label {
   margin-left: 14px;
   font-size: 14px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s 0.1s ease;
+}
+
+.sidebar.expanded .menu-label {
+  opacity: 1;
 }
 
 .menu-badge-collapsed {
@@ -198,6 +219,12 @@ function navigateTo(path) {
 
 .menu-badge-expanded {
   margin-left: 8px;
+  opacity: 0;
+  transition: opacity 0.2s 0.1s ease;
+}
+
+.sidebar.expanded .menu-badge-expanded {
+  opacity: 1;
 }
 
 .sidebar-bottom {
@@ -220,10 +247,39 @@ function navigateTo(path) {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s 0.1s ease;
+}
+
+.sidebar.expanded .user-name {
+  opacity: 1;
 }
 
 .settings-icon {
   color: var(--color-text-secondary);
   flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.2s 0.1s ease;
+}
+
+.sidebar.expanded .settings-icon {
+  opacity: 1;
+}
+
+.logout-item .el-icon {
+  color: #666;
+}
+
+.logout-item:hover .el-icon {
+  color: var(--color-danger);
+}
+
+.logout-item .menu-label {
+  color: #666;
+}
+
+.logout-item:hover .menu-label {
+  color: var(--color-danger);
 }
 </style>

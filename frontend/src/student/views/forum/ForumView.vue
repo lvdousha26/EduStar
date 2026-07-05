@@ -71,7 +71,7 @@ onMounted(() => {
   <div class="page-container">
     <div class="page-header">
       <h2 class="page-title">学习论坛</h2>
-      <el-button type="primary" :icon="Plus" @click="goToCreate">发布帖子</el-button>
+      <el-button class="publish-btn" :icon="Plus" @click="goToCreate">发布帖子</el-button>
     </div>
 
     <div class="filter-bar">
@@ -85,11 +85,11 @@ onMounted(() => {
       <el-select v-model="filters.category" placeholder="分类" clearable style="width: 140px" @change="handleSearch">
         <el-option v-for="opt in categoryOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
       </el-select>
-      <el-radio-group v-model="filters.sort" @change="handleSearch">
-        <el-radio-button value="latest">最新</el-radio-button>
-        <el-radio-button value="hot">最热</el-radio-button>
-      </el-radio-group>
-      <el-button type="primary" @click="handleSearch">搜索</el-button>
+      <div class="sort-tabs">
+        <span :class="['sort-tab', { active: filters.sort === 'latest' }]" @click="filters.sort = 'latest'; handleSearch()">最新</span>
+        <span :class="['sort-tab', { active: filters.sort === 'hot' }]" @click="filters.sort = 'hot'; handleSearch()">最热</span>
+      </div>
+      <el-button class="search-btn" @click="handleSearch">搜索</el-button>
     </div>
 
     <div v-loading="loading" class="post-list">
@@ -184,7 +184,7 @@ onMounted(() => {
 }
 
 .post-item:hover {
-  box-shadow: var(--shadow-card-hover, 0 6px 20px rgba(0, 0, 0, 0.1));
+  box-shadow: var(--shadow-card-hover);
 }
 
 .post-header {
@@ -240,6 +240,44 @@ onMounted(() => {
 
 .meta-time {
   color: var(--color-text-placeholder);
+}
+
+.publish-btn,
+.search-btn {
+  background: #fff;
+  border: 1px solid #ddd;
+  color: #111;
+  border-radius: 0.5rem;
+  transition: background var(--transition-fast);
+}
+
+.publish-btn:hover,
+.search-btn:hover {
+  background: #f5f5f5;
+  border-color: #ccc;
+}
+
+.sort-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.sort-tab {
+  padding: 6px 16px;
+  font-size: 13px;
+  color: #555;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background 150ms;
+}
+
+.sort-tab:hover {
+  background: #eee;
+}
+
+.sort-tab.active {
+  background: #eee;
+  color: #111;
 }
 
 .pagination-wrapper {
