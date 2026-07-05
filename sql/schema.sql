@@ -17,6 +17,7 @@ DROP TABLE IF EXISTS user_level_progress;
 DROP TABLE IF EXISTS level_question;
 DROP TABLE IF EXISTS course_level;
 DROP TABLE IF EXISTS course_chapter;
+DROP TABLE IF EXISTS course;
 DROP TABLE IF EXISTS user_asset;
 DROP TABLE IF EXISTS announcement;
 DROP TABLE IF EXISTS file_metadata;
@@ -66,11 +67,6 @@ CREATE TABLE user_role (
 -- AI 助手模块
 -- ============================================================
 
--- 用户表新增 AI 解锁标记
-ALTER TABLE `user` ADD COLUMN `ai_unlocked` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'AI功能是否已解锁：0=未解锁，1=已解锁';
-
--- AI 付费订单表
-DROP TABLE IF EXISTS ai_payment_order;
 CREATE TABLE ai_payment_order (
     id          INT            AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
     order_no    VARCHAR(32)    NOT NULL UNIQUE COMMENT '订单号',
@@ -85,8 +81,6 @@ CREATE TABLE ai_payment_order (
     INDEX idx_user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI付费订单表';
 
--- AI 会话表
-DROP TABLE IF EXISTS ai_chat_session;
 CREATE TABLE ai_chat_session (
     id          INT            AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
     user_id     INT            NOT NULL COMMENT '所属学生ID',
@@ -98,8 +92,6 @@ CREATE TABLE ai_chat_session (
     INDEX idx_user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI会话表';
 
--- AI 消息表
-DROP TABLE IF EXISTS ai_chat_message;
 CREATE TABLE ai_chat_message (
     id          INT            AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
     session_id  INT            NOT NULL COMMENT '所属会话ID',
@@ -111,9 +103,9 @@ CREATE TABLE ai_chat_message (
     INDEX idx_session_id (session_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI消息表';
 
+-- ============================================================
 -- Banner 轮播图表
 -- ============================================================
-DROP TABLE IF EXISTS banner;
 
 CREATE TABLE banner (
     id          INT           AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
@@ -134,6 +126,7 @@ CREATE TABLE banner (
 -- ============================================================
 -- 公告表
 -- ============================================================
+
 CREATE TABLE announcement (
     id INT PRIMARY KEY AUTO_INCREMENT,
     title VARCHAR(256) NOT NULL COMMENT '公告标题',
@@ -222,10 +215,8 @@ CREATE TABLE user_like_record (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户点赞记录表';
 
 -- ============================================================
--- ============================================================
 -- 课程模块
 -- ============================================================
-DROP TABLE IF EXISTS course;
 
 CREATE TABLE course (
     id            INT           AUTO_INCREMENT PRIMARY KEY COMMENT '课程ID',
