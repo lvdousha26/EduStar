@@ -4,7 +4,7 @@ import {UpdateStage} from '../../mechanism/UpdateStage.js'
 /**
  * AnimationScheduler — 协程式动画调度器。
  *
- * 驱动 generator 函数逐帧推进，让算法动画能以线性、可读的方式编写。
+ * 驱动 generator 函数逐帧推进，让算法演示能以线性、可读的方式编写。
  *
  * 支持的 yield 语义：
  *   yield promise     → 暂停，等待 Promise resolve；resolve 的值作为下次 next 的参数

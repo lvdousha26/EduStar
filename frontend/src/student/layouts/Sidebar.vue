@@ -16,7 +16,7 @@ const menuItems = computed(() => [
   { path: '/student/home', icon: 'House', label: '首页' },
   { path: '/student/courses', icon: 'Reading', label: '课程中心' },
   { path: '/student/challenges', icon: 'GoldMedal', label: '闯关学习' },
-  { path: '/student/lab', icon: 'Cpu', label: '算法实验室' },
+  { path: '/student/lab', icon: 'Cpu', label: '算法演示' },
   { path: '/student/messages', icon: 'ChatDotRound', label: '消息中心', badge: messageBadge.value },
   { path: '/student/homeworks', icon: 'Document', label: '我的作业' },
   { path: '/student/grades', icon: 'DataAnalysis', label: '我的成绩' },

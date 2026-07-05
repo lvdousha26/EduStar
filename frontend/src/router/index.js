@@ -139,7 +139,7 @@ const routes = [
         path: 'lab',
         name: 'StudentLab',
         component: () => import('@/student/views/lab/LabView.vue'),
-        meta: { title: '算法实验室' },
+        meta: { title: '算法演示' },
       },
       {
         path: 'messages',
