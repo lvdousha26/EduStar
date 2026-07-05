@@ -136,6 +136,12 @@ const routes = [
         meta: { title: '闯关学习' },
       },
       {
+        path: 'lab',
+        name: 'StudentLab',
+        component: () => import('@/student/views/lab/LabView.vue'),
+        meta: { title: '算法演示' },
+      },
+      {
         path: 'messages',
         name: 'StudentMessages',
         component: () => import('@/student/views/messages/MessagesView.vue'),
