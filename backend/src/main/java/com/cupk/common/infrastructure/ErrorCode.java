@@ -94,6 +94,9 @@ public enum ErrorCode {
     FORUM_ALREADY_LIKED(90007, "已经点过赞了"),
     FORUM_NOT_LIKED(90008, "尚未点赞"),
 
+    // ==================== 场景 JS 管理 (50001-50009) ====================
+    SCENE_NOT_FOUND(50001, "场景文件不存在"),
+
     /** 服务器内部错误 */
     SERVER_INTERNAL_ERROR(501, "服务器内部出错");
 
