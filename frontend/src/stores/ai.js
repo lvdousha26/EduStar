@@ -150,6 +150,7 @@ export const useAiStore = defineStore('ai', () => {
         }
         isStreaming.value = false
         activeStream = null
+        fetchSessions()
       },
       onError(err) {
         const msg = currentAiMsg()

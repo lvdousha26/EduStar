@@ -3,6 +3,7 @@ import { watch, nextTick, ref } from 'vue'
 import { RefreshRight } from '@element-plus/icons-vue'
 import { useAiStore } from '@/stores/ai'
 import AiMessageBubble from './AiMessageBubble.vue'
+import aiAvatar from '@/assets/AI头像.gif'
 
 const store = useAiStore()
 const scrollRef = ref(null)
@@ -33,7 +34,7 @@ watch(
 <template>
   <div ref="scrollRef" class="message-area">
     <div v-if="store.messages.length === 0" class="msg-empty">
-      <p style="font-size: 32px; margin-bottom: 12px;">🤖</p>
+      <img :src="aiAvatar" alt="AI" class="empty-avatar" />
       <p>开始和 AI 助手对话吧</p>
     </div>
 
@@ -74,6 +75,14 @@ watch(
   height: 100%;
   color: var(--color-text-secondary);
   font-size: 14px;
+}
+
+.empty-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-bottom: 12px;
 }
 
 .regenerate-row {

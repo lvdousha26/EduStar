@@ -5,6 +5,7 @@ import { marked } from 'marked'
 import { markedHighlight } from 'marked-highlight'
 import hljs from 'highlight.js'
 import DOMPurify from 'dompurify'
+import aiAvatar from '@/assets/AI头像.gif'
 
 const props = defineProps({
   message: { type: Object, required: true },
@@ -36,9 +37,8 @@ const isUser = computed(() => props.message.role === 'user')
 <template>
   <div class="msg-bubble" :class="{ user: isUser, assistant: !isUser }">
     <div class="msg-avatar">
-      <el-avatar :size="32" :style="{ background: isUser ? 'var(--color-primary)' : '#67c23a' }">
-        {{ isUser ? '我' : 'AI' }}
-      </el-avatar>
+      <el-avatar v-if="isUser" :size="32" :style="{ background: 'var(--color-primary)' }">我</el-avatar>
+      <img v-else :src="aiAvatar" class="ai-avatar-img" alt="AI" />
     </div>
     <div class="msg-body">
       <div class="msg-role">{{ isUser ? '我' : 'AI 助手' }}</div>
@@ -79,6 +79,13 @@ const isUser = computed(() => props.message.role === 'user')
 
 .msg-avatar {
   flex-shrink: 0;
+}
+
+.ai-avatar-img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .msg-body {

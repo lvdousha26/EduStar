@@ -79,6 +79,18 @@ public class AiChatService {
                     String result = callDeepSeekStream(messages, emitter);
 
                     saveAssistantMessage(sessionId, result);
+
+                    // 首次对话后，用用户第一条消息作为会话标题
+                    com.cupk.module.ai.entity.AiChatSession session = sessionMapper.selectById(sessionId);
+                    if (session != null && session.getTitle() != null
+                            && session.getTitle().startsWith("聊天 ")) {
+                        String title = userMessage.replace("\n", " ").replace("\r", "");
+                        title = title.length() > 20 ? title.substring(0, 20) + "..." : title;
+                        session.setTitle(title);
+                        session.setUpdateTime(java.time.LocalDateTime.now());
+                        sessionMapper.updateById(session);
+                    }
+
                     return result;
                 });
 
@@ -250,7 +262,7 @@ public class AiChatService {
                 }
             }
 
-            emitter.send(SseEmitter.event().name("done").data(""));
+            emitter.send(SseEmitter.event().name("done").data("[DONE]"));
             return fullContent.toString();
         } catch (IOException e) {
             log.error("DeepSeek API call failed", e);

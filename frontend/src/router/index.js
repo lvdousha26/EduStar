@@ -94,9 +94,7 @@ const routes = [
   },
   {
     path: '/student/register',
-    name: 'StudentRegister',
-    component: () => import('@/student/views/login/RegisterView.vue'),
-    meta: { guest: true },
+    redirect: '/student/login',
   },
   {
     path: '/student',
@@ -154,6 +152,18 @@ const routes = [
         name: 'StudentNotices',
         component: () => import('@/student/views/notices/NoticesView.vue'),
         meta: { title: '校园公告' },
+      },
+      {
+        path: 'forum/create',
+        name: 'StudentForumCreate',
+        component: () => import('@/student/views/forum/ForumCreate.vue'),
+        meta: { title: '发布帖子' },
+      },
+      {
+        path: 'forum/:id',
+        name: 'StudentForumDetail',
+        component: () => import('@/student/views/forum/ForumPostDetail.vue'),
+        meta: { title: '帖子详情' },
       },
       {
         path: 'forum',
@@ -231,6 +241,14 @@ router.beforeEach(async (to, from) => {
       try {
         await auth.fetchUserInfo()
       } catch {
+        // DEV 模式：获取用户信息失败时自动注入 mock token
+        if (import.meta.env.DEV) {
+          const { setAccessToken, setRefreshToken } = await import('@/shared/utils/auth')
+          setAccessToken('dev-mock-token')
+          setRefreshToken('dev-mock-refresh')
+          window.location.reload()
+          return
+        }
         return isAdminRoute ? '/admin/login' : '/student/login'
       }
     }
@@ -240,6 +258,14 @@ router.beforeEach(async (to, from) => {
     if (requiredRoles.length > 0) {
       const hasRole = auth.roles.some((r) => requiredRoles.includes(r.roleCode))
       if (!hasRole) {
+        // DEV 模式：角色不足时自动切换到 mock token（拥有所有角色）
+        if (import.meta.env.DEV) {
+          const { setAccessToken, setRefreshToken } = await import('@/shared/utils/auth')
+          setAccessToken('dev-mock-token')
+          setRefreshToken('dev-mock-refresh')
+          window.location.reload()
+          return
+        }
         return isAdminRoute ? '/student/home' : '/student/home'
       }
     }

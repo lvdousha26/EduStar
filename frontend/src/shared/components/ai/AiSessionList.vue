@@ -1,7 +1,8 @@
 <script setup>
-import { Plus, ChatDotRound, Delete } from '@element-plus/icons-vue'
+import { Plus, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 import { useAiStore } from '@/stores/ai'
+import aiAvatar from '@/assets/AI头像.gif'
 
 const store = useAiStore()
 </script>
@@ -22,7 +23,7 @@ const store = useAiStore()
         :class="{ active: s.id === store.currentSessionId }"
         @click="store.switchSession(s.id)"
       >
-        <el-icon :size="16"><ChatDotRound /></el-icon>
+        <img :src="aiAvatar" alt="AI" class="session-avatar" />
         <span class="session-title">{{ s.title }}</span>
         <el-button
           class="session-delete"
@@ -90,6 +91,14 @@ const store = useAiStore()
   background: rgba(64, 158, 255, 0.12);
   border-left: 3px solid var(--color-primary);
   padding-left: 5px;
+}
+
+.session-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
 }
 
 .session-title {

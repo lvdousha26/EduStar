@@ -18,6 +18,8 @@ const panelPos = ref({ x: 0, y: 0 })
 const isDragging = ref(false)
 const dragStart = ref({ x: 0, y: 0 })
 const dragOffset = ref({ x: 0, y: 0 })
+const panelRef = ref(null)
+let rafId = null
 
 function startDrag(e) {
   isDragging.value = true
@@ -29,21 +31,38 @@ function startDrag(e) {
 
 function onDrag(e) {
   if (!isDragging.value) return
-  panelPos.value = {
-    x: dragOffset.value.x + (e.clientX - dragStart.value.x),
-    y: dragOffset.value.y + (e.clientY - dragStart.value.y),
-  }
+  if (rafId !== null) return
+  rafId = requestAnimationFrame(() => {
+    rafId = null
+    const x = dragOffset.value.x + (e.clientX - dragStart.value.x)
+    const y = dragOffset.value.y + (e.clientY - dragStart.value.y)
+    if (panelRef.value) {
+      panelRef.value.style.transform = `translate(${x}px, ${y}px)`
+    }
+  })
 }
 
 function stopDrag() {
   isDragging.value = false
   document.removeEventListener('mousemove', onDrag)
   document.removeEventListener('mouseup', stopDrag)
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId)
+    rafId = null
+  }
+  if (panelRef.value) {
+    const t = panelRef.value.style.transform
+    const m = t.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/)
+    if (m) {
+      panelPos.value = { x: parseFloat(m[1]), y: parseFloat(m[2]) }
+    }
+  }
 }
 
 onUnmounted(() => {
   document.removeEventListener('mousemove', onDrag)
   document.removeEventListener('mouseup', stopDrag)
+  if (rafId !== null) cancelAnimationFrame(rafId)
 })
 
 // ==================== 面板控制 ====================
@@ -79,6 +98,7 @@ function handleUnlock() {
     <!-- 主面板 -->
     <div
       v-if="store.panelState === 'open'"
+      ref="panelRef"
       class="ai-panel glass-card"
       :style="{
         transform: `translate(${panelPos.x}px, ${panelPos.y}px)`,
@@ -158,6 +178,7 @@ function handleUnlock() {
   border: 1px solid var(--color-border);
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.15);
   user-select: none;
+  will-change: transform;
 }
 
 .panel-header {

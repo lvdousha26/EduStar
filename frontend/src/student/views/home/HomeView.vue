@@ -2,10 +2,11 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
+import EduStarLogo from '@/shared/components/EduStarLogo.vue'
 import {
-  StarFilled, TrendCharts, Clock, Trophy, Unlock,
+  StarFilled, Clock, Unlock,
   Promotion, ArrowRight, ArrowLeft, Search,
-  Lock, Document, Bell
+  Lock, Document, Bell, Coin, Histogram, Medal, Cpu, Timer
 } from '@element-plus/icons-vue'
 import StatCard from '@/shared/components/StatCard.vue'
 import CourseCard from '@/shared/components/CourseCard.vue'
@@ -85,8 +86,43 @@ function goBanner(i) {
   requestAnimationFrame(() => { noTransition.value = false })
 }
 
-onMounted(() => { bannerTimer = setInterval(nextBanner, 5000); fetchNotices() })
+onMounted(() => { bannerTimer = setInterval(nextBanner, 5000); fetchNotices(); fetchAssets(); fetchPendingLevels() })
 onUnmounted(() => { clearInterval(bannerTimer); clearTimeout(snapTimer) })
+
+// --- 区块2: 统计数据 ---
+const userAssets = ref(null)
+
+async function fetchAssets() {
+  try {
+    const res = await request.get('/challenges/assets')
+    userAssets.value = res.data
+  } catch {
+    userAssets.value = null
+  }
+}
+
+// --- 区块6: 待闯关提醒 ---
+const pendingLevels = ref([])
+const pendingLoading = ref(false)
+
+async function fetchPendingLevels() {
+  pendingLoading.value = true
+  try {
+    const res = await request.get('/challenges/map', { params: { courseId: 1 } })
+    const chapters = res.data?.chapters || []
+    const unlocked = []
+    for (const ch of chapters) {
+      for (const lv of ch.levels || []) {
+        if (lv.status === 'UNLOCKED') unlocked.push(lv)
+      }
+    }
+    pendingLevels.value = unlocked.slice(0, 5)
+  } catch {
+    pendingLevels.value = []
+  } finally {
+    pendingLoading.value = false
+  }
+}
 
 // --- 区块3: 推荐Tab ---
 const recommendTabs = ['最受欢迎', '最近上新', '与你匹配']
@@ -186,6 +222,12 @@ async function fetchNotices() {
 <template>
   <div class="home-page">
 
+    <!-- 顶部 Logo -->
+    <div class="home-logo">
+      <EduStarLogo :size="36" style="color: #409eff;" />
+      <span class="home-logo-text">EduStar</span>
+    </div>
+
     <!-- 区块1: Banner 轮播 -->
     <section class="banner-section">
       <div class="banner-track" :class="{ 'no-transition': noTransition }" :style="{ transform: `translateX(-${trackPosition * 100}%)` }">
@@ -222,11 +264,11 @@ async function fetchNotices() {
 
     <!-- 区块2: 统计卡片行 -->
     <section class="stats-section">
-      <StatCard :icon="Trophy" label="累计金币" :value="850" color="#e6a23c" />
-      <StatCard :icon="TrendCharts" label="连续学习" value="12" unit="天" color="#f56c6c" />
-      <StatCard :icon="Promotion" label="通关关卡" :value="8" color="#409eff" />
-      <StatCard :icon="Unlock" label="AI已解锁" value="已解锁" color="#67c23a" />
-      <StatCard :icon="Clock" label="本月时长" value="28" unit="h" color="#8e44ad" />
+      <StatCard :icon="Coin" label="累计金币" :value="userAssets?.totalCoins ?? 0" color="#e6a23c" />
+      <StatCard :icon="Histogram" label="连续学习" :value="userAssets?.continuousDays ?? 0" unit="天" color="#f56c6c" />
+      <StatCard :icon="Medal" label="通关关卡" :value="userAssets?.totalLevelsPassed ?? 0" color="#409eff" />
+      <StatCard :icon="Cpu" label="AI已解锁" value="已解锁" color="#67c23a" />
+      <StatCard :icon="Timer" label="本月时长" value="28" unit="h" color="#8e44ad" />
     </section>
 
     <!-- 区块3: 为你推荐 -->
@@ -291,23 +333,18 @@ async function fetchNotices() {
     <section class="two-col">
       <div class="glass-card two-col-card">
         <h4 class="card-heading">待闯关提醒</h4>
-        <div class="task-list">
-          <div class="task-item">
-            <span class="task-icon unlock"><el-icon><Unlock /></el-icon></span>
-            <div class="task-info">
-              <p class="task-name">链表反转</p>
-              <span class="task-status unlock-text">可挑战</span>
+        <div class="task-list" v-loading="pendingLoading">
+          <template v-if="pendingLevels.length > 0">
+            <div v-for="level in pendingLevels" :key="level.levelId" class="task-item">
+              <span class="task-icon unlock"><el-icon><Unlock /></el-icon></span>
+              <div class="task-info">
+                <p class="task-name">{{ level.levelName }}</p>
+                <span class="task-status unlock-text">可挑战 · +{{ level.coinReward }}金币</span>
+              </div>
+              <el-button size="small" type="primary" plain @click="router.push(`/student/challenges/${level.levelId}`)">去闯关</el-button>
             </div>
-            <el-button size="small" type="primary" plain>去闯关</el-button>
-          </div>
-          <div class="task-item">
-            <span class="task-icon lock"><el-icon><Lock /></el-icon></span>
-            <div class="task-info">
-              <p class="task-name">二叉树遍历</p>
-              <span class="task-status lock-text">未解锁</span>
-            </div>
-            <el-button size="small" disabled>未解锁</el-button>
-          </div>
+          </template>
+          <p v-else class="task-empty">暂无待闯关关卡</p>
         </div>
       </div>
       <div class="glass-card two-col-card">
@@ -386,6 +423,20 @@ async function fetchNotices() {
   max-width: 1280px;
   margin: 0 auto;
   padding: 20px 24px 0;
+}
+
+.home-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.home-logo-text {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: -0.5px;
 }
 
 /* === Banner === */
@@ -669,6 +720,14 @@ async function fetchNotices() {
 .task-deadline {
   font-size: 12px;
   color: var(--color-warning);
+}
+
+.task-empty {
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  padding: 16px 0;
+  margin: 0;
 }
 
 /* === Logo墙 === */

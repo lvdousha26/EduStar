@@ -56,6 +56,14 @@ public class AiSessionService {
                 .orderByAsc(AiChatMessage::getCreateTime));
     }
 
+    public void updateTitle(Integer sessionId, String title) {
+        AiChatSession session = new AiChatSession();
+        session.setId(sessionId);
+        session.setTitle(title);
+        session.setUpdateTime(LocalDateTime.now());
+        sessionMapper.updateById(session);
+    }
+
     @Transactional
     public void deleteSession(Integer sessionId, Integer userId) {
         AiChatSession session = getSessionDetail(sessionId, userId);

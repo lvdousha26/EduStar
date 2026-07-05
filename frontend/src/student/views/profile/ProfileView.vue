@@ -3,11 +3,13 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
-  User, Edit, Camera, StarFilled, TrendCharts, Trophy,
-  Document, Unlock, ChatDotSquare, Clock, Plus
+  User, Edit, Camera, Clock, Plus,
+  Coin, Histogram, Medal, Finished, Cpu, ChatLineRound
 } from '@element-plus/icons-vue'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import request from '@/shared/utils/request'
+import { MusicPlayer } from 'vue3-music-player'
+import 'vue3-music-player/index.css'
 
 const route = useRoute()
 const router = useRouter()
@@ -206,12 +208,12 @@ const roleLabel = computed(() => {
 const statsCards = computed(() => {
   const s = profile.value.learningStats
   return [
-    { icon: StarFilled, label: '累计金币', value: s.totalCoins, color: '#e6a23c' },
-    { icon: TrendCharts, label: '连续学习', value: s.continuousDays, unit: '天', color: '#67c23a' },
-    { icon: Trophy, label: '通关关卡', value: s.passedLevels, unit: '关', color: '#409eff' },
-    { icon: Document, label: '完成作业', value: s.completedHomeworks, unit: '次', color: '#8e44ad' },
-    { icon: Unlock, label: 'AI已解锁', value: s.aiUnlocked ? '已解锁' : '未解锁', color: '#2ecc71' },
-    { icon: ChatDotSquare, label: '论坛发帖', value: s.forumPosts, unit: '篇', color: '#e040fb' },
+    { icon: Coin, label: '累计金币', value: s.totalCoins, color: '#e6a23c' },
+    { icon: Histogram, label: '连续学习', value: s.continuousDays, unit: '天', color: '#67c23a' },
+    { icon: Medal, label: '通关关卡', value: s.passedLevels, unit: '关', color: '#409eff' },
+    { icon: Finished, label: '完成作业', value: s.completedHomeworks, unit: '次', color: '#8e44ad' },
+    { icon: Cpu, label: 'AI已解锁', value: s.aiUnlocked ? '已解锁' : '未解锁', color: '#2ecc71' },
+    { icon: ChatLineRound, label: '论坛发帖', value: s.forumPosts, unit: '篇', color: '#e040fb' },
   ]
 })
 
@@ -243,6 +245,22 @@ async function postFeed() {
 onMounted(() => {
   fetchProfile()
 })
+
+// --- 音乐播放器 ---
+const playerPosition = computed(() => ({
+  x: (window.innerWidth - 320) / 2,
+  y: window.innerHeight - 64 - 24,
+}))
+
+const playlist = [
+  {
+    id: 1,
+    title: '竹取飞翔',
+    artist: '上海爱丽丝幻乐团',
+    cover: '/music/zhugu-fly-cover.jpg',
+    src: '/music/zhugu-fly.mp3',
+  },
+]
 </script>
 
 <template>
@@ -255,19 +273,20 @@ onMounted(() => {
         : { background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }"
     >
       <div class="cover-mask">
-        <label class="cover-upload-btn" :class="{ uploading: coverUploading }">
+        <label class="cover-upload-btn" :class="{ uploading: coverUploading }" @click="coverInput?.click()">
           <el-icon :size="16"><Camera /></el-icon>
           <span>{{ coverUploading ? '上传中...' : '更换封面' }}</span>
           <input
+            ref="coverInput"
             type="file"
             accept="image/jpeg,image/png"
-            hidden
+            class="visually-hidden"
             @change="handleCoverChange"
           >
         </label>
 
         <div class="avatar-section">
-          <label class="avatar-wrapper" :class="{ uploading: avatarUploading }">
+          <label class="avatar-wrapper" :class="{ uploading: avatarUploading }" @click="avatarInput?.click()">
             <img
               v-if="profile.avatarUrl"
               :src="profile.avatarUrl"
@@ -279,9 +298,10 @@ onMounted(() => {
               <el-icon :size="20"><Camera /></el-icon>
             </span>
             <input
+              ref="avatarInput"
               type="file"
               accept="image/jpeg,image/png"
-              hidden
+              class="visually-hidden"
               @change="handleAvatarChange"
             >
           </label>
@@ -367,7 +387,7 @@ onMounted(() => {
             <h3 class="card-title">学习统计</h3>
             <div class="stats-grid">
               <div v-for="(s, i) in statsCards" :key="i" class="stats-item">
-                <div class="stats-icon" :style="{ color: s.color }">
+                <div class="stats-icon" :style="{ backgroundColor: s.color }">
                   <el-icon :size="20"><component :is="s.icon" /></el-icon>
                 </div>
                 <div class="stats-body">
@@ -446,10 +466,32 @@ onMounted(() => {
       </div>
     </div>
 
+    <!-- 音乐播放器 - 居中 -->
+    <MusicPlayer
+      :playlist="playlist"
+      :initial-position="playerPosition"
+      :initial-expanded="false"
+      :auto-play="false"
+      theme="purple"
+    />
+
   </div>
 </template>
 
 <style scoped>
+/* 视觉隐藏但保持可交互，避免 hidden 属性（display:none）导致的文件选择器无法弹出 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .profile-page {
   min-height: 100vh;
 }
@@ -726,7 +768,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: currentColor;
+  background: #409eff;
   color: #fff;
   flex-shrink: 0;
 }
@@ -858,3 +900,4 @@ onMounted(() => {
   color: var(--color-text-secondary);
 }
 </style>
+
