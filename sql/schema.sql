@@ -200,6 +200,32 @@ CREATE TABLE user_like_record (
 
 -- ============================================================
 -- ============================================================
+-- 课程模块
+-- ============================================================
+DROP TABLE IF EXISTS course;
+
+CREATE TABLE course (
+    id            INT           AUTO_INCREMENT PRIMARY KEY COMMENT '课程ID',
+    name          VARCHAR(128)  NOT NULL COMMENT '课程名称',
+    teacher_id    INT           NOT NULL COMMENT '授课教师ID',
+    class_id      INT           DEFAULT NULL COMMENT '关联班级ID',
+    description   TEXT          DEFAULT NULL COMMENT '课程介绍',
+    credits       INT           DEFAULT 0 COMMENT '学分',
+    hours         INT           DEFAULT 0 COMMENT '课时',
+    tags          VARCHAR(256)  DEFAULT NULL COMMENT '课程标签（逗号分隔）',
+    cover_image   VARCHAR(500)  DEFAULT NULL COMMENT '封面图URL',
+    status        TINYINT(1)    DEFAULT 1 COMMENT '上下架状态 1=上架 0=下架',
+    student_count INT           DEFAULT 0 COMMENT '学习人数',
+    rating        DECIMAL(2,1)  DEFAULT 0.0 COMMENT '评分',
+    create_time   DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time   DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    CONSTRAINT fk_course_teacher FOREIGN KEY (teacher_id) REFERENCES user (id),
+    INDEX idx_course_teacher (teacher_id),
+    INDEX idx_course_status (status),
+    INDEX idx_course_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='课程表';
+
+-- ============================================================
 -- 闯关学习模块
 -- ============================================================
 DROP TABLE IF EXISTS user_level_progress;

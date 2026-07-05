@@ -54,6 +54,9 @@ public enum ErrorCode {
     /** 学生账号无权限访问教师端 */
     STUDENT_NO_TEACHER_ACCESS(10009, "学生账号无权限访问教师端"),
 
+    // ==================== 课程管理 (20001-20009) ====================
+    COURSE_NOT_FOUND(20001, "课程不存在"),
+
     // ==================== Banner 管理 (30001-30009) ====================
     BANNER_NOT_FOUND(30001, "Banner不存在"),
     BANNER_IMAGE_UPLOAD_FAILED(30002, "Banner图片上传失败"),

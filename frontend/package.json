@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
-    "@kangc/v-md-editor": "^1.7.12",
+    "@kangc/v-md-editor": "^2.3.18",
     "axios": "^1.18.1",
     "dompurify": "^3.4.11",
     "element-plus": "^2.14.2",
@@ -21,7 +21,8 @@
     "tippy.js": "^6.3.7",
     "vue": "^3.5.38",
     "vue-router": "^4.6.4",
-    "vue3-calendar-heatmap": "^2.0.5"
+    "vue3-calendar-heatmap": "^2.0.5",
+    "vue3-music-player": "^0.0.5"
   },
   "devDependencies": {
     "@iconify-json/carbon": "^1.2.24",

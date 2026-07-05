@@ -1,29 +1,24 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/shared/utils/request'
 
 // ==================== 状态 ====================
-const courses = ref([{ id: 1, name: '数据结构' }])
-const selectedCourse = ref(1)
-const chapters = ref([])
+const chapters = ref([]) // { id, chapterName, courseName, courseId }
 const activeChapter = ref(null)
 const levels = ref([])
 const activeLevel = ref(null)
 const questions = ref([])
 
 // 弹窗
-const chapterDialog = ref(false)
 const levelDialog = ref(false)
 const questionDialog = ref(false)
 const isEditing = ref(false)
 const editId = ref(null)
 
-const chapterFormRef = ref(null)
 const levelFormRef = ref(null)
 const questionFormRef = ref(null)
 
-const chapterForm = reactive({ chapterName: '', sortOrder: 0 })
 const levelForm = reactive({ levelName: '', sortOrder: 0, prerequisiteLevelId: null, requiredStars: 1, coinReward: 100 })
 const questionForm = reactive({
   questionType: 'SINGLE_CHOICE', stem: '',
@@ -31,12 +26,25 @@ const questionForm = reactive({
   correctAnswer: '', explanation: '', sortOrder: 0,
 })
 
-// ==================== 加载数据 ====================
-async function loadChapters() {
+// ==================== 数据加载 ====================
+async function loadAllChapters() {
   try {
-    const res = await request.get('/admin/chapters', { params: { courseId: selectedCourse.value } })
-    chapters.value = res.data
-  } catch { ElMessage.error('加载章节失败') }
+    // 先获取所有课程
+    const coursesRes = await request.get('/admin/courses')
+    const courses = coursesRes.data || []
+    const allChapters = []
+    // 为每门课获取章节
+    for (const c of courses) {
+      try {
+        const chRes = await request.get(`/courses/${c.id}/chapters`)
+        const chs = chRes.data || []
+        chs.forEach(ch => {
+          allChapters.push({ ...ch, courseName: c.name, courseId: c.id })
+        })
+      } catch { /* skip */ }
+    }
+    chapters.value = allChapters
+  } catch { /* ignore */ }
 }
 
 async function selectChapter(chapter) {
@@ -57,65 +65,17 @@ async function selectLevel(level) {
   } catch { ElMessage.error('加载习题失败') }
 }
 
-// ==================== 章节 CRUD ====================
-function openChapterDialog(editing, chapter) {
-  if (editing) {
-    isEditing.value = true
-    editId.value = chapter.id
-    chapterForm.chapterName = chapter.chapterName
-    chapterForm.sortOrder = chapter.sortOrder
-  } else {
-    isEditing.value = false
-    editId.value = null
-    chapterForm.chapterName = ''
-    chapterForm.sortOrder = 0
-  }
-  chapterDialog.value = true
-}
-
-async function saveChapter() {
-  try {
-    if (isEditing.value) {
-      await request.put(`/admin/chapters/${editId.value}`, chapterForm)
-      ElMessage.success('章节已更新')
-    } else {
-      await request.post('/admin/chapters', { ...chapterForm, courseId: selectedCourse.value })
-      ElMessage.success('章节已创建')
-    }
-    chapterDialog.value = false
-    loadChapters()
-  } catch { ElMessage.error('操作失败') }
-}
-
-async function deleteChapter(id) {
-  await ElMessageBox.confirm('确定删除该章节？所有关卡和习题将被删除。', '警告', { type: 'warning' })
-  try {
-    await request.delete(`/admin/chapters/${id}`)
-    ElMessage.success('章节已删除')
-    activeChapter.value = null
-    levels.value = []
-    loadChapters()
-  } catch { /* cancel */ }
-}
-
 // ==================== 关卡 CRUD ====================
 function openLevelDialog(editing, level) {
   if (editing && level) {
-    isEditing.value = true
-    editId.value = level.id
-    levelForm.levelName = level.levelName
-    levelForm.sortOrder = level.sortOrder
+    isEditing.value = true; editId.value = level.id
+    levelForm.levelName = level.levelName; levelForm.sortOrder = level.sortOrder
     levelForm.prerequisiteLevelId = level.prerequisiteLevelId
-    levelForm.requiredStars = level.requiredStars
-    levelForm.coinReward = level.coinReward
+    levelForm.requiredStars = level.requiredStars; levelForm.coinReward = level.coinReward
   } else {
-    isEditing.value = false
-    editId.value = null
-    levelForm.levelName = ''
-    levelForm.sortOrder = 0
-    levelForm.prerequisiteLevelId = null
-    levelForm.requiredStars = 1
-    levelForm.coinReward = 100
+    isEditing.value = false; editId.value = null
+    levelForm.levelName = ''; levelForm.sortOrder = 0
+    levelForm.prerequisiteLevelId = null; levelForm.requiredStars = 1; levelForm.coinReward = 100
   }
   levelDialog.value = true
 }
@@ -139,8 +99,7 @@ async function deleteLevel(id) {
   try {
     await request.delete(`/admin/levels/${id}`)
     ElMessage.success('关卡已删除')
-    activeLevel.value = null
-    questions.value = []
+    activeLevel.value = null; questions.value = []
     if (activeChapter.value) selectChapter(activeChapter.value)
   } catch { /* cancel */ }
 }
@@ -148,29 +107,18 @@ async function deleteLevel(id) {
 // ==================== 习题 CRUD ====================
 function openQuestionDialog(editing, question) {
   if (editing && question) {
-    isEditing.value = true
-    editId.value = question.id
-    questionForm.questionType = question.questionType
-    questionForm.stem = question.stem
-    questionForm.optionA = question.optionA || ''
-    questionForm.optionB = question.optionB || ''
-    questionForm.optionC = question.optionC || ''
-    questionForm.optionD = question.optionD || ''
+    isEditing.value = true; editId.value = question.id
+    questionForm.questionType = question.questionType; questionForm.stem = question.stem
+    questionForm.optionA = question.optionA || ''; questionForm.optionB = question.optionB || ''
+    questionForm.optionC = question.optionC || ''; questionForm.optionD = question.optionD || ''
     questionForm.correctAnswer = question.correctAnswer
     questionForm.explanation = question.explanation || ''
     questionForm.sortOrder = question.sortOrder || 0
   } else {
-    isEditing.value = false
-    editId.value = null
-    questionForm.questionType = 'SINGLE_CHOICE'
-    questionForm.stem = ''
-    questionForm.optionA = ''
-    questionForm.optionB = ''
-    questionForm.optionC = ''
-    questionForm.optionD = ''
-    questionForm.correctAnswer = ''
-    questionForm.explanation = ''
-    questionForm.sortOrder = 0
+    isEditing.value = false; editId.value = null
+    questionForm.questionType = 'SINGLE_CHOICE'; questionForm.stem = ''
+    questionForm.optionA = ''; questionForm.optionB = ''; questionForm.optionC = ''; questionForm.optionD = ''
+    questionForm.correctAnswer = ''; questionForm.explanation = ''; questionForm.sortOrder = 0
   }
   questionDialog.value = true
 }
@@ -198,36 +146,47 @@ async function deleteQuestion(id) {
   } catch { /* cancel */ }
 }
 
-onMounted(loadChapters)
+// 按课程分组
+const groupedChapters = computed(() => {
+  const map = {}
+  chapters.value.forEach(ch => {
+    const key = ch.courseName
+    if (!map[key]) map[key] = []
+    map[key].push(ch)
+  })
+  return Object.entries(map)
+})
+
+onMounted(loadAllChapters)
 </script>
 
 <template>
   <div class="manage-page" style="display: flex; gap: 20px; padding: 20px; height: calc(100vh - 60px);">
-    <!-- 左侧：章节树 -->
+    <!-- 左侧：章节列表（按课程分组） -->
     <div class="glass-card left-panel" style="width: 280px; flex-shrink: 0; padding: 16px; overflow-y: auto;">
-      <div style="margin-bottom: 12px;">
-        <el-select v-model="selectedCourse" @change="loadChapters" style="width: 100%;">
-          <el-option v-for="c in courses" :key="c.id" :label="c.name" :value="c.id" />
-        </el-select>
-      </div>
-      <el-button type="primary" size="small" style="width: 100%; margin-bottom: 12px;" @click="openChapterDialog(false)">
-        + 新增章节
-      </el-button>
+      <h4 style="margin: 0 0 12px 0; font-size: 15px; color: var(--color-text-primary);">📚 课程章节</h4>
+      <p style="font-size: 12px; color: var(--color-text-secondary); margin-bottom: 12px;">
+        章节在「课程管理」中维护
+      </p>
 
-      <div v-for="ch in chapters" :key="ch.id" style="margin-bottom: 4px;">
+      <template v-if="chapters.length === 0">
+        <p style="text-align: center; color: var(--color-text-secondary); font-size: 13px; padding: 20px 0;">
+          暂无章节数据
+        </p>
+      </template>
+
+      <div v-for="[courseName, chs] in groupedChapters" :key="courseName" style="margin-bottom: 12px;">
+        <div class="course-group-header">{{ courseName }}</div>
         <div
+          v-for="ch in chs" :key="ch.id"
           class="tree-item chapter-item"
           :class="{ active: activeChapter?.id === ch.id }"
           @click="selectChapter(ch)"
         >
           <span>📁 {{ ch.chapterName }}</span>
-          <span class="tree-actions">
-            <el-button link size="small" @click.stop="openChapterDialog(true, ch)">✏️</el-button>
-            <el-button link size="small" @click.stop="deleteChapter(ch.id)">🗑️</el-button>
-          </span>
         </div>
         <!-- 关卡子节点 -->
-        <div v-if="activeChapter?.id === ch.id" style="padding-left: 12px;">
+        <div v-if="activeChapter && chs.some(c => c.id === activeChapter.id)" style="padding-left: 12px;">
           <div
             v-for="lv in levels"
             :key="lv.id"
@@ -241,10 +200,8 @@ onMounted(loadChapters)
               <el-button link size="small" @click.stop="deleteLevel(lv.id)">🗑️</el-button>
             </span>
           </div>
-          <el-button v-if="activeChapter?.id === ch.id" size="small" style="width: 100%; margin-top: 4px;"
-            @click="openLevelDialog(false)">
-            + 新增关卡
-          </el-button>
+          <el-button size="small" style="width: 100%; margin-top: 4px;"
+            @click="openLevelDialog(false)">+ 新增关卡</el-button>
         </div>
       </div>
     </div>
@@ -257,7 +214,6 @@ onMounted(loadChapters)
           <el-button type="primary" @click="openQuestionDialog(false)">+ 新增习题</el-button>
         </div>
 
-        <!-- 关卡信息 -->
         <div class="level-info" style="margin-bottom: 16px; font-size: 13px; color: var(--color-text-secondary);">
           <span>金币奖励: {{ activeLevel.coinReward }}</span>
           <span style="margin-left: 16px;">所需星级: {{ activeLevel.requiredStars }}</span>
@@ -282,21 +238,18 @@ onMounted(loadChapters)
           </el-table-column>
         </el-table>
       </template>
+      <template v-else-if="activeChapter">
+        <div style="text-align: center; padding: 80px 0; color: var(--color-text-secondary);">
+          <p>请选择左侧关卡查看习题</p>
+        </div>
+      </template>
       <template v-else>
         <div style="text-align: center; padding: 80px 0; color: var(--color-text-secondary);">
-          <p style="font-size: 16px; color: var(--color-text-secondary);">请选择左侧章节和关卡</p>
+          <p style="font-size: 16px;">请选择左侧章节</p>
+          <p style="font-size: 13px; color: var(--color-text-secondary);">章节请在「课程管理」中创建</p>
         </div>
       </template>
     </div>
-
-    <!-- 章节弹窗 -->
-    <el-dialog v-model="chapterDialog" :title="isEditing ? '编辑章节' : '新增章节'" width="480px">
-      <el-form ref="chapterFormRef" :model="chapterForm" label-width="80px">
-        <el-form-item label="章节名称"><el-input v-model="chapterForm.chapterName" /></el-form-item>
-        <el-form-item label="排序"><el-input-number v-model="chapterForm.sortOrder" :min="0" /></el-form-item>
-      </el-form>
-      <template #footer><el-button @click="chapterDialog = false">取消</el-button><el-button type="primary" @click="saveChapter">保存</el-button></template>
-    </el-dialog>
 
     <!-- 关卡弹窗 -->
     <el-dialog v-model="levelDialog" :title="isEditing ? '编辑关卡' : '新增关卡'" width="500px">
@@ -341,6 +294,15 @@ onMounted(loadChapters)
 </template>
 
 <style scoped>
+.course-group-header {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+  padding: 6px 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(64,158,255,0.15);
+}
+
 .tree-item {
   display: flex;
   justify-content: space-between;

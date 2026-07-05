@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import EduStarLogo from '@/shared/components/EduStarLogo.vue'
@@ -86,7 +86,7 @@ function goBanner(i) {
   requestAnimationFrame(() => { noTransition.value = false })
 }
 
-onMounted(() => { bannerTimer = setInterval(nextBanner, 5000); fetchNotices(); fetchAssets(); fetchPendingLevels() })
+onMounted(() => { bannerTimer = setInterval(nextBanner, 5000); fetchNotices(); fetchAssets(); fetchPendingLevels(); fetchRecommendCourses(); fetchTrendCourses() })
 onUnmounted(() => { clearInterval(bannerTimer); clearTimeout(snapTimer) })
 
 // --- 区块2: 统计数据 ---
@@ -127,28 +127,59 @@ async function fetchPendingLevels() {
 // --- 区块3: 推荐Tab ---
 const recommendTabs = ['最受欢迎', '最近上新', '与你匹配']
 const activeRecommendTab = ref('最受欢迎')
+const recommendCourses = ref([])
+const recommendLoading = ref(false)
 
-const recommendData = {
-  '最受欢迎': [
-    { title: 'Python 入门', teacher: '王教授', rating: 4.9, tags: ['入门', '编程'], coverColor: '#11998e' },
-    { title: '数据结构', teacher: '张教授', rating: 4.8, tags: ['编程', '基础'], coverColor: '#667eea' },
-    { title: '机器学习', teacher: '赵教授', rating: 4.6, tags: ['AI', '进阶'], coverColor: '#fc4a1a' },
-    { title: '算法导论', teacher: '李老师', rating: 4.5, tags: ['算法', '面试'], coverColor: '#4facfe' },
-  ],
-  '最近上新': [
-    { title: 'C++高级编程', teacher: '刘教授', rating: 4.9, tags: ['进阶', '系统'], coverColor: '#e040fb' },
-    { title: '系统设计', teacher: '王教授', rating: 4.7, tags: ['架构', '面试'], coverColor: '#ff6e40' },
-    { title: '计算机网络', teacher: '陈老师', rating: 4.4, tags: ['基础', '网络'], coverColor: '#00bfa5' },
-    { title: 'Rust实战', teacher: '李老师', rating: 4.8, tags: ['新语言', '安全'], coverColor: '#ff6d00' },
-  ],
-  '与你匹配': [
-    { title: '操作系统', teacher: '陈老师', rating: 4.4, tags: ['系统', '基础'], coverColor: '#546e7a' },
-    { title: '数据库原理', teacher: '赵教授', rating: 4.6, tags: ['后端', '基础'], coverColor: '#1565c0' },
-    { title: '数据分析', teacher: '张教授', rating: 4.7, tags: ['Python', '数据'], coverColor: '#2e7d32' },
-    { title: 'Web全栈', teacher: '王教授', rating: 4.8, tags: ['前端', '全栈'], coverColor: '#e65100' },
-  ],
+const colorPool = [
+  'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+  'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
+  'linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%)',
+  'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+  'linear-gradient(135deg, #e040fb 0%, #ff6e40 100%)',
+  'linear-gradient(135deg, #00bfa5 0%, #546e7a 100%)',
+  'linear-gradient(135deg, #2e7d32 0%, #1565c0 100%)',
+  'linear-gradient(135deg, #e65100 0%, #ff6d00 100%)',
+  'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+  'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+  'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
+  'linear-gradient(135deg, #fccb90 0%, #d57eeb 100%)',
+]
+
+function mapCourses(apiCourses) {
+  return (apiCourses || []).map((c, i) => ({
+    id: c.id,
+    title: c.name,
+    teacher: c.realName || '未知教师',
+    rating: c.rating || 4.5,
+    tags: (c.tags || '').split(',').filter(Boolean),
+    coverColor: colorPool[i % colorPool.length],
+  }))
 }
-const recommendCourses = computed(() => recommendData[activeRecommendTab.value])
+
+async function fetchRecommendCourses() {
+  recommendLoading.value = true
+  try {
+    const res = await request.get('/courses')
+    const mapped = mapCourses(res.data || [])
+    // 根据 tab 排序
+    if (activeRecommendTab.value === '最近上新') {
+      mapped.sort((a, b) => b.id - a.id)
+    }
+    recommendCourses.value = mapped.slice(0, 8)
+  } catch {
+    recommendCourses.value = []
+  } finally {
+    recommendLoading.value = false
+  }
+}
+
+function goToCourse(id) {
+  if (id) router.push(`/student/course/${id}`)
+}
+
+watch(activeRecommendTab, () => {
+  fetchRecommendCourses()
+})
 
 
 // --- 区块4: 热门分类 ---
@@ -163,26 +194,33 @@ const categories = [
 ]
 
 // --- 区块5: 学习趋势 ---
-const trendTabs = ['数据结构', 'AI热门', '考试冲刺']
+const trendTabs = ['数据结构', 'AI热门', '编程实战']
 const activeTrendTab = ref('数据结构')
-const trendData = {
-  '数据结构': [
-    { title: '链表专题', teacher: '张教授', rating: 4.7, tags: ['数据结构'], coverColor: '#667eea' },
-    { title: '树与图论', teacher: '李老师', rating: 4.8, tags: ['算法'], coverColor: '#4facfe' },
-    { title: '动态规划', teacher: '赵教授', rating: 4.5, tags: ['笔试'], coverColor: '#fc4a1a' },
-  ],
-  'AI热门': [
-    { title: '深度学习', teacher: '王教授', rating: 4.9, tags: ['AI', '进阶'], coverColor: '#1a237e' },
-    { title: 'NLP实战', teacher: '刘教授', rating: 4.6, tags: ['NLP', '热门'], coverColor: '#004d40' },
-    { title: '计算机视觉', teacher: '陈老师', rating: 4.8, tags: ['CV', '热门'], coverColor: '#b71c1c' },
-  ],
-  '考试冲刺': [
-    { title: 'LeetCode高频', teacher: '李老师', rating: 4.9, tags: ['面试', '高频'], coverColor: '#e65100' },
-    { title: '笔试真题精讲', teacher: '赵教授', rating: 4.7, tags: ['笔试', '真题'], coverColor: '#33691e' },
-    { title: '机试模拟', teacher: '张教授', rating: 4.6, tags: ['模拟', '实战'], coverColor: '#4527a0' },
-  ],
+const trendCourses = ref([])
+const trendLoading = ref(false)
+
+const trendKeywordMap = {
+  '数据结构': '数据结构',
+  'AI热门': 'AI',
+  '编程实战': '编程',
 }
-const trendCourses = computed(() => trendData[activeTrendTab.value])
+
+async function fetchTrendCourses() {
+  trendLoading.value = true
+  try {
+    const keyword = trendKeywordMap[activeTrendTab.value] || activeTrendTab.value
+    const res = await request.get('/courses', { params: { keyword } })
+    trendCourses.value = mapCourses(res.data || []).slice(0, 3)
+  } catch {
+    trendCourses.value = []
+  } finally {
+    trendLoading.value = false
+  }
+}
+
+watch(activeTrendTab, () => {
+  fetchTrendCourses()
+})
 
 // --- 区块8: 热力图 ---
 function fmt(y, m, d) { return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}` }
@@ -283,15 +321,18 @@ async function fetchNotices() {
           >{{ tab }}</span>
         </div>
       </div>
-      <div class="scroll-row">
-        <div class="scroll-track">
-          <template v-for="course in recommendCourses" :key="course.title">
-            <CourseCard v-bind="course" />
-          </template>
-          <template v-for="course in recommendCourses" :key="course.title + '-dup'">
-            <CourseCard v-bind="course" />
-          </template>
+      <div class="scroll-row" v-loading="recommendLoading">
+        <div class="scroll-track" v-if="recommendCourses.length > 0">
+          <CourseCard
+            v-for="course in recommendCourses" :key="course.id"
+            v-bind="course" @click="goToCourse(course.id)"
+          />
+          <CourseCard
+            v-for="course in recommendCourses" :key="course.id + '-dup'"
+            v-bind="course" @click="goToCourse(course.id)"
+          />
         </div>
+        <el-empty v-else description="暂无推荐课程" :image-size="60" />
       </div>
     </section>
 
@@ -321,11 +362,12 @@ async function fetchNotices() {
           >{{ tab }}</span>
         </div>
       </div>
-      <div class="trend-grid">
+      <div class="trend-grid" v-loading="trendLoading">
         <CourseCard
-          v-for="course in trendCourses" :key="course.title"
-          v-bind="course" compact
+          v-for="course in trendCourses" :key="course.id"
+          v-bind="course" compact @click="goToCourse(course.id)"
         />
+        <el-empty v-if="!trendLoading && trendCourses.length === 0" description="暂无课程" :image-size="60" />
       </div>
     </section>
 
