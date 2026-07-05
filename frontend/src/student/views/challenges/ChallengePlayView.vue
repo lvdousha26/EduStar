@@ -202,7 +202,7 @@ function selectOption(opt) {
         </div>
         <div class="review-stats">
           <span>
-            <el-icon :size="20" color="#f7ba2a"><Star /></el-icon>
+            <el-icon :size="20" color="#666"><Star /></el-icon>
             {{ reviewData.stars }}/3 星
           </span>
           <span>挑战 {{ reviewData.attemptCount }} 次</span>
@@ -228,7 +228,7 @@ function selectOption(opt) {
               :class="{ 'is-answer': opt === q.correctAnswer }">
               <span class="opt-letter">{{ opt }}</span>
               <span>{{ getOptionText(q, opt) }}</span>
-              <el-icon v-if="opt === q.correctAnswer" color="#67c23a" :size="18"><Select /></el-icon>
+              <el-icon v-if="opt === q.correctAnswer" color="#111" :size="18"><Select /></el-icon>
             </div>
           </div>
           <!-- 填空题正确答案 -->
@@ -251,19 +251,19 @@ function selectOption(opt) {
     <!-- ====== 通关结算 ====== -->
     <div v-else-if="completed" class="glass-card result-card">
       <div class="result-header">
-        <el-icon :size="48" color="#67c23a"><Select /></el-icon>
+        <el-icon :size="48" color="#111"><Select /></el-icon>
         <h2>关卡通关！</h2>
         <p>{{ result?.message }}</p>
       </div>
       <div class="result-stars">
         <el-icon v-for="s in 3" :key="s" :size="40"
-          :color="s <= result?.stars ? '#f7ba2a' : '#e0e0e0'">
+          :color="s <= result?.stars ? '#111' : '#e0e0e0'">
           <Star />
         </el-icon>
       </div>
       <div class="result-detail">
         <div class="result-item">
-          <el-icon :size="22" color="#f7ba2a"><Money /></el-icon>
+          <el-icon :size="22" color="#666"><Money /></el-icon>
           <span>+{{ result?.coinsEarned }} 金币</span>
         </div>
         <div class="result-item">
@@ -286,7 +286,7 @@ function selectOption(opt) {
           <div class="review-answer">
             <span>你的答案：<strong>{{ answerHistory[q.id]?.userAnswer || '未作答' }}</strong></span>
             <span v-if="!answerHistory[q.id]?.correct" style="margin-left: 12px;">
-              正确答案：<strong style="color: #67c23a;">{{ q.correctAnswer }}</strong>
+              正确答案：<strong style="color: #111;">{{ q.correctAnswer }}</strong>
             </span>
           </div>
           <p v-if="answerHistory[q.id]?.explanation" class="review-explanation">
@@ -313,7 +313,7 @@ function selectOption(opt) {
           <span>关卡 {{ getLevelId() }}</span>
           <span>{{ currentIndex + 1 }} / {{ questions.length }}</span>
         </div>
-        <el-progress :percentage="progress" :stroke-width="8" color="#67c23a" />
+        <el-progress :percentage="progress" :stroke-width="8" color="#111" />
       </div>
 
       <!-- 题目 -->
@@ -340,8 +340,8 @@ function selectOption(opt) {
           >
             <span class="option-letter">{{ opt }}</span>
             <span class="option-text">{{ getOptionText(currentQuestion, opt) }}</span>
-            <el-icon v-if="feedback && opt === userAnswer && feedback.correct" color="#67c23a" :size="20"><Select /></el-icon>
-            <el-icon v-if="feedback && opt === userAnswer && !feedback.correct" color="#f56c6c" :size="20"><CloseBold /></el-icon>
+            <el-icon v-if="feedback && opt === userAnswer && feedback.correct" color="#111" :size="20"><Select /></el-icon>
+            <el-icon v-if="feedback && opt === userAnswer && !feedback.correct" color="#666" :size="20"><CloseBold /></el-icon>
           </div>
         </div>
 
@@ -367,8 +367,8 @@ function selectOption(opt) {
         <!-- 反馈 -->
         <div v-if="feedback" class="feedback" :class="{ correct: feedback.correct, wrong: !feedback.correct }">
           <p class="feedback-msg">
-            <el-icon v-if="feedback.correct" color="#67c23a"><Select /></el-icon>
-            <el-icon v-else color="#f56c6c"><CloseBold /></el-icon>
+            <el-icon v-if="feedback.correct" color="#111"><Select /></el-icon>
+            <el-icon v-else color="#666"><CloseBold /></el-icon>
             {{ feedback.feedback }}
           </p>
           <p v-if="feedback.explanation" class="feedback-explanation">
@@ -415,8 +415,8 @@ function selectOption(opt) {
   padding: 14px; border-radius: 8px; margin-bottom: 10px;
   border-left: 4px solid #e0e0e0;
 }
-.review-item.correct { border-left-color: #67c23a; background: #f6fdf6; }
-.review-item.wrong { border-left-color: #f56c6c; background: #fef9f9; }
+.review-item.correct { border-left-color: #111; background: #f5f5f5; }
+.review-item.wrong { border-left-color: #666; background: #fafafa; }
 .review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .review-num { font-weight: 600; font-size: 13px; }
 .review-stem { font-size: 14px; margin-bottom: 6px; color: var(--color-text-primary); }
@@ -436,13 +436,13 @@ function selectOption(opt) {
 .options { display: flex; flex-direction: column; gap: 12px; }
 .option-item {
   display: flex; align-items: center; gap: 12px;
-  padding: 14px 16px; border: 2px solid #e4e7ed; border-radius: 10px;
+  padding: 14px 16px; border: 2px solid #eee; border-radius: 10px;
   cursor: pointer; transition: all 0.2s;
 }
-.option-item:hover { border-color: #90caf9; background: #f5f9ff; }
-.option-item.selected { border-color: #42a5f5; background: #e3f2fd; }
-.option-item.correct { border-color: #a5d6a7; background: #e8f5e9; }
-.option-item.wrong { border-color: #ef9a9a; background: #fef0f0; }
+.option-item:hover { border-color: #ccc; background: #fafafa; }
+.option-item.selected { border-color: #999; background: #f5f5f5; }
+.option-item.correct { border-color: #111; background: #f5f5f5; }
+.option-item.wrong { border-color: #ddd; background: #fafafa; }
 .option-letter {
   width: 30px; height: 30px; border-radius: 50%;
   background: #f5f5f5; display: flex; align-items: center; justify-content: center;
@@ -454,9 +454,9 @@ function selectOption(opt) {
 .fill-blank { margin-top: 8px; }
 
 /* 反馈 */
-.feedback { margin-top: 20px; padding: 16px; border-radius: 10px; }
-.feedback.correct { background: #e8f5e9; }
-.feedback.wrong { background: #fef0f0; }
+.feedback { margin-top: 20px; padding: 16px; border-radius: 0.5rem; }
+.feedback.correct { background: #f5f5f5; }
+.feedback.wrong { background: #fafafa; }
 .feedback-msg { font-weight: 600; font-size: 15px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
 .feedback-explanation { font-size: 14px; color: var(--color-text-secondary); }
 .next-btn-area { margin-top: 24px; text-align: center; }
@@ -475,10 +475,10 @@ function selectOption(opt) {
 .review-options { display: flex; flex-direction: column; gap: 8px; }
 .review-opt {
   display: flex; align-items: center; gap: 10px;
-  padding: 10px 14px; border: 2px solid #e4e7ed; border-radius: 8px;
+  padding: 10px 14px; border: 2px solid #eee; border-radius: 8px;
   font-size: 14px;
 }
-.review-opt.is-answer { border-color: #a5d6a7; background: #e8f5e9; }
+.review-opt.is-answer { border-color: #111; background: #f5f5f5; }
 .opt-letter {
   width: 26px; height: 26px; border-radius: 50%;
   background: #f5f5f5; display: flex; align-items: center; justify-content: center;

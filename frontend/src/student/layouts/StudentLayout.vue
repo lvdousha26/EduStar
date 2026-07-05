@@ -15,6 +15,7 @@ import Sidebar from './Sidebar.vue'
 .student-layout {
   display: flex;
   min-height: 100vh;
+  background: var(--bg-page);
 }
 
 .main-content {

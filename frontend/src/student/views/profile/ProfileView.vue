@@ -435,7 +435,7 @@ const playlist = [
           />
           <div class="feed-post-actions">
             <span class="feed-hint">支持纯文本，最多500字</span>
-            <el-button type="primary" :loading="feedSubmitting" @click="postFeed">
+            <el-button class="publish-feed-btn" :loading="feedSubmitting" @click="postFeed">
               <el-icon :size="16"><Plus /></el-icon>
               发布动态
             </el-button>
@@ -664,23 +664,20 @@ const playlist = [
 .tab-item {
   padding: 10px 28px;
   font-size: 15px;
-  color: var(--color-text-regular);
+  color: #666;
   cursor: pointer;
-  border-radius: 8px 8px 0 0;
-  transition: all var(--transition-fast);
-  border-bottom: 2px solid transparent;
+  border-radius: 0.5rem;
+  transition: background 150ms;
 }
 
 .tab-item:hover {
-  color: var(--color-primary);
-  background: rgba(64,158,255,0.04);
+  background: #f5f5f5;
 }
 
 .tab-item.active {
-  color: var(--color-primary);
+  color: #111;
   font-weight: 600;
-  border-bottom-color: var(--color-primary);
-  background: rgba(64,158,255,0.06);
+  background: #f5f5f5;
 }
 
 .tab-content {
@@ -768,7 +765,7 @@ const playlist = [
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #409eff;
+  background: #666;
   color: #fff;
   flex-shrink: 0;
 }
@@ -823,7 +820,7 @@ const playlist = [
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-primary);
+  background: #111;
   flex-shrink: 0;
 }
 
@@ -874,6 +871,19 @@ const playlist = [
 .feed-hint {
   font-size: 12px;
   color: var(--color-text-secondary);
+}
+
+.publish-feed-btn {
+  background: #fff;
+  border: 1px solid #ddd;
+  color: #111;
+  border-radius: 0.5rem;
+  transition: background var(--transition-fast);
+}
+
+.publish-feed-btn:hover {
+  background: #f5f5f5;
+  border-color: #ccc;
 }
 
 .feed-list {

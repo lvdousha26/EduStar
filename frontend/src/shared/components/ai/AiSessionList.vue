@@ -10,7 +10,7 @@ const store = useAiStore()
 <template>
   <div class="session-list">
     <div class="session-header">
-      <el-button type="primary" :icon="Plus" size="small" @click="store.createSession()">
+      <el-button class="new-session-btn" :icon="Plus" size="small" @click="store.createSession()">
         新建会话
       </el-button>
     </div>
@@ -84,13 +84,11 @@ const store = useAiStore()
 }
 
 .session-item:hover {
-  background: rgba(64, 158, 255, 0.08);
+  background: #f5f5f5;
 }
 
 .session-item.active {
-  background: rgba(64, 158, 255, 0.12);
-  border-left: 3px solid var(--color-primary);
-  padding-left: 5px;
+  background: #f5f5f5;
 }
 
 .session-avatar {
@@ -129,5 +127,19 @@ const store = useAiStore()
 .session-footer {
   padding: 12px;
   border-top: 1px solid var(--color-border);
+}
+
+.new-session-btn {
+  width: 100%;
+  background: #fff;
+  border: 1px solid #ddd;
+  color: #111;
+  border-radius: 0.5rem;
+  transition: background var(--transition-fast);
+}
+
+.new-session-btn:hover {
+  background: #f5f5f5;
+  border-color: #ccc;
 }
 </style>

@@ -308,13 +308,8 @@ onUnmounted(() => {
   background: rgba(255,255,255,0.4);
 }
 
-.banner-arrow-left {
-  left: 24px;
-}
-
-.banner-arrow-right {
-  right: 24px;
-}
+.banner-arrow-left { left: 24px; }
+.banner-arrow-right { right: 24px; }
 
 /* ========== 圆点指示器 ========== */
 .banner-dots {

@@ -1,5 +1,6 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
+import { View, Hide } from '@element-plus/icons-vue'
 import EduStarLogo from '@/shared/components/EduStarLogo.vue'
 
 const props = defineProps({
@@ -17,7 +18,12 @@ const emit = defineEmits([
   'togglePanel',
 ])
 
+const isAdmin = computed(() => props.mode === 'admin')
+
 const isSignUp = ref(false)
+const showLoginPwd = ref(false)
+const showRegPwd = ref(false)
+const showRegConfirmPwd = ref(false)
 const loginForm = reactive({ account: '', password: '' })
 const registerForm = reactive({
   email: '',
@@ -26,6 +32,7 @@ const registerForm = reactive({
   confirmPassword: '',
   realName: '',
   major: '',
+  subject: '',
 })
 
 const majors = [
@@ -34,9 +41,15 @@ const majors = [
   '通信工程', '电子信息工程', '自动化', '信息与计算科学',
 ]
 
+const subjects = [
+  '计算机科学', '软件工程', '数学', '英语', '物理',
+  '思想政治', '体育', '音乐', '美术', '历史', '地理',
+]
+
 const containerClass = computed(() => ({
   container: true,
   'right-panel-active': isSignUp.value,
+  'is-admin': isAdmin.value,
 }))
 
 function togglePanel() {
@@ -49,7 +62,7 @@ function handleLogin() {
 }
 
 function handleRegister() {
-  emit('register', { ...registerForm })
+  emit('register', { ...registerForm, isAdmin: isAdmin.value })
 }
 
 function handleSendCode() {
@@ -58,7 +71,7 @@ function handleSendCode() {
 </script>
 
 <template>
-  <div class="slide-auth-page">
+  <div class="slide-auth-page" :class="{ 'theme-admin': isAdmin }">
     <!-- 背景装饰 -->
     <div class="background-shapes">
       <div class="shape shape-1" />
@@ -71,21 +84,26 @@ function handleSendCode() {
       <div class="form-container sign-in-container">
         <form @submit.prevent="handleLogin">
           <EduStarLogo :size="48" style="color: #3498db; margin-bottom: 8px;" />
-          <h1>{{ mode === 'admin' ? '管理端登录' : '学生登录' }}</h1>
-          <p>{{ mode === 'admin' ? '请使用教师账号登录' : '欢迎回到 EduStar 平台' }}</p>
+          <h1>{{ isAdmin ? '管理端登录' : '学生登录' }}</h1>
+          <p>{{ isAdmin ? '请使用教师账号登录' : '欢迎回到 EduStar 平台' }}</p>
 
           <input v-model="loginForm.account" type="text" placeholder="用户名 / 邮箱" required>
-          <input v-model="loginForm.password" type="password" placeholder="密码" required>
+          <div class="pwd-wrap">
+            <input v-model="loginForm.password" :type="showLoginPwd ? 'text' : 'password'" placeholder="密码" required>
+            <button type="button" class="pwd-toggle" @click="showLoginPwd = !showLoginPwd">
+              <el-icon :size="18"><Hide v-if="showLoginPwd" /><View v-else /></el-icon>
+            </button>
+          </div>
 
           <button type="submit" :disabled="loginLoading">
             {{ loginLoading ? '登录中...' : '登 录' }}
           </button>
 
-          <button v-if="mode !== 'admin'" type="button" class="mobile-toggle" @click="togglePanel">
-            没有账号？去注册
+          <button type="button" class="mobile-toggle" @click="togglePanel">
+            {{ isAdmin ? '没有教师账号？去注册' : '没有账号？去注册' }}
           </button>
 
-          <p class="switch-link" v-if="mode === 'student'">
+          <p class="switch-link" v-if="!isAdmin">
             <router-link to="/admin/login">教师登录 →</router-link>
           </p>
           <p class="switch-link" v-else>
@@ -94,12 +112,11 @@ function handleSendCode() {
         </form>
       </div>
 
-      <!-- 注册表单 -->
-      <div v-if="mode !== 'admin'" class="form-container sign-up-container">
+      <!-- 注册表单（管理员和学生都显示） -->
+      <div class="form-container sign-up-container">
         <form @submit.prevent="handleRegister">
           <EduStarLogo :size="48" style="color: #3498db; margin-bottom: 8px;" />
-          <h1>学生注册</h1>
-          <p>加入 EduStar，开启学习之旅</p>
+          <h1>{{ isAdmin ? '教师注册' : '学生注册' }}</h1>
 
           <input v-model="registerForm.email" type="email" placeholder="邮箱" required>
           <div class="verify-row">
@@ -108,12 +125,26 @@ function handleSendCode() {
               {{ sendingCode ? `${countdown}s` : '获取验证码' }}
             </button>
           </div>
-          <input v-model="registerForm.password" type="password" placeholder="密码 (6-16位)" required>
-          <input v-model="registerForm.confirmPassword" type="password" placeholder="确认密码" required>
+          <div class="pwd-wrap">
+            <input v-model="registerForm.password" :type="showRegPwd ? 'text' : 'password'" placeholder="密码 (6-16位)" required>
+            <button type="button" class="pwd-toggle" @click="showRegPwd = !showRegPwd">
+              <el-icon :size="18"><Hide v-if="showRegPwd" /><View v-else /></el-icon>
+            </button>
+          </div>
+          <div class="pwd-wrap">
+            <input v-model="registerForm.confirmPassword" :type="showRegConfirmPwd ? 'text' : 'password'" placeholder="确认密码" required>
+            <button type="button" class="pwd-toggle" @click="showRegConfirmPwd = !showRegConfirmPwd">
+              <el-icon :size="18"><Hide v-if="showRegConfirmPwd" /><View v-else /></el-icon>
+            </button>
+          </div>
           <input v-model="registerForm.realName" type="text" placeholder="姓名" required>
-          <select v-model="registerForm.major" required>
+          <select v-if="!isAdmin" v-model="registerForm.major" required>
             <option value="" disabled>请选择专业</option>
             <option v-for="m in majors" :key="m" :value="m">{{ m }}</option>
+          </select>
+          <select v-else v-model="registerForm.subject" required>
+            <option value="" disabled>请选择学科</option>
+            <option v-for="s in subjects" :key="s" :value="s">{{ s }}</option>
           </select>
 
           <button type="submit" :disabled="registerLoading">
@@ -124,24 +155,27 @@ function handleSendCode() {
             已有账号？去登录
           </button>
 
-          <p class="switch-link">
+          <p class="switch-link" v-if="!isAdmin">
             <router-link to="/admin/login">教师登录 →</router-link>
+          </p>
+          <p class="switch-link" v-else>
+            <router-link to="/student/login">学生登录 →</router-link>
           </p>
         </form>
       </div>
 
-      <!-- 滑动覆盖层 -->
-      <div v-if="mode !== 'admin'" class="overlay-container">
+      <!-- 滑动覆盖层（学生和管理员都显示） -->
+      <div class="overlay-container">
         <div class="overlay">
           <div class="overlay-panel overlay-left">
             <h1>欢迎回来!</h1>
-            <p>已有账号，请点击下方按钮登录</p>
+            <p>{{ isAdmin ? '已有教师账号，请点击下方按钮登录' : '已有账号，请点击下方按钮登录' }}</p>
             <button class="ghost" @click="togglePanel">登录</button>
           </div>
           <div class="overlay-panel overlay-right">
             <h1>你好!</h1>
-            <p>还没有账号？立即注册加入 EduStar 学习平台</p>
-            <button class="ghost" @click="togglePanel">注册</button>
+            <p>{{ isAdmin ? '还没有教师账号？立即注册' : '还没有账号？立即注册加入 EduStar 学习平台' }}</p>
+            <button class="ghost" @click="togglePanel">{{ isAdmin ? '教师注册' : '注册' }}</button>
           </div>
         </div>
       </div>
@@ -152,10 +186,22 @@ function handleSendCode() {
 <style scoped>
 /* ===== 变量 ===== */
 .slide-auth-page {
-  --primary-gradient: linear-gradient(135deg, #3498db 0%, #8e44ad 100%);
+  --primary-gradient: linear-gradient(135deg, #00cec9 0%, #6c5ce7 100%);
+  --shape-1: #00cec9;
+  --shape-2: #6c5ce7;
+  --btn-shadow: rgba(0, 206, 201, 0.35);
+  --btn-shadow-hover: rgba(0, 206, 201, 0.45);
   --text-dark: #2c3e50;
   --text-light: #7f8c8d;
   --white: #ffffff;
+}
+
+.slide-auth-page.theme-admin {
+  --primary-gradient: linear-gradient(135deg, #3498db 0%, #8e44ad 100%);
+  --shape-1: #3498db;
+  --shape-2: #8e44ad;
+  --btn-shadow: rgba(142, 68, 173, 0.35);
+  --btn-shadow-hover: rgba(142, 68, 173, 0.45);
 }
 
 /* ===== 背景 ===== */
@@ -190,7 +236,7 @@ function handleSendCode() {
 .shape-1 {
   width: 400px;
   height: 400px;
-  background: #3498db;
+  background: var(--shape-1);
   top: -100px;
   left: -100px;
 }
@@ -198,7 +244,7 @@ function handleSendCode() {
 .shape-2 {
   width: 500px;
   height: 500px;
-  background: #8e44ad;
+  background: var(--shape-2);
   bottom: -150px;
   right: -100px;
   animation-delay: -5s;
@@ -252,6 +298,7 @@ form {
   padding: 0 45px;
   height: 100%;
   text-align: center;
+  overflow-y: auto;
 }
 
 h1 {
@@ -292,6 +339,37 @@ input:focus, select:focus {
   background-color: #fff;
   border-color: #3498db;
   box-shadow: 0 0 0 4px rgba(52, 152, 219, 0.1);
+}
+
+/* ===== 密码输入框 ===== */
+.pwd-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.pwd-wrap input {
+  padding-right: 56px;
+}
+
+.pwd-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #7f8c8d;
+  cursor: pointer;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.pwd-toggle:hover {
+  color: #3498db;
 }
 
 select {
@@ -346,13 +424,13 @@ button[type="submit"] {
   letter-spacing: 0.5px;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 10px 20px -5px rgba(142, 68, 173, 0.4);
+  box-shadow: 0 10px 20px -5px var(--btn-shadow);
   width: 100%;
 }
 
 button[type="submit"]:hover {
   transform: translateY(-2px);
-  box-shadow: 0 15px 25px -5px rgba(142, 68, 173, 0.5);
+  box-shadow: 0 15px 25px -5px var(--btn-shadow-hover);
 }
 
 button[type="submit"]:active {
@@ -379,39 +457,6 @@ button[type="submit"]:disabled {
 
 .switch-link a:hover {
   color: #2980b9;
-}
-
-/* ===== 社交图标 ===== */
-.social-container {
-  margin: 12px 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.social-container a {
-  border: 1px solid #ddd;
-  border-radius: 12px;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  margin: 0 8px;
-  height: 42px;
-  width: 42px;
-  transition: all 0.3s ease;
-  text-decoration: none;
-}
-
-.social-container a:hover {
-  background: #f8f9fa;
-  border-color: #3498db;
-  transform: translateY(-3px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
-}
-
-.social-container svg {
-  width: 20px;
-  height: 20px;
 }
 
 /* ===== 覆盖层 ===== */

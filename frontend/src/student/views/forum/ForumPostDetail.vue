@@ -260,7 +260,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 14px;
-  color: var(--color-primary);
+  color: #333;
   cursor: pointer;
   margin-bottom: 16px;
 }

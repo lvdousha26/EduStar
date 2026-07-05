@@ -71,6 +71,10 @@ export const useAuthStore = defineStore('auth', () => {
     return await request.post('/auth/student/register', data)
   }
 
+  async function registerTeacher(data) {
+    return await request.post('/auth/teacher/register', data)
+  }
+
   async function refreshAccessToken() {
     const refreshToken = getRefreshToken()
     if (!refreshToken) throw new Error('无刷新令牌')
@@ -95,6 +99,7 @@ export const useAuthStore = defineStore('auth', () => {
     fetchPermissions,
     sendVerifyCode,
     register,
+    registerTeacher,
     refreshAccessToken,
   }
 })

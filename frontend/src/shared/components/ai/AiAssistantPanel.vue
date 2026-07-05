@@ -20,6 +20,7 @@ const dragStart = ref({ x: 0, y: 0 })
 const dragOffset = ref({ x: 0, y: 0 })
 const panelRef = ref(null)
 let rafId = null
+let pendingEvent = null
 
 function startDrag(e) {
   isDragging.value = true
@@ -31,14 +32,17 @@ function startDrag(e) {
 
 function onDrag(e) {
   if (!isDragging.value) return
+  pendingEvent = e
   if (rafId !== null) return
   rafId = requestAnimationFrame(() => {
     rafId = null
-    const x = dragOffset.value.x + (e.clientX - dragStart.value.x)
-    const y = dragOffset.value.y + (e.clientY - dragStart.value.y)
+    if (!pendingEvent) return
+    const x = dragOffset.value.x + (pendingEvent.clientX - dragStart.value.x)
+    const y = dragOffset.value.y + (pendingEvent.clientY - dragStart.value.y)
     if (panelRef.value) {
       panelRef.value.style.transform = `translate(${x}px, ${y}px)`
     }
+    pendingEvent = null
   })
 }
 

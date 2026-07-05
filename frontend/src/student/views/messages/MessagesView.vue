@@ -456,7 +456,7 @@ onUnmounted(() => {
 }
 
 .search-result-item:hover {
-  background: rgba(64, 158, 255, 0.06);
+  background: #f5f5f5;
 }
 
 .search-result-info {
@@ -513,11 +513,11 @@ onUnmounted(() => {
 }
 
 .contact-item:hover {
-  background: rgba(64, 158, 255, 0.04);
+  background: #fafafa;
 }
 
 .contact-item.active {
-  background: rgba(64, 158, 255, 0.08);
+  background: #f5f5f5;
 }
 
 .contact-avatar {
@@ -654,14 +654,14 @@ onUnmounted(() => {
 }
 
 .bubble-self {
-  background: var(--color-primary);
+  background: #111;
   color: #fff;
   border-bottom-right-radius: 4px;
 }
 
 .bubble-other {
-  background: #f0f0f0;
-  color: var(--color-text-primary);
+  background: #f5f5f5;
+  color: #111;
   border-bottom-left-radius: 4px;
 }
 
@@ -700,7 +700,7 @@ onUnmounted(() => {
 }
 
 .msg-textarea:focus {
-  border-color: var(--color-primary);
+  border-color: #111;
   background: #fff;
 }
 

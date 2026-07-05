@@ -66,7 +66,7 @@ const emit = defineEmits(['click'])
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: #111;
   margin-bottom: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -75,7 +75,7 @@ const emit = defineEmits(['click'])
 
 .card-teacher {
   font-size: 13px;
-  color: var(--color-text-secondary);
+  color: #666;
   margin-bottom: 8px;
 }
 
@@ -102,9 +102,9 @@ const emit = defineEmits(['click'])
 
 .tag {
   font-size: 11px;
-  color: var(--color-primary);
-  background: rgba(64, 158, 255, 0.08);
+  color: #666;
+  background: #f5f5f5;
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: 0.5rem;
 }
 </style>

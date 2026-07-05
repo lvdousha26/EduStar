@@ -30,17 +30,27 @@ function handleSelect(path) {
 
 const scrolled = ref(false)
 
-function onScroll() {
-  scrolled.value = window.scrollY > 60
+function onScroll(e) {
+  if (window.scrollY > 60) {
+    scrolled.value = true
+    return
+  }
+  if (e && e.target && e.target !== document && e.target !== window) {
+    scrolled.value = e.target.scrollTop > 60
+    return
+  }
+  scrolled.value = false
 }
 
 onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
+  document.addEventListener('scroll', onScroll, { passive: true, capture: true })
   onScroll()
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
+  document.removeEventListener('scroll', onScroll, { capture: true })
 })
 </script>
 
@@ -90,6 +100,7 @@ onUnmounted(() => {
 .admin-layout {
   min-height: 100vh;
   background: var(--bg-page);
+  font-family: var(--font-family);
 }
 
 /* ========== 导航栏 ========== */
@@ -169,28 +180,40 @@ onUnmounted(() => {
 .header-nav :deep(.el-menu) {
   background: transparent;
   border-bottom: none;
+  display: flex;
+  align-items: center;
 }
 
 .header-nav :deep(.el-menu-item) {
   height: 56px;
   line-height: 56px;
+  display: flex;
+  align-items: center;
   font-size: 14px;
-  border-bottom: 2px solid transparent;
+  color: #111;
+  border-bottom: none;
+  border-radius: 0.5rem;
+  margin: 0 2px;
   transition:
     height 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
     line-height 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
-    font-size 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+    font-size 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    background 0.2s;
+}
+
+.header-nav :deep(.el-menu-item:hover) {
+  background: #f5f5f5;
+}
+
+.header-nav :deep(.el-menu-item.is-active) {
+  background: #f5f5f5;
+  border-bottom: none;
 }
 
 .admin-header.is-scrolled .header-nav :deep(.el-menu-item) {
   height: 44px;
   line-height: 44px;
   font-size: 13px;
-}
-
-.header-nav :deep(.el-menu-item.is-active) {
-  border-bottom-color: var(--color-primary);
-  color: var(--color-primary);
 }
 
 .header-right {

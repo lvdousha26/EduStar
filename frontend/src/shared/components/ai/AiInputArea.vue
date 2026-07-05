@@ -73,7 +73,7 @@ function startVoice() {
         @click="startVoice"
       />
       <el-button
-        type="primary"
+        class="send-btn"
         :icon="Promotion"
         :disabled="!inputText.trim() || store.isStreaming"
         @click="send"
@@ -100,6 +100,25 @@ function startVoice() {
 
 .recording {
   animation: pulse 1s infinite;
+}
+
+.send-btn {
+  background: #fff;
+  border: 1px solid #ddd;
+  color: #111;
+  border-radius: 0.5rem;
+  transition: background var(--transition-fast);
+}
+
+.send-btn:hover:not(:disabled) {
+  background: #f5f5f5;
+  border-color: #ccc;
+}
+
+.send-btn:disabled {
+  background: #fafafa;
+  border-color: #eee;
+  color: #ccc;
 }
 
 @keyframes pulse {
