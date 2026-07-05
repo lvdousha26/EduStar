@@ -199,6 +199,82 @@ CREATE TABLE user_like_record (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户点赞记录表';
 
 -- ============================================================
+-- ============================================================
+-- 闯关学习模块
+-- ============================================================
+DROP TABLE IF EXISTS user_level_progress;
+DROP TABLE IF EXISTS level_question;
+DROP TABLE IF EXISTS course_level;
+DROP TABLE IF EXISTS course_chapter;
+DROP TABLE IF EXISTS user_asset;
+
+CREATE TABLE course_chapter (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    course_id INT NOT NULL COMMENT '所属课程ID',
+    chapter_name VARCHAR(100) NOT NULL COMMENT '章节名称',
+    sort_order INT DEFAULT 0,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_course (course_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='课程章节表';
+
+CREATE TABLE course_level (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    chapter_id INT NOT NULL COMMENT '所属章节ID',
+    level_name VARCHAR(100) NOT NULL COMMENT '关卡名称',
+    sort_order INT DEFAULT 0,
+    prerequisite_level_id INT DEFAULT NULL COMMENT '前置关卡ID',
+    required_stars INT DEFAULT 1 COMMENT '解锁所需星级',
+    coin_reward INT DEFAULT 0 COMMENT '通关金币奖励',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_chapter (chapter_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='关卡表';
+
+CREATE TABLE level_question (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    level_id INT NOT NULL COMMENT '所属关卡ID',
+    question_type VARCHAR(16) NOT NULL COMMENT '题型: SINGLE_CHOICE/FILL_BLANK',
+    stem TEXT NOT NULL COMMENT '题干',
+    option_a VARCHAR(255) DEFAULT NULL,
+    option_b VARCHAR(255) DEFAULT NULL,
+    option_c VARCHAR(255) DEFAULT NULL,
+    option_d VARCHAR(255) DEFAULT NULL,
+    correct_answer VARCHAR(500) NOT NULL COMMENT '正确答案',
+    explanation TEXT DEFAULT NULL COMMENT '答案解析',
+    sort_order INT DEFAULT 0,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_level (level_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='习题表';
+
+CREATE TABLE user_level_progress (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT NOT NULL COMMENT '学生ID',
+    level_id INT NOT NULL COMMENT '关卡ID',
+    stars INT DEFAULT 0 COMMENT '获得星级',
+    is_completed TINYINT(1) DEFAULT 0 COMMENT '是否通关',
+    attempt_count INT DEFAULT 0 COMMENT '尝试次数',
+    completion_time DATETIME DEFAULT NULL COMMENT '通关时间',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_user_level (user_id, level_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='学生闯关进度表';
+
+CREATE TABLE user_asset (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT NOT NULL UNIQUE COMMENT '学生ID',
+    total_coins INT DEFAULT 0 COMMENT '累计金币',
+    continuous_days INT DEFAULT 0 COMMENT '当前连续学习天数',
+    max_continuous_days INT DEFAULT 0 COMMENT '最大连续学习天数',
+    total_levels_passed INT DEFAULT 0 COMMENT '通关总关卡数',
+    total_stars INT DEFAULT 0 COMMENT '累计总星级',
+    last_checkin_date DATE DEFAULT NULL COMMENT '最近打卡日期',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='学生资产表';
+
+-- ============================================================
 -- 私信表
 -- ============================================================
 DROP TABLE IF EXISTS private_message;
