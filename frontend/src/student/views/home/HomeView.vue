@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
+import EduStarLogo from '@/shared/components/EduStarLogo.vue'
 import {
   StarFilled, TrendCharts, Clock, Trophy, Unlock,
   Promotion, ArrowRight, ArrowLeft, Search,
@@ -221,6 +222,12 @@ async function fetchNotices() {
 <template>
   <div class="home-page">
 
+    <!-- 顶部 Logo -->
+    <div class="home-logo">
+      <EduStarLogo :size="36" style="color: #409eff;" />
+      <span class="home-logo-text">EduStar</span>
+    </div>
+
     <!-- 区块1: Banner 轮播 -->
     <section class="banner-section">
       <div class="banner-track" :class="{ 'no-transition': noTransition }" :style="{ transform: `translateX(-${trackPosition * 100}%)` }">
@@ -416,6 +423,20 @@ async function fetchNotices() {
   max-width: 1280px;
   margin: 0 auto;
   padding: 20px 24px 0;
+}
+
+.home-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.home-logo-text {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: -0.5px;
 }
 
 /* === Banner === */

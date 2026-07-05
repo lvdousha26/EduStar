@@ -1,5 +1,6 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
+import EduStarLogo from '@/shared/components/EduStarLogo.vue'
 
 const props = defineProps({
   mode: { type: String, default: 'student' },
@@ -69,6 +70,7 @@ function handleSendCode() {
       <!-- 登录表单 -->
       <div class="form-container sign-in-container">
         <form @submit.prevent="handleLogin">
+          <EduStarLogo :size="48" style="color: #3498db; margin-bottom: 8px;" />
           <h1>{{ mode === 'admin' ? '管理端登录' : '学生登录' }}</h1>
           <p>{{ mode === 'admin' ? '请使用教师账号登录' : '欢迎回到 EduStar 平台' }}</p>
 
@@ -95,6 +97,7 @@ function handleSendCode() {
       <!-- 注册表单 -->
       <div v-if="mode !== 'admin'" class="form-container sign-up-container">
         <form @submit.prevent="handleRegister">
+          <EduStarLogo :size="48" style="color: #3498db; margin-bottom: 8px;" />
           <h1>学生注册</h1>
           <p>加入 EduStar，开启学习之旅</p>
 
