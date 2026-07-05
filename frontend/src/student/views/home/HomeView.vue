@@ -4,9 +4,9 @@ import { useRouter } from 'vue-router'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import EduStarLogo from '@/shared/components/EduStarLogo.vue'
 import {
-  StarFilled, TrendCharts, Clock, Trophy, Unlock,
+  StarFilled, Clock, Unlock,
   Promotion, ArrowRight, ArrowLeft, Search,
-  Lock, Document, Bell
+  Lock, Document, Bell, Coin, Histogram, Medal, Cpu, Timer
 } from '@element-plus/icons-vue'
 import StatCard from '@/shared/components/StatCard.vue'
 import CourseCard from '@/shared/components/CourseCard.vue'
@@ -264,11 +264,11 @@ async function fetchNotices() {
 
     <!-- 区块2: 统计卡片行 -->
     <section class="stats-section">
-      <StatCard :icon="Trophy" label="累计金币" :value="userAssets?.totalCoins ?? 0" color="#e6a23c" />
-      <StatCard :icon="TrendCharts" label="连续学习" :value="userAssets?.continuousDays ?? 0" unit="天" color="#f56c6c" />
-      <StatCard :icon="Promotion" label="通关关卡" :value="userAssets?.totalLevelsPassed ?? 0" color="#409eff" />
-      <StatCard :icon="Unlock" label="AI已解锁" value="已解锁" color="#67c23a" />
-      <StatCard :icon="Clock" label="本月时长" value="28" unit="h" color="#8e44ad" />
+      <StatCard :icon="Coin" label="累计金币" :value="userAssets?.totalCoins ?? 0" color="#e6a23c" />
+      <StatCard :icon="Histogram" label="连续学习" :value="userAssets?.continuousDays ?? 0" unit="天" color="#f56c6c" />
+      <StatCard :icon="Medal" label="通关关卡" :value="userAssets?.totalLevelsPassed ?? 0" color="#409eff" />
+      <StatCard :icon="Cpu" label="AI已解锁" value="已解锁" color="#67c23a" />
+      <StatCard :icon="Timer" label="本月时长" value="28" unit="h" color="#8e44ad" />
     </section>
 
     <!-- 区块3: 为你推荐 -->

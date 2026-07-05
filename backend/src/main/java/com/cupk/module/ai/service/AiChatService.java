@@ -1,6 +1,5 @@
 package com.cupk.module.ai.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cupk.common.exception.BusinessException;
 import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.module.ai.config.DeepSeekConfig;
@@ -80,19 +79,20 @@ public class AiChatService {
                     String result = callDeepSeekStream(messages, emitter);
 
                     saveAssistantMessage(sessionId, result);
+
+                    // 首次对话后，用用户第一条消息作为会话标题
+                    com.cupk.module.ai.entity.AiChatSession session = sessionMapper.selectById(sessionId);
+                    if (session != null && session.getTitle() != null
+                            && session.getTitle().startsWith("聊天 ")) {
+                        String title = userMessage.replace("\n", " ").replace("\r", "");
+                        title = title.length() > 20 ? title.substring(0, 20) + "..." : title;
+                        session.setTitle(title);
+                        session.setUpdateTime(java.time.LocalDateTime.now());
+                        sessionMapper.updateById(session);
+                    }
+
                     return result;
                 });
-
-                // 首次对话后，用用户第一条消息作为会话标题
-                long userMsgCount = messageMapper.selectCount(new LambdaQueryWrapper<AiChatMessage>()
-                        .eq(AiChatMessage::getSessionId, sessionId)
-                        .eq(AiChatMessage::getRole, "user")
-                        .eq(AiChatMessage::getIsDeleted, 0));
-                if (userMsgCount == 1) {
-                    String title = userMessage.replace("\n", " ").replace("\r", "");
-                    title = title.length() > 20 ? title.substring(0, 20) + "..." : title;
-                    sessionService.updateTitle(sessionId, title);
-                }
 
                 emitter.complete();
             } catch (Exception e) {

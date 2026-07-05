@@ -3,8 +3,8 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
-  User, Edit, Camera, StarFilled, TrendCharts, Trophy,
-  Document, Unlock, ChatDotSquare, Clock, Plus
+  User, Edit, Camera, Clock, Plus,
+  Coin, Histogram, Medal, Finished, Cpu, ChatLineRound
 } from '@element-plus/icons-vue'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import request from '@/shared/utils/request'
@@ -208,12 +208,12 @@ const roleLabel = computed(() => {
 const statsCards = computed(() => {
   const s = profile.value.learningStats
   return [
-    { icon: StarFilled, label: '累计金币', value: s.totalCoins, color: '#e6a23c' },
-    { icon: TrendCharts, label: '连续学习', value: s.continuousDays, unit: '天', color: '#67c23a' },
-    { icon: Trophy, label: '通关关卡', value: s.passedLevels, unit: '关', color: '#409eff' },
-    { icon: Document, label: '完成作业', value: s.completedHomeworks, unit: '次', color: '#8e44ad' },
-    { icon: Unlock, label: 'AI已解锁', value: s.aiUnlocked ? '已解锁' : '未解锁', color: '#2ecc71' },
-    { icon: ChatDotSquare, label: '论坛发帖', value: s.forumPosts, unit: '篇', color: '#e040fb' },
+    { icon: Coin, label: '累计金币', value: s.totalCoins, color: '#e6a23c' },
+    { icon: Histogram, label: '连续学习', value: s.continuousDays, unit: '天', color: '#67c23a' },
+    { icon: Medal, label: '通关关卡', value: s.passedLevels, unit: '关', color: '#409eff' },
+    { icon: Finished, label: '完成作业', value: s.completedHomeworks, unit: '次', color: '#8e44ad' },
+    { icon: Cpu, label: 'AI已解锁', value: s.aiUnlocked ? '已解锁' : '未解锁', color: '#2ecc71' },
+    { icon: ChatLineRound, label: '论坛发帖', value: s.forumPosts, unit: '篇', color: '#e040fb' },
   ]
 })
 
@@ -380,7 +380,7 @@ const playlist = [
             <h3 class="card-title">学习统计</h3>
             <div class="stats-grid">
               <div v-for="(s, i) in statsCards" :key="i" class="stats-item">
-                <div class="stats-icon" :style="{ color: s.color }">
+                <div class="stats-icon" :style="{ backgroundColor: s.color }">
                   <el-icon :size="20"><component :is="s.icon" /></el-icon>
                 </div>
                 <div class="stats-body">
@@ -748,7 +748,7 @@ const playlist = [
   display: flex;
   align-items: center;
   justify-content: center;
-  background: currentColor;
+  background: #409eff;
   color: #fff;
   flex-shrink: 0;
 }

@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { UserFilled, ArrowDown } from '@element-plus/icons-vue'
@@ -27,40 +27,57 @@ const navItems = [
 function handleSelect(path) {
   router.push(path)
 }
+
+const scrolled = ref(false)
+
+function onScroll() {
+  scrolled.value = window.scrollY > 60
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', onScroll)
+})
 </script>
 
 <template>
   <div class="admin-layout">
-    <header class="admin-header">
-      <div class="header-left">
-        <span class="header-logo">EduStar · 管理端</span>
-      </div>
-      <div class="header-nav">
-        <el-menu
-          :default-active="activeMenu"
-          mode="horizontal"
-          :ellipsis="false"
-          @select="handleSelect"
-        >
-          <el-menu-item v-for="item in navItems" :key="item.path" :index="item.path">
-            {{ item.label }}
-          </el-menu-item>
-        </el-menu>
-      </div>
-      <div class="header-right">
-        <el-dropdown trigger="click">
-          <span class="user-dropdown">
-            <el-avatar :size="28" :icon="UserFilled" />
-            <span class="username">{{ auth.user?.realName || '教师' }}</span>
-            <el-icon :size="12"><ArrowDown /></el-icon>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item @click="router.push('/admin/dashboard')">数据面板</el-dropdown-item>
-              <el-dropdown-item @click="auth.logout()">退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+    <header class="admin-header" :class="{ 'is-scrolled': scrolled }">
+      <div class="header-inner">
+        <div class="header-left">
+          <span class="header-logo">EduStar · 管理端</span>
+        </div>
+        <div class="header-nav">
+          <el-menu
+            :default-active="activeMenu"
+            mode="horizontal"
+            :ellipsis="false"
+            @select="handleSelect"
+          >
+            <el-menu-item v-for="item in navItems" :key="item.path" :index="item.path">
+              {{ item.label }}
+            </el-menu-item>
+          </el-menu>
+        </div>
+        <div class="header-right">
+          <el-dropdown trigger="click">
+            <span class="user-dropdown">
+              <el-avatar :size="28" :icon="UserFilled" />
+              <span class="username">{{ auth.user?.realName || '教师' }}</span>
+              <el-icon :size="12"><ArrowDown /></el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item @click="router.push('/admin/dashboard')">数据面板</el-dropdown-item>
+                <el-dropdown-item @click="auth.logout()">退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
       </div>
     </header>
     <main class="admin-main">
@@ -75,19 +92,49 @@ function handleSelect(path) {
   background: var(--bg-page);
 }
 
+/* ========== 导航栏 ========== */
 .admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  transition:
+    padding 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 0.35s ease;
+  padding: 0;
+}
+
+.header-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: 56px;
   padding: 0 24px;
+  margin: 0 auto;
+  max-width: 100%;
   background: var(--bg-card);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-  position: sticky;
-  top: 0;
-  z-index: 50;
+  border-radius: 0;
+  transition:
+    height 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    max-width 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    padding 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-radius 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 0.35s ease;
+}
+
+/* ========== 滚动后的收缩态 ========== */
+.admin-header.is-scrolled {
+  padding: 8px 0;
+  background: transparent;
+}
+
+.admin-header.is-scrolled .header-inner {
+  height: 44px;
+  padding: 0 24px;
+  max-width: 860px;
+  border-radius: 22px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
 .header-left {
@@ -102,6 +149,11 @@ function handleSelect(path) {
   font-weight: 600;
   color: var(--color-text-primary);
   white-space: nowrap;
+  transition: font-size 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.admin-header.is-scrolled .header-logo {
+  font-size: 14px;
 }
 
 .header-nav {
@@ -121,6 +173,16 @@ function handleSelect(path) {
   line-height: 56px;
   font-size: 14px;
   border-bottom: 2px solid transparent;
+  transition:
+    height 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    line-height 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    font-size 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.admin-header.is-scrolled .header-nav :deep(.el-menu-item) {
+  height: 44px;
+  line-height: 44px;
+  font-size: 13px;
 }
 
 .header-nav :deep(.el-menu-item.is-active) {
@@ -141,6 +203,11 @@ function handleSelect(path) {
   cursor: pointer;
   color: var(--color-text-regular);
   font-size: 14px;
+  transition: font-size 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.admin-header.is-scrolled .user-dropdown {
+  font-size: 13px;
 }
 
 .username {
