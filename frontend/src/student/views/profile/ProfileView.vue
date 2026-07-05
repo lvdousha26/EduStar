@@ -247,12 +247,17 @@ onMounted(() => {
 })
 
 // --- 音乐播放器 ---
+const playerPosition = computed(() => ({
+  x: (window.innerWidth - 320) / 2,
+  y: window.innerHeight - 64 - 24,
+}))
+
 const playlist = [
   {
     id: 1,
     title: '竹取飞翔',
     artist: '上海爱丽丝幻乐团',
-    cover: '',
+    cover: '/music/zhugu-fly-cover.jpg',
     src: '/music/zhugu-fly.mp3',
   },
 ]
@@ -268,19 +273,20 @@ const playlist = [
         : { background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }"
     >
       <div class="cover-mask">
-        <label class="cover-upload-btn" :class="{ uploading: coverUploading }">
+        <label class="cover-upload-btn" :class="{ uploading: coverUploading }" @click="coverInput?.click()">
           <el-icon :size="16"><Camera /></el-icon>
           <span>{{ coverUploading ? '上传中...' : '更换封面' }}</span>
           <input
+            ref="coverInput"
             type="file"
             accept="image/jpeg,image/png"
-            hidden
+            class="visually-hidden"
             @change="handleCoverChange"
           >
         </label>
 
         <div class="avatar-section">
-          <label class="avatar-wrapper" :class="{ uploading: avatarUploading }">
+          <label class="avatar-wrapper" :class="{ uploading: avatarUploading }" @click="avatarInput?.click()">
             <img
               v-if="profile.avatarUrl"
               :src="profile.avatarUrl"
@@ -292,9 +298,10 @@ const playlist = [
               <el-icon :size="20"><Camera /></el-icon>
             </span>
             <input
+              ref="avatarInput"
               type="file"
               accept="image/jpeg,image/png"
-              hidden
+              class="visually-hidden"
               @change="handleAvatarChange"
             >
           </label>
@@ -459,10 +466,10 @@ const playlist = [
       </div>
     </div>
 
-    <!-- 音乐播放器 - 左下角 -->
+    <!-- 音乐播放器 - 居中 -->
     <MusicPlayer
       :playlist="playlist"
-      initial-position="bottom-left"
+      :initial-position="playerPosition"
       :initial-expanded="false"
       :auto-play="false"
       theme="purple"
@@ -472,6 +479,19 @@ const playlist = [
 </template>
 
 <style scoped>
+/* 视觉隐藏但保持可交互，避免 hidden 属性（display:none）导致的文件选择器无法弹出 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .profile-page {
   min-height: 100vh;
 }
@@ -880,3 +900,4 @@ const playlist = [
   color: var(--color-text-secondary);
 }
 </style>
+

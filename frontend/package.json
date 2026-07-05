@@ -24,7 +24,9 @@
     "vue3-calendar-heatmap": "^2.0.5"
   },
   "devDependencies": {
+    "@iconify-json/carbon": "^1.2.24",
     "@vitejs/plugin-vue": "^6.0.7",
+    "unocss": "^66.7.4",
     "vite": "^8.0.16",
     "vite-plugin-vue-devtools": "^8.1.2"
   },

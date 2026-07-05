@@ -40,7 +40,9 @@ request.interceptors.response.use(
   (response) => {
     const { data } = response
     if (data.code !== 200) {
-      ElMessage.error(data.message || '请求失败')
+      if (!response.config.silent) {
+        ElMessage.error(data.message || '请求失败')
+      }
       return Promise.reject(new Error(data.message || '请求失败'))
     }
     return data
@@ -48,6 +50,7 @@ request.interceptors.response.use(
   async (error) => {
     const { config, response } = error
     const status = response?.status
+    const silent = config?.silent
 
     if (status === 401 && !config.url?.includes('/auth/refresh')) {
       const refreshToken = getRefreshToken()
@@ -85,10 +88,12 @@ request.interceptors.response.use(
       clearAuth()
       const isAdmin = isAdminPath(window.location.pathname)
       window.location.href = isAdmin ? '/admin/login' : '/student/login'
-    } else if (status === 403) {
-      ElMessage.error('无权限访问')
-    } else if (status === 500) {
-      ElMessage.error('服务器异常，请稍后重试')
+    } else if (!silent) {
+      if (status === 403) {
+        ElMessage.error('无权限访问')
+      } else if (status === 500) {
+        ElMessage.error('服务器异常，请稍后重试')
+      }
     }
     return Promise.reject(error)
   },

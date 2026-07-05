@@ -97,8 +97,6 @@ onUnmounted(() => {
   position: sticky;
   top: 0;
   z-index: 50;
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   transition:
     padding 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
     box-shadow 0.35s ease;
@@ -120,21 +118,26 @@ onUnmounted(() => {
     max-width 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
     padding 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
     border-radius 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    background 0.35s ease,
     box-shadow 0.35s ease;
 }
 
 /* ========== 滚动后的收缩态 ========== */
 .admin-header.is-scrolled {
   padding: 8px 0;
-  background: transparent;
 }
 
 .admin-header.is-scrolled .header-inner {
   height: 44px;
-  padding: 0 24px;
-  max-width: 860px;
+  padding: 0 32px;
+  max-width: calc(100% - 48px);
   border-radius: 22px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.06),
+    0 0 0 1px rgba(255, 255, 255, 0.5);
 }
 
 .header-left {
@@ -160,7 +163,7 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   justify-content: center;
-  overflow-x: auto;
+  overflow: hidden;
 }
 
 .header-nav :deep(.el-menu) {
@@ -218,6 +221,6 @@ onUnmounted(() => {
 }
 
 .admin-main {
-  padding: 24px;
+  padding: 0 24px 24px;
 }
 </style>

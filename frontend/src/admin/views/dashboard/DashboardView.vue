@@ -21,11 +21,11 @@ const recentOrders = ref([])
 onMounted(async () => {
   try {
     const [usersRes, ordersRes, announcementsRes, bannersRes, postsRes] = await Promise.allSettled([
-      request.get('/admin/users?page=1&pageSize=1'),
-      request.get('/admin/ai/orders?page=1&pageSize=10'),
-      request.get('/admin/announcements?page=1&pageSize=1'),
-      request.get('/admin/banners?page=1&pageSize=1'),
-      request.get('/admin/forum/posts?page=1&pageSize=1'),
+      request.get('/admin/users?page=1&pageSize=1', { silent: true }),
+      request.get('/admin/ai/orders?page=1&pageSize=10', { silent: true }),
+      request.get('/admin/announcements?page=1&pageSize=1', { silent: true }),
+      request.get('/admin/banners?page=1&pageSize=1', { silent: true }),
+      request.get('/admin/forum/posts?page=1&pageSize=1', { silent: true }),
     ])
 
     if (usersRes.status === 'fulfilled') stats.value[0].value = usersRes.value.data?.total ?? 0
@@ -53,8 +53,7 @@ const demoCharts = [
 </script>
 
 <template>
-  <div class="page-container">
-    <div class="dashboard">
+  <div class="dashboard">
       <!-- 欢迎区域 -->
       <div class="glass-card welcome-card">
         <div class="welcome-text">
@@ -140,7 +139,6 @@ const demoCharts = [
       <footer class="dash-footer">
         <span>© 2026 EduStar · 管理端 v1.0</span>
       </footer>
-    </div>
   </div>
 </template>
 
@@ -149,7 +147,8 @@ const demoCharts = [
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding-bottom: 60px;
+  padding: 24px 0 60px;
+  min-height: calc(100vh - 60px);
 }
 
 /* ========== 欢迎卡片 ========== */
