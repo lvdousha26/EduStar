@@ -43,6 +43,7 @@ const categoryClassMap = {
 
 const post = ref(null)
 const loading = ref(false)
+const visible = ref(false)
 
 const commentForm = reactive({
   content: '',
@@ -148,12 +149,13 @@ function formatTime(time) {
 }
 
 onMounted(() => {
+  requestAnimationFrame(() => { visible.value = true })
   fetchPost()
 })
 </script>
 
 <template>
-  <div class="detail-page">
+  <div :class="['detail-page', { visible }]">
     <div class="back-link" @click="goBack">
       <el-icon :size="16"><ArrowLeft /></el-icon>
       返回论坛列表
@@ -281,6 +283,13 @@ onMounted(() => {
   padding: 24px 28px;
   max-width: 860px;
   margin: 0 auto;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.detail-page.visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .back-link {
@@ -603,4 +612,7 @@ onMounted(() => {
   font-size: 14px;
   line-height: 1.6;
 }
+
+.post-card:hover,
+.comment-section:hover { transform: none !important; box-shadow: var(--shadow-card) !important; background: var(--bg-card) !important; }
 </style>
