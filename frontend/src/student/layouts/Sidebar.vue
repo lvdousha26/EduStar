@@ -118,9 +118,11 @@ async function handleLogout() {
     </ul>
 
     <div class="sidebar-bottom">
-      <div class="user-area">
-        <el-avatar :size="32" :icon="UserFilled" />
-        <span class="user-name">学生用户</span>
+      <div class="user-area" @click="navigateTo('/student/profile')">
+        <el-avatar :size="32" :src="auth.user?.avatarUrl">
+          <el-icon><UserFilled /></el-icon>
+        </el-avatar>
+        <span class="user-name">{{ auth.user?.realName || '学生用户' }}</span>
         <el-icon :size="14" class="settings-icon"><Setting /></el-icon>
       </div>
     </div>

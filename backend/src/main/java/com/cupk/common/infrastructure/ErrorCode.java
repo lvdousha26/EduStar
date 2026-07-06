@@ -100,6 +100,12 @@ public enum ErrorCode {
     // ==================== 场景 JS 管理 (50001-50009) ====================
     SCENE_NOT_FOUND(50001, "场景文件不存在"),
 
+    // ==================== 作业管理 (21001-21009) ====================
+    HOMEWORK_NOT_FOUND(21001, "作业不存在"),
+    HOMEWORK_DEADLINE_PASSED(21002, "已超过截止时间，无法提交"),
+    HOMEWORK_ALREADY_SUBMITTED(21003, "已提交过该作业"),
+    SUBMISSION_NOT_FOUND(21004, "提交记录不存在"),
+
     /** 服务器内部错误 */
     SERVER_INTERNAL_ERROR(501, "服务器内部出错");
 

@@ -354,4 +354,37 @@ CREATE TABLE scene_file (
     INDEX idx_deleted (deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='算法场景 JS 文件表';
 
+-- ============================================================
+-- 作业管理模块
+-- ============================================================
+
+CREATE TABLE homework (
+    id          INT           AUTO_INCREMENT PRIMARY KEY COMMENT '作业ID',
+    title       VARCHAR(128)  NOT NULL COMMENT '作业标题',
+    content     TEXT          NOT NULL COMMENT '作业内容',
+    class_id    INT           NOT NULL COMMENT '所属班级ID',
+    teacher_id  INT           NOT NULL COMMENT '发布教师ID',
+    deadline    DATETIME      NOT NULL COMMENT '截止时间',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    CONSTRAINT fk_homework_teacher FOREIGN KEY (teacher_id) REFERENCES user (id),
+    INDEX idx_homework_class (class_id),
+    INDEX idx_homework_teacher (teacher_id),
+    INDEX idx_homework_deadline (deadline)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='作业表';
+
+CREATE TABLE homework_submission (
+    id          BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT '提交ID',
+    homework_id INT           NOT NULL COMMENT '所属作业ID',
+    student_id  INT           NOT NULL COMMENT '提交学生ID',
+    content     TEXT          COMMENT '提交内容',
+    score       INT           DEFAULT NULL COMMENT '教师评分(0-100)',
+    comment     VARCHAR(500)  DEFAULT NULL COMMENT '教师评语',
+    submit_time DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '提交时间',
+    grade_time  DATETIME      DEFAULT NULL COMMENT '批改时间',
+    UNIQUE KEY uk_homework_student (homework_id, student_id),
+    INDEX idx_submission_homework (homework_id),
+    INDEX idx_submission_student (student_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='作业提交表';
+
 SET FOREIGN_KEY_CHECKS = 1;
