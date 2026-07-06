@@ -170,11 +170,11 @@ async function handleLogout() {
   padding: 0;
   margin: 2px 8px;
   cursor: pointer;
-  color: #111;
+  color: #555;
   white-space: nowrap;
   position: relative;
   border-radius: 0.5rem;
-  transition: background var(--transition-fast);
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 
 .menu-item .el-icon {
@@ -183,15 +183,16 @@ async function handleLogout() {
   justify-content: center;
   flex-shrink: 0;
   color: #666;
-}
-
-.menu-item .el-icon {
-  flex-shrink: 0;
-  color: #666;
+  transition: color var(--transition-fast);
 }
 
 .menu-item:hover {
   background: #f5f5f5;
+  color: #000;
+}
+
+.menu-item:hover .el-icon {
+  color: #111;
 }
 
 .menu-item.active {
@@ -238,6 +239,12 @@ async function handleLogout() {
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
+  color: #555;
+  transition: color var(--transition-fast);
+}
+
+.user-area:hover {
+  color: #000;
 }
 
 .user-name {
