@@ -5,7 +5,10 @@ import { marked } from 'marked'
 import { markedHighlight } from 'marked-highlight'
 import hljs from 'highlight.js'
 import DOMPurify from 'dompurify'
+import { useAuthStore } from '@/stores/auth'
 import aiAvatar from '@/assets/AI头像.gif'
+
+const authStore = useAuthStore()
 
 const props = defineProps({
   message: { type: Object, required: true },
@@ -37,7 +40,7 @@ const isUser = computed(() => props.message.role === 'user')
 <template>
   <div class="msg-bubble" :class="{ user: isUser, assistant: !isUser }">
     <div class="msg-avatar">
-      <el-avatar v-if="isUser" :size="32" :style="{ background: 'var(--color-primary)' }">我</el-avatar>
+      <el-avatar v-if="isUser" :size="32" :src="authStore.user?.avatarUrl" :style="{ background: 'var(--color-primary)' }">{{ authStore.user?.avatarUrl ? '' : '我' }}</el-avatar>
       <img v-else :src="aiAvatar" class="ai-avatar-img" alt="AI" />
     </div>
     <div class="msg-body">
