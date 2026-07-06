@@ -201,6 +201,12 @@ const routes = [
         component: () => import('@/student/views/profile/ProfileView.vue'),
         meta: { title: '个人中心' },
       },
+      {
+        path: 'join-class',
+        name: 'StudentJoinClass',
+        component: () => import('@/student/views/classes/JoinClassView.vue'),
+        meta: { title: '加入班级' },
+      },
     ],
   },
   {
