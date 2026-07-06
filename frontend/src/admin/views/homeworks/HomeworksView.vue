@@ -55,9 +55,9 @@ const statusText = computed(() => {
 
 async function fetchClasses() {
   try {
-    const res = await request.get('/admin/classes')
+    const res = await request.get('/admin/classes', { silent: true })
     classOptions.value = res.data || []
-  } catch { /* 静默处理 */ }
+  } catch { /* 班级接口暂未实现，静默处理 */ }
 }
 
 async function fetchItems() {

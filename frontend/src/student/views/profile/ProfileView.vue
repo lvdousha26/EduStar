@@ -8,6 +8,9 @@ import {
 } from '@element-plus/icons-vue'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import request from '@/shared/utils/request'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
 import { MusicPlayer } from 'vue3-music-player'
 import 'vue3-music-player/index.css'
 
@@ -96,6 +99,7 @@ async function saveNickname() {
       signature: profile.value.signature,
     })
     profile.value.realName = val
+    auth.user.realName = val
     editingNickname.value = false
     ElMessage.success('昵称已更新')
   } catch { /* 请求拦截器已处理 */ }
@@ -124,6 +128,7 @@ async function saveSignature() {
       signature: val,
     })
     profile.value.signature = val
+    if (auth.user) auth.user.signature = val
     editingSignature.value = false
     ElMessage.success('签名已更新')
   } catch { /* 请求拦截器已处理 */ }
@@ -155,6 +160,7 @@ async function handleAvatarChange(event) {
     const fileId = uploadRes.data.id
     const res = await request.put('/user-center/avatar', { avatarFileId: fileId })
     profile.value.avatarUrl = res.data.avatarUrl
+    if (auth.user) auth.user.avatarUrl = res.data.avatarUrl
     ElMessage.success('头像修改成功')
   } catch { /* 请求拦截器已处理 */ }
   finally {
