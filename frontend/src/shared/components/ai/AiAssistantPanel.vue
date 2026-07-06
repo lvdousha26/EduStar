@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ChatDotRound, Minus, Close } from '@element-plus/icons-vue'
+import { useDraggable, useWindowSize } from '@vueuse/core'
 import { useAuthStore } from '@/stores/auth'
 import { useAiStore } from '@/stores/ai'
 import AiSessionList from './AiSessionList.vue'
@@ -10,63 +11,37 @@ import AiPaymentModal from './AiPaymentModal.vue'
 
 const authStore = useAuthStore()
 const store = useAiStore()
-
 const paymentModalRef = ref(null)
 
-// ==================== 拖拽 ====================
-const panelPos = ref({ x: 0, y: 0 })
-const isDragging = ref(false)
-const dragStart = ref({ x: 0, y: 0 })
-const dragOffset = ref({ x: 0, y: 0 })
+// ==================== 拖拽（@vueuse/core useDraggable） ====================
 const panelRef = ref(null)
-let rafId = null
-let pendingEvent = null
+const headerRef = ref(null)
 
-function startDrag(e) {
-  isDragging.value = true
-  dragStart.value = { x: e.clientX, y: e.clientY }
-  dragOffset.value = { ...panelPos.value }
-  document.addEventListener('mousemove', onDrag)
-  document.addEventListener('mouseup', stopDrag)
-}
+const PANEL_W = 820
+const PANEL_H = 600
+const PADDING = 24
 
-function onDrag(e) {
-  if (!isDragging.value) return
-  pendingEvent = e
-  if (rafId !== null) return
-  rafId = requestAnimationFrame(() => {
-    rafId = null
-    if (!pendingEvent) return
-    const x = dragOffset.value.x + (pendingEvent.clientX - dragStart.value.x)
-    const y = dragOffset.value.y + (pendingEvent.clientY - dragStart.value.y)
+const { width: winW, height: winH } = useWindowSize()
+
+const initialX = computed(() => winW.value - PANEL_W - PADDING)
+const initialY = computed(() => winH.value - PANEL_H - PADDING)
+
+const { x, y, style: dragStyle, isDragging } = useDraggable(panelRef, {
+  initialValue: { x: initialX.value, y: initialY.value },
+  handle: headerRef,
+  exactPosition: true,
+  preventDefault: true,
+  stopPropagation: true,
+  onStart: () => {
     if (panelRef.value) {
-      panelRef.value.style.transform = `translate(${x}px, ${y}px)`
+      panelRef.value.style.transition = 'none'
     }
-    pendingEvent = null
-  })
-}
-
-function stopDrag() {
-  isDragging.value = false
-  document.removeEventListener('mousemove', onDrag)
-  document.removeEventListener('mouseup', stopDrag)
-  if (rafId !== null) {
-    cancelAnimationFrame(rafId)
-    rafId = null
-  }
-  if (panelRef.value) {
-    const t = panelRef.value.style.transform
-    const m = t.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/)
-    if (m) {
-      panelPos.value = { x: parseFloat(m[1]), y: parseFloat(m[2]) }
+  },
+  onEnd: () => {
+    if (panelRef.value) {
+      panelRef.value.style.transition = ''
     }
-  }
-}
-
-onUnmounted(() => {
-  document.removeEventListener('mousemove', onDrag)
-  document.removeEventListener('mouseup', stopDrag)
-  if (rafId !== null) cancelAnimationFrame(rafId)
+  },
 })
 
 // ==================== 面板控制 ====================
@@ -104,12 +79,11 @@ function handleUnlock() {
       v-if="store.panelState === 'open'"
       ref="panelRef"
       class="ai-panel glass-card"
-      :style="{
-        transform: `translate(${panelPos.x}px, ${panelPos.y}px)`,
-      }"
+      :class="{ 'is-dragging': isDragging }"
+      :style="dragStyle"
     >
       <!-- 标题栏 -->
-      <div class="panel-header" @mousedown="startDrag">
+      <div ref="headerRef" class="panel-header">
         <span class="panel-title">AI 助学助手</span>
         <div class="panel-actions">
           <el-button link :icon="Minus" @click="store.minimize()" />
@@ -171,8 +145,6 @@ function handleUnlock() {
 /* ========== 主面板 ========== */
 .ai-panel {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
   width: 820px;
   height: 600px;
   display: flex;
@@ -182,7 +154,15 @@ function handleUnlock() {
   border: 1px solid var(--color-border);
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.15);
   user-select: none;
-  will-change: transform;
+}
+
+.ai-panel.is-dragging {
+  box-shadow: 0 20px 64px rgba(0, 0, 0, 0.22);
+}
+
+.ai-panel:hover {
+  transform: none !important;
+  background: var(--bg-card) !important;
 }
 
 .panel-header {
@@ -219,10 +199,7 @@ function handleUnlock() {
   text-align: center;
 }
 
-.lock-icon {
-  font-size: 56px;
-  margin-bottom: 8px;
-}
+.lock-icon { font-size: 56px; margin-bottom: 8px; }
 
 .lock-title {
   font-size: 20px;
@@ -260,6 +237,8 @@ function handleUnlock() {
     height: 100vh;
     bottom: 0;
     right: 0;
+    left: 0 !important;
+    top: 0 !important;
     border-radius: 0;
   }
 }

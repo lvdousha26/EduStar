@@ -153,4 +153,7 @@ public interface ForumMapper {
     int checkLiked(@Param("userId") Integer userId,
                    @Param("targetType") String targetType,
                    @Param("targetId") Long targetId);
+
+    @Select("SELECT COUNT(*) FROM forum_post WHERE create_time >= #{since} AND is_deleted = 0")
+    long countPostsSince(@Param("since") java.time.LocalDateTime since);
 }

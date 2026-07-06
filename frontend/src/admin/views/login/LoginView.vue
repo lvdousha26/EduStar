@@ -12,20 +12,36 @@ const loginLoading = ref(false)
 const registerLoading = ref(false)
 const sendingCode = ref(false)
 const countdown = ref(0)
+const captchaImage = ref('')
+const captchaKey = ref('')
 let countdownTimer = null
 
-async function handleLogin({ account, password }) {
+async function loadCaptcha() {
+  try {
+    const data = await auth.fetchCaptcha()
+    captchaImage.value = data.captchaImage
+    captchaKey.value = data.captchaKey
+  } catch { /* 忽略 */ }
+}
+
+loadCaptcha()
+
+async function handleLogin({ account, password, captchaCode }) {
   if (!account || !password) {
     ElMessage.warning('请输入用户名和密码')
     return
   }
+  if (!captchaCode) {
+    ElMessage.warning('请输入图形验证码')
+    return
+  }
   loginLoading.value = true
   try {
-    await auth.login({ account, password }, 'admin')
+    await auth.login({ account, password, captchaKey: captchaKey.value, captchaCode }, 'admin')
     ElMessage.success('登录成功')
     router.push('/admin/dashboard')
   } catch {
-    // 错误由拦截器处理
+    loadCaptcha()
   } finally {
     loginLoading.value = false
   }
@@ -56,17 +72,16 @@ async function handleSendCode(email) {
   try {
     await auth.sendVerifyCode(email, 'TEACHER_REGISTER')
     ElMessage.success('验证码已发送')
-    countdown.value = 60
+    countdown.value = 300
     countdownTimer = setInterval(() => {
       countdown.value--
       if (countdown.value <= 0) {
         clearInterval(countdownTimer)
         countdownTimer = null
+        sendingCode.value = false
       }
     }, 1000)
   } catch {
-    // 错误由拦截器处理
-  } finally {
     sendingCode.value = false
   }
 }
@@ -87,9 +102,11 @@ function handleTogglePanel() {
     :register-loading="registerLoading"
     :sending-code="sendingCode"
     :countdown="countdown"
+    :captcha-image="captchaImage"
     @login="handleLogin"
     @register="handleRegister"
     @send-code="handleSendCode"
     @toggle-panel="handleTogglePanel"
+    @refresh-captcha="loadCaptcha"
   />
 </template>

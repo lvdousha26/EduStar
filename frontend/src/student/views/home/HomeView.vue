@@ -1,93 +1,21 @@
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import EduStarLogo from '@/shared/components/EduStarLogo.vue'
 import {
   StarFilled, Clock, Unlock,
-  Promotion, ArrowRight, ArrowLeft, Search,
+  Promotion, Search,
   Lock, Document, Bell, Coin, Histogram, Medal, Cpu, Timer
 } from '@element-plus/icons-vue'
 import StatCard from '@/shared/components/StatCard.vue'
 import CourseCard from '@/shared/components/CourseCard.vue'
+import HomeBanner from '@/student/components/HomeBanner.vue'
 import request from '@/shared/utils/request'
 
 const router = useRouter()
 
-// --- 区块1: Banner ---
-const banners = [
-  {
-    id: 1, title: '开启你的编程之旅', subtitle: '从零开始学习 Python、数据结构、算法',
-    bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    btn: '免费开始学习', link: '/student/courses',
-  },
-  {
-    id: 2, title: 'AI 赋能智慧学习', subtitle: 'DeepSeek 大模型驱动的个性化助学体验',
-    bg: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
-    btn: '了解 AI 助手', link: '/student/home',
-  },
-  {
-    id: 3, title: '游戏化闯关挑战', subtitle: '闯关答题、金币激励、关卡解锁',
-    bg: 'linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%)',
-    btn: '开始闯关', link: '/student/challenges',
-  },
-]
-const displayBanners = computed(() => {
-  const last = banners[banners.length - 1]
-  const first = banners[0]
-  return [last, ...banners, first]
-})
-
-const noTransition = ref(false)
-const trackPosition = ref(1) // 初始为第一张真实幻灯片（displayBanners[1]）
-const bannerIndex = computed(() => {
-  if (trackPosition.value === 0) return banners.length - 1
-  if (trackPosition.value === displayBanners.value.length - 1) return 0
-  return trackPosition.value - 1
-})
-
-let bannerTimer = null
-let snapTimer = null
-
-function snapBanner() {
-  if (trackPosition.value === 0) {
-    noTransition.value = true
-    trackPosition.value = banners.length
-    requestAnimationFrame(() => { noTransition.value = false })
-  } else if (trackPosition.value === displayBanners.value.length - 1) {
-    noTransition.value = true
-    trackPosition.value = 1
-    requestAnimationFrame(() => { noTransition.value = false })
-  }
-  snapTimer = null
-}
-
-function resetAutoPlay() {
-  clearInterval(bannerTimer)
-  bannerTimer = setInterval(nextBanner, 5000)
-}
-
-function nextBanner() {
-  if (snapTimer) return
-  trackPosition.value++
-  snapTimer = setTimeout(snapBanner, 850)
-}
-function prevBanner() {
-  if (snapTimer) return
-  trackPosition.value--
-  snapTimer = setTimeout(snapBanner, 850)
-}
-function goBanner(i) {
-  clearTimeout(snapTimer)
-  snapTimer = null
-  resetAutoPlay()
-  noTransition.value = true
-  trackPosition.value = i + 1
-  requestAnimationFrame(() => { noTransition.value = false })
-}
-
-onMounted(() => { bannerTimer = setInterval(nextBanner, 5000); fetchNotices(); fetchAssets(); fetchPendingLevels(); fetchRecommendCourses(); fetchTrendCourses() })
-onUnmounted(() => { clearInterval(bannerTimer); clearTimeout(snapTimer) })
+onMounted(() => { fetchNotices(); fetchAssets(); fetchPendingLevels(); fetchRecommendCourses(); fetchTrendCourses() })
 
 // --- 区块2: 统计数据 ---
 const userAssets = ref(null)
@@ -205,8 +133,11 @@ const trendKeywordMap = {
   '编程实战': '编程',
 }
 
+let trendLoadingTimer = null
+
 async function fetchTrendCourses() {
-  trendLoading.value = true
+  clearTimeout(trendLoadingTimer)
+  trendLoadingTimer = setTimeout(() => { trendLoading.value = true }, 200)
   try {
     const keyword = trendKeywordMap[activeTrendTab.value] || activeTrendTab.value
     const res = await request.get('/courses', { params: { keyword } })
@@ -214,6 +145,7 @@ async function fetchTrendCourses() {
   } catch {
     trendCourses.value = []
   } finally {
+    clearTimeout(trendLoadingTimer)
     trendLoading.value = false
   }
 }
@@ -267,38 +199,7 @@ async function fetchNotices() {
     </div>
 
     <!-- 区块1: Banner 轮播 -->
-    <section class="banner-section">
-      <div class="banner-track" :class="{ 'no-transition': noTransition }" :style="{ transform: `translateX(-${trackPosition * 100}%)` }">
-        <div
-          v-for="(b, i) in displayBanners" :key="`${b.id}-${i}`"
-          class="banner-slide" :style="{ background: b.bg }"
-        >
-          <div class="banner-content">
-            <h1 class="banner-title">{{ b.title }}</h1>
-            <p class="banner-sub">{{ b.subtitle }}</p>
-            <el-button
-              class="banner-btn"
-              type="default"
-              size="large" round
-              @click="router.push(b.link)"
-            >
-              {{ b.btn }} <el-icon style="margin-left:4px"><ArrowRight /></el-icon>
-            </el-button>
-          </div>
-        </div>
-      </div>
-      <!-- 箭头 -->
-      <button class="banner-arrow left" @click="prevBanner"><el-icon :size="20"><ArrowLeft /></el-icon></button>
-      <button class="banner-arrow right" @click="nextBanner"><el-icon :size="20"><ArrowRight /></el-icon></button>
-      <!-- 圆点 -->
-      <div class="banner-dots">
-        <span
-          v-for="(b, i) in banners" :key="b.id"
-          :class="['dot', { active: i === bannerIndex }]"
-          @click="goBanner(i)"
-        />
-      </div>
-    </section>
+    <HomeBanner />
 
     <!-- 区块2: 统计卡片行 -->
     <section class="stats-section">
@@ -482,107 +383,6 @@ async function fetchNotices() {
   letter-spacing: -0.5px;
 }
 
-/* === Banner === */
-.banner-section {
-  position: relative;
-  height: 400px;
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  margin-bottom: 24px;
-}
-
-.banner-track {
-  display: flex;
-  height: 100%;
-  transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.banner-track.no-transition {
-  transition: none;
-}
-
-.banner-slide {
-  min-width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  padding: 0 80px;
-}
-
-.banner-content {
-  max-width: 480px;
-}
-
-.banner-title {
-  font-size: 32px;
-  font-weight: 700;
-  color: #fff;
-  margin-bottom: 12px;
-  letter-spacing: -0.5px;
-}
-
-.banner-sub {
-  font-size: 16px;
-  color: rgba(255,255,255,0.85);
-  margin-bottom: 24px;
-  line-height: 1.6;
-}
-
-.banner-btn {
-  background: rgba(255,255,255,0.2);
-  border: 1px solid rgba(255,255,255,0.4);
-  color: #fff;
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-}
-
-.banner-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255,255,255,0.25);
-  backdrop-filter: blur(8px);
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 150ms;
-}
-
-.banner-section:hover .banner-arrow { opacity: 1; }
-.banner-arrow:hover { background: rgba(255,255,255,0.45); }
-.banner-arrow.left { left: 16px; }
-.banner-arrow.right { right: 16px; }
-
-.banner-dots {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 8px;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.5);
-  cursor: pointer;
-  transition: all 150ms;
-}
-
-.dot.active {
-  background: #fff;
-  transform: scale(1.3);
-}
-
 /* === Stats === */
 .stats-section {
   display: flex;
@@ -625,10 +425,10 @@ async function fetchNotices() {
   color: #555;
   border-radius: 0.5rem;
   cursor: pointer;
-  transition: background 150ms;
+  transition: background 150ms, color var(--transition-fast);
 }
 
-.tab-item:hover { background: #eee; }
+.tab-item:hover { background: #eee; color: #111; }
 
 .tab-item.active {
   background: #eee;
@@ -676,17 +476,23 @@ async function fetchNotices() {
   gap: 10px;
   padding: 20px 16px;
   cursor: pointer;
+  transition: color var(--transition-fast);
 }
 
 .category-item:hover {
   position: relative;
   z-index: 1;
+  color: #000;
 }
 
 .category-label {
   font-size: 13px;
   color: #333;
   font-weight: 500;
+}
+
+.category-item:hover .category-label {
+  color: #000;
 }
 
 /* === 学习趋势网格 === */
@@ -804,6 +610,11 @@ async function fetchNotices() {
   font-size: 13px;
   color: #333;
   cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.link-more:hover {
+  color: #000;
 }
 
 /* === 公告 === */

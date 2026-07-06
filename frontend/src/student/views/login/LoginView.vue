@@ -12,10 +12,22 @@ const loginLoading = ref(false)
 const registerLoading = ref(false)
 const sendingCode = ref(false)
 const countdown = ref(0)
+const captchaImage = ref('')
+const captchaKey = ref('')
 let timer = null
 
+async function loadCaptcha() {
+  try {
+    const data = await auth.fetchCaptcha()
+    captchaImage.value = data.captchaImage
+    captchaKey.value = data.captchaKey
+  } catch { /* 忽略 */ }
+}
+
+loadCaptcha()
+
 function startCountdown() {
-  countdown.value = 60
+  countdown.value = 300
   sendingCode.value = true
   timer = setInterval(() => {
     countdown.value--
@@ -31,27 +43,32 @@ async function handleSendCode(email) {
     ElMessage.warning('请先输入邮箱')
     return
   }
+  sendingCode.value = true
   try {
     await request.post('/auth/send-verify-code', { email, purpose: 'REGISTER' })
     ElMessage.success('验证码已发送')
     startCountdown()
   } catch {
-    // 错误由拦截器处理
+    sendingCode.value = false
   }
 }
 
-async function handleLogin({ account, password }) {
+async function handleLogin({ account, password, captchaCode }) {
   if (!account || !password) {
     ElMessage.warning('请输入用户名和密码')
     return
   }
+  if (!captchaCode) {
+    ElMessage.warning('请输入图形验证码')
+    return
+  }
   loginLoading.value = true
   try {
-    await auth.login({ account, password }, 'student')
+    await auth.login({ account, password, captchaKey: captchaKey.value, captchaCode }, 'student')
     ElMessage.success('登录成功')
     router.push('/student/home')
   } catch {
-    // 错误由拦截器处理
+    loadCaptcha()
   } finally {
     loginLoading.value = false
   }
@@ -91,8 +108,10 @@ async function handleRegister(form) {
     :register-loading="registerLoading"
     :sending-code="sendingCode"
     :countdown="countdown"
+    :captcha-image="captchaImage"
     @login="handleLogin"
     @register="handleRegister"
     @send-code="handleSendCode"
+    @refresh-captcha="loadCaptcha"
   />
 </template>

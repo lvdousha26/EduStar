@@ -5,6 +5,7 @@ import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.common.infrastructure.UserStatus;
 import com.cupk.common.module.EmailClient;
 import com.cupk.common.module.EmailVerifyCodeManager;
+import com.cupk.module.auth.captcha.CaptchaManager;
 import com.cupk.module.auth.dto.TeacherLoginRequest;
 import com.cupk.module.auth.dto.CurrentUserResponse;
 import com.cupk.module.auth.dto.EmailRequest;
@@ -42,6 +43,7 @@ public class AuthService {
 
     private final EmailClient emailClient;
     private final EmailVerifyCodeManager emailVerifyCodeManager;
+    private final CaptchaManager captchaManager;
     private final UserService userService;
     private final RoleService roleService;
     private final JwtTokenService jwtTokenService;
@@ -50,6 +52,7 @@ public class AuthService {
 
     public AuthService(EmailClient emailClient,
                        EmailVerifyCodeManager emailVerifyCodeManager,
+                       CaptchaManager captchaManager,
                        UserService userService,
                        RoleService roleService,
                        JwtTokenService jwtTokenService,
@@ -57,6 +60,7 @@ public class AuthService {
                        AuthPermissionProvider authPermissionProvider) {
         this.emailClient = emailClient;
         this.emailVerifyCodeManager = emailVerifyCodeManager;
+        this.captchaManager = captchaManager;
         this.userService = userService;
         this.roleService = roleService;
         this.jwtTokenService = jwtTokenService;
@@ -125,6 +129,7 @@ public class AuthService {
     }
 
     public LoginResponse studentLogin(StudentLoginRequest request) {
+        validateCaptcha(request.getCaptchaKey(), request.getCaptchaCode());
         User user = userService.findByAccount(request.getAccount());
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
@@ -137,6 +142,7 @@ public class AuthService {
     }
 
     public LoginResponse teacherLogin(TeacherLoginRequest request) {
+        validateCaptcha(request.getCaptchaKey(), request.getCaptchaCode());
         User user = userService.findByAccount(request.getAccount());
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
@@ -255,6 +261,12 @@ public class AuthService {
 
     private String formatDateTime(LocalDateTime dateTime) {
         return dateTime == null ? null : dateTime.format(DATETIME_FORMATTER);
+    }
+
+    private void validateCaptcha(String key, String code) {
+        if (!captchaManager.verify(key, code)) {
+            throw new BusinessException(ErrorCode.CAPTCHA_INVALID);
+        }
     }
 
     private static boolean isRegistrationPurpose(EmailVerifyPurpose purpose) {

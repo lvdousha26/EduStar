@@ -31,12 +31,12 @@ function handleSelect(path) {
 const scrolled = ref(false)
 
 function onScroll(e) {
-  if (window.scrollY > 60) {
+  if (window.scrollY > 10) {
     scrolled.value = true
     return
   }
   if (e && e.target && e.target !== document && e.target !== window) {
-    scrolled.value = e.target.scrollTop > 60
+    scrolled.value = e.target.scrollTop > 10
     return
   }
   scrolled.value = false

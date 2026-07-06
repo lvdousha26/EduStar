@@ -205,7 +205,7 @@ const routes = [
   },
   {
     path: '/',
-    redirect: '/student/home',
+    redirect: '/student/login',
   },
   {
     path: '/admin/:pathMatch(.*)*',
@@ -248,12 +248,20 @@ router.beforeEach(async (to, from) => {
   }
 
   if (isAuthRoute && token) {
+    // DEV 模式：存在非 mock 的旧 token 时直接替换，避免走真实 API 导致 401 闪现
+    if (import.meta.env.DEV && token !== 'dev-mock-token') {
+      const { setAccessToken, setRefreshToken } = await import('@/shared/utils/auth')
+      setAccessToken('dev-mock-token')
+      setRefreshToken('dev-mock-refresh')
+      window.location.reload()
+      return
+    }
+
     const auth = useAuthStore()
     if (auth.roles.length === 0) {
       try {
         await auth.fetchUserInfo()
       } catch {
-        // DEV 模式：获取用户信息失败时自动注入 mock token
         if (import.meta.env.DEV) {
           const { setAccessToken, setRefreshToken } = await import('@/shared/utils/auth')
           setAccessToken('dev-mock-token')

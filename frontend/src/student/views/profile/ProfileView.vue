@@ -667,11 +667,12 @@ const playlist = [
   color: #666;
   cursor: pointer;
   border-radius: 0.5rem;
-  transition: background 150ms;
+  transition: background 150ms, color var(--transition-fast);
 }
 
 .tab-item:hover {
   background: #f5f5f5;
+  color: #111;
 }
 
 .tab-item.active {
@@ -876,14 +877,15 @@ const playlist = [
 .publish-feed-btn {
   background: #fff;
   border: 1px solid #ddd;
-  color: #111;
+  color: #555;
   border-radius: 0.5rem;
-  transition: background var(--transition-fast);
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .publish-feed-btn:hover {
   background: #f5f5f5;
-  border-color: #ccc;
+  border-color: #999;
+  color: #000;
 }
 
 .feed-list {
