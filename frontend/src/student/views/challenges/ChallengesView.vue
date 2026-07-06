@@ -193,10 +193,10 @@ watch(selectedCourse, () => {
   padding: 10px;
 }
 
-.asset-item:nth-child(1) .el-icon { background: #faf5e8; color: #b8962d; }
-.asset-item:nth-child(2) .el-icon { background: #f5eaea; color: #b55a5a; }
-.asset-item:nth-child(3) .el-icon { background: #e8edf5; color: #5a7db5; }
-.asset-item:nth-child(4) .el-icon { background: #ede8f5; color: #7a5ab5; }
+.asset-item:nth-child(1) .el-icon { background: #fdfaef; color: #c4a040; }
+.asset-item:nth-child(2) .el-icon { background: #fdf6f6; color: #c97a7a; }
+.asset-item:nth-child(3) .el-icon { background: #f4f7fc; color: #6a9fd4; }
+.asset-item:nth-child(4) .el-icon { background: #f8f5fb; color: #8e7cc4; }
 
 .asset-value { font-size: 20px; font-weight: 700; color: var(--color-text-primary); }
 .asset-label { font-size: 12px; }
@@ -241,13 +241,13 @@ watch(selectedCourse, () => {
 }
 
 .level-node.completed {
-  background: #faf9f5;
-  border-color: #d4c8a0;
+  background: #fdfcf6;
+  border-color: #e0d8b8;
 }
 
 .level-node.unlocked {
-  background: #f5f7fa;
-  border-color: #a0b4d4;
+  background: #f8fafc;
+  border-color: #c0d0e4;
 }
 
 .level-node.unlocked:hover {
@@ -269,12 +269,12 @@ watch(selectedCourse, () => {
 }
 
 .node-icon { margin-bottom: 8px; color: #888; }
-.level-node.completed .node-icon { color: #b8962d; }
-.level-node.unlocked .node-icon { color: #5a7db5; }
+.level-node.completed .node-icon { color: #c4a040; }
+.level-node.unlocked .node-icon { color: #6a9fd4; }
 .node-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: #111; }
 .node-meta { font-size: 12px; color: #888; }
-.level-node.completed .node-meta { color: #8b7a4a; }
-.level-node.unlocked .node-meta { color: #5a6d8b; }
+.level-node.completed .node-meta { color: #b0a060; }
+.level-node.unlocked .node-meta { color: #7898b8; }
 .node-questions { font-size: 11px; color: #999; margin-top: 2px; }
 
 .empty-state { text-align: center; padding: 60px 0; color: var(--color-text-secondary); }
