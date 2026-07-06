@@ -198,7 +198,7 @@ onMounted(() => { fetchCourses(); fetchTeachers() })
   <div class="courses-admin">
     <div class="page-header">
       <h2>课程管理</h2>
-      <el-button type="primary" :icon="Plus" @click="openCreateDialog">新增课程</el-button>
+      <el-button type="primary" :icon="Plus" class="header-add-btn" @click="openCreateDialog">新增课程</el-button>
     </div>
 
     <!-- 筛选栏 -->
@@ -225,7 +225,7 @@ onMounted(() => { fetchCourses(); fetchTeachers() })
             <div class="chapter-panel">
               <div class="chapter-header">
                 <span class="chapter-title">📂 课程目录</span>
-                <el-button size="small" type="primary" :icon="Plus" @click="openChapterCreate(row.id)">
+                <el-button size="small" class="action-btn chapter-add-btn" :icon="Plus" @click="openChapterCreate(row.id)">
                   新增章节
                 </el-button>
               </div>
@@ -237,8 +237,10 @@ onMounted(() => { fetchCourses(); fetchTeachers() })
                   <span class="chapter-icon">📝</span>
                   <span class="chapter-name">{{ ch.chapterName }}</span>
                   <span class="chapter-sort">排序: {{ ch.sortOrder }}</span>
-                  <el-button size="small" text :icon="Edit" @click="openChapterEdit(row.id, ch)">编辑</el-button>
-                  <el-button size="small" text type="danger" :icon="Delete" @click="handleChapterDelete(ch)">删除</el-button>
+                  <div class="chapter-actions">
+                    <el-button size="small" text class="action-btn action-edit" :icon="Edit" @click="openChapterEdit(row.id, ch)">编辑</el-button>
+                    <el-button size="small" text class="action-btn action-delete" :icon="Delete" @click="handleChapterDelete(ch)">删除</el-button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -257,14 +259,16 @@ onMounted(() => { fetchCourses(); fetchTeachers() })
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="240" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" :icon="Edit" @click="openEditDialog(row)">编辑</el-button>
-            <el-button size="small" :type="row.status === 1 ? 'warning' : 'success'"
-              @click="handleToggle(row)">
-              {{ row.status === 1 ? '下架' : '上架' }}
-            </el-button>
-            <el-button size="small" type="danger" :icon="Delete" @click="handleDelete(row)">删除</el-button>
+            <div class="action-btns">
+              <el-button size="small" text class="action-btn action-edit" :icon="Edit" @click="openEditDialog(row)">编辑</el-button>
+              <el-button size="small" text class="action-btn" :class="row.status === 1 ? 'action-down' : 'action-up'"
+                @click="handleToggle(row)">
+                {{ row.status === 1 ? '下架' : '上架' }}
+              </el-button>
+              <el-button size="small" text class="action-btn action-delete" :icon="Delete" @click="handleDelete(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -324,6 +328,7 @@ onMounted(() => { fetchCourses(); fetchTeachers() })
 .courses-admin { padding: 20px 24px; }
 .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
 .page-header h2 { font-size: 20px; font-weight: 600; color: var(--color-text-primary); margin: 0; }
+.header-add-btn { border-radius: 8px; padding: 8px 18px; font-weight: 500; }
 .filter-bar { display: flex; gap: 12px; align-items: center; padding: 16px; margin-bottom: 16px; border-radius: var(--radius-card); }
 .table-card { padding: 16px; border-radius: var(--radius-card); }
 
@@ -337,4 +342,36 @@ onMounted(() => { fetchCourses(); fetchTeachers() })
 .chapter-icon { flex-shrink: 0; }
 .chapter-name { flex: 1; color: var(--color-text-primary); font-weight: 500; }
 .chapter-sort { font-size: 12px; color: var(--color-text-secondary); margin-right: 8px; }
+.chapter-actions { display: flex; gap: 2px; flex-shrink: 0; }
+
+/* ========== 统一操作按钮 ========== */
+.action-btns { display: flex; gap: 2px; }
+.action-btn {
+  border-radius: 6px !important;
+  padding: 4px 10px !important;
+  font-size: 13px !important;
+  transition: all 0.2s;
+}
+.action-btn:hover {
+  background: #f0f0f0 !important;
+}
+.action-edit { color: #409eff !important; }
+.action-edit:hover { background: rgba(64, 158, 255, 0.08) !important; }
+.action-down { color: #e6a23c !important; }
+.action-down:hover { background: rgba(230, 162, 60, 0.08) !important; }
+.action-up { color: #67c23a !important; }
+.action-up:hover { background: rgba(103, 194, 58, 0.08) !important; }
+.action-delete { color: #f56c6c !important; }
+.action-delete:hover { background: rgba(245, 108, 108, 0.08) !important; }
+
+/* 新增章节按钮 */
+.chapter-add-btn {
+  color: #409eff !important;
+  border-radius: 6px !important;
+  padding: 4px 12px !important;
+  font-size: 13px !important;
+}
+.chapter-add-btn:hover {
+  background: rgba(64, 158, 255, 0.08) !important;
+}
 </style>
