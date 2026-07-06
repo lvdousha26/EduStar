@@ -133,8 +133,11 @@ const trendKeywordMap = {
   '编程实战': '编程',
 }
 
+let trendLoadingTimer = null
+
 async function fetchTrendCourses() {
-  trendLoading.value = true
+  clearTimeout(trendLoadingTimer)
+  trendLoadingTimer = setTimeout(() => { trendLoading.value = true }, 200)
   try {
     const keyword = trendKeywordMap[activeTrendTab.value] || activeTrendTab.value
     const res = await request.get('/courses', { params: { keyword } })
@@ -142,6 +145,7 @@ async function fetchTrendCourses() {
   } catch {
     trendCourses.value = []
   } finally {
+    clearTimeout(trendLoadingTimer)
     trendLoading.value = false
   }
 }
