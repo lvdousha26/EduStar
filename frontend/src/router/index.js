@@ -205,7 +205,7 @@ const routes = [
   },
   {
     path: '/',
-    redirect: '/student/home',
+    redirect: '/student/login',
   },
   {
     path: '/admin/:pathMatch(.*)*',

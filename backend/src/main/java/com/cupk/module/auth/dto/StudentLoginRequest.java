@@ -15,4 +15,10 @@ public class StudentLoginRequest {
 
     @NotBlank
     private String password;
+
+    @NotBlank
+    private String captchaKey;
+
+    @NotBlank
+    private String captchaCode;
 }

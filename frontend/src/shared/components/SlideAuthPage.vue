@@ -9,6 +9,7 @@ const props = defineProps({
   registerLoading: { type: Boolean, default: false },
   sendingCode: { type: Boolean, default: false },
   countdown: { type: Number, default: 0 },
+  captchaImage: { type: String, default: '' },
 })
 
 const emit = defineEmits([
@@ -16,6 +17,7 @@ const emit = defineEmits([
   'register',
   'sendCode',
   'togglePanel',
+  'refreshCaptcha',
 ])
 
 const isAdmin = computed(() => props.mode === 'admin')
@@ -24,7 +26,7 @@ const isSignUp = ref(false)
 const showLoginPwd = ref(false)
 const showRegPwd = ref(false)
 const showRegConfirmPwd = ref(false)
-const loginForm = reactive({ account: '', password: '' })
+const loginForm = reactive({ account: '', password: '', captchaCode: '' })
 const registerForm = reactive({
   email: '',
   verifyCode: '',
@@ -41,10 +43,7 @@ const majors = [
   '通信工程', '电子信息工程', '自动化', '信息与计算科学',
 ]
 
-const subjects = [
-  '计算机科学', '软件工程', '数学', '英语', '物理',
-  '思想政治', '体育', '音乐', '美术', '历史', '地理',
-]
+const subjects = ['人工智能', '软件工程', '数据科学与大数据技术']
 
 const containerClass = computed(() => ({
   container: true,
@@ -93,6 +92,11 @@ function handleSendCode() {
             <button type="button" class="pwd-toggle" @click="showLoginPwd = !showLoginPwd">
               <el-icon :size="18"><Hide v-if="showLoginPwd" /><View v-else /></el-icon>
             </button>
+          </div>
+
+          <div class="captcha-row">
+            <input v-model="loginForm.captchaCode" type="text" placeholder="验证码" maxlength="4" required>
+            <img v-if="captchaImage" :src="captchaImage" class="captcha-img" alt="验证码" @click="emit('refreshCaptcha')" title="点击刷新验证码" />
           </div>
 
           <button type="submit" :disabled="loginLoading">
@@ -379,6 +383,28 @@ select {
   background-repeat: no-repeat;
   background-position: right 14px center;
   padding-right: 32px;
+}
+
+/* ===== 图形验证码行 ===== */
+.captcha-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.captcha-row input {
+  flex: 1;
+}
+
+.captcha-img {
+  height: 42px;
+  width: 120px;
+  border-radius: 10px;
+  cursor: pointer;
+  border: 1px solid #e0e0e0;
+  object-fit: cover;
+  margin: 6px 0;
+  flex-shrink: 0;
 }
 
 /* ===== 验证码行 ===== */

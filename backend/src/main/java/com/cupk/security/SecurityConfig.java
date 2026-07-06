@@ -45,6 +45,7 @@ public class SecurityConfig {
                                 writeError(response, ErrorCode.FORBIDDEN)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
+                                "/api/auth/captcha",
                                 "/api/auth/send-verify-code",
                                 "/api/auth/student/register",
                                 "/api/auth/teacher/register",

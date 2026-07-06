@@ -14,6 +14,11 @@ export const useAuthStore = defineStore('auth', () => {
   const isTeacher = computed(() => roles.value.some((r) => TEACHER_ROLES.includes(r.roleCode)))
   const isStudent = computed(() => roles.value.some((r) => r.roleCode === ROLES.STUDENT))
 
+  async function fetchCaptcha() {
+    const res = await request.get('/auth/captcha')
+    return res.data
+  }
+
   async function login(credentials, loginType = 'student') {
     const url = loginType === 'admin' ? '/auth/teacher/login' : '/auth/student/login'
     const res = await request.post(url, credentials)
@@ -99,6 +104,7 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     fetchUserInfo,
     fetchPermissions,
+    fetchCaptcha,
     sendVerifyCode,
     register,
     registerTeacher,

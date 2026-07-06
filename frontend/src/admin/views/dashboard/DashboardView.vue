@@ -17,15 +17,17 @@ const stats = ref([
 
 const isLoading = ref(true)
 const recentOrders = ref([])
+const weeklyStats = ref([])
 
 onMounted(async () => {
   try {
-    const [usersRes, ordersRes, announcementsRes, bannersRes, postsRes] = await Promise.allSettled([
+    const [usersRes, ordersRes, announcementsRes, bannersRes, postsRes, statsRes] = await Promise.allSettled([
       request.get('/admin/users?page=1&pageSize=1', { silent: true }),
       request.get('/admin/ai/orders?page=1&pageSize=10', { silent: true }),
       request.get('/admin/announcements?page=1&pageSize=1', { silent: true }),
       request.get('/admin/banners?page=1&pageSize=1', { silent: true }),
       request.get('/admin/forum/posts?page=1&pageSize=1', { silent: true }),
+      request.get('/admin/dashboard/stats', { silent: true }),
     ])
 
     if (usersRes.status === 'fulfilled') stats.value[0].value = usersRes.value.data?.total ?? 0
@@ -37,19 +39,17 @@ onMounted(async () => {
     if (announcementsRes.status === 'fulfilled') stats.value[3].value = announcementsRes.value.data?.total ?? 0
     if (bannersRes.status === 'fulfilled') stats.value[5].value = bannersRes.value.data?.total ?? 0
     if (postsRes.status === 'fulfilled') stats.value[4].value = postsRes.value.data?.total ?? 0
+    if (statsRes.status === 'fulfilled' && statsRes.value.data?.weeklyStats) {
+      const items = statsRes.value.data.weeklyStats
+      const max = Math.max(...items.map(i => i.value), 1)
+      weeklyStats.value = items.map(i => ({ ...i, percent: Math.round((i.value / max) * 100) }))
+    }
   } catch (e) {
-    // 接口未实现时使用静态数据展示布局
+    // 接口未实现时展示空状态
   } finally {
     isLoading.value = false
   }
 })
-
-const demoCharts = [
-  { label: '本周新增学生', value: 12, color: '#409eff', percent: 60 },
-  { label: '本周 AI 对话数', value: 287, color: '#67c23a', percent: 75 },
-  { label: '本周闯关完成', value: 43, color: '#e6a23c', percent: 45 },
-  { label: '本周新增帖子', value: 18, color: '#8e44ad', percent: 35 },
-]
 </script>
 
 <template>
@@ -73,7 +73,7 @@ const demoCharts = [
 
       <!-- 趋势指示器 -->
       <section class="charts-row">
-        <div class="glass-card chart-card" v-for="c in demoCharts" :key="c.label">
+        <div class="glass-card chart-card" v-for="c in weeklyStats" :key="c.label">
           <div class="chart-header">
             <span class="chart-label">{{ c.label }}</span>
             <span class="chart-value">{{ c.value }}</span>
@@ -103,7 +103,7 @@ const demoCharts = [
             <el-table-column prop="createTime" label="创建时间" min-width="160" />
           </el-table>
           <div v-else class="table-empty">
-            <DataAnalysis style="font-size: 48px; color: var(--color-text-secondary); opacity: 0.3;" />
+            <DataAnalysis class="empty-icon" />
             <p>暂无订单数据</p>
             <span>订单数据将在学生解锁 AI 功能后显示</span>
           </div>
@@ -263,15 +263,29 @@ const demoCharts = [
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 40px 20px;
+  gap: 6px;
+  padding: 20px;
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: 13px;
+}
+
+.empty-icon {
+  font-size: 28px;
+  color: var(--color-text-secondary);
+  opacity: 0.2;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+}
+
+.table-empty p {
+  margin: 0;
+  font-weight: 500;
 }
 
 .table-empty span {
   font-size: 12px;
-  opacity: 0.6;
+  opacity: 0.5;
 }
 
 /* ========== 快捷入口 ========== */
