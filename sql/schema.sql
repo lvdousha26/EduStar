@@ -362,7 +362,7 @@ CREATE TABLE homework (
     id          INT           AUTO_INCREMENT PRIMARY KEY COMMENT '作业ID',
     title       VARCHAR(128)  NOT NULL COMMENT '作业标题',
     content     TEXT          NOT NULL COMMENT '作业内容',
-    class_id    INT           NOT NULL COMMENT '所属班级ID',
+    class_id    INT           DEFAULT NULL COMMENT '所属班级ID（班级模块未实现前允许为空）',
     teacher_id  INT           NOT NULL COMMENT '发布教师ID',
     deadline    DATETIME      NOT NULL COMMENT '截止时间',
     create_time DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
