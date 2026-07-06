@@ -34,6 +34,8 @@ export const useAuthStore = defineStore('auth', () => {
       menus.value = []
       buttons.value = []
       dataScope.value = null
+      const isAdmin = window.location.pathname.startsWith('/admin')
+      window.location.href = isAdmin ? '/admin/login' : '/student/login'
     }
   }
 
