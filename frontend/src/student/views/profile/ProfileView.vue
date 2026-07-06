@@ -50,6 +50,8 @@ const editingNickname = ref(false)
 const editingSignature = ref(false)
 const nicknameDraft = ref('')
 const signatureDraft = ref('')
+const nicknameSaving = ref(false)
+const signatureSaving = ref(false)
 
 const activeTab = ref('home')
 const tabs = [
@@ -86,11 +88,13 @@ function startEditNickname() {
 }
 
 async function saveNickname() {
+  if (nicknameSaving.value || !editingNickname.value) return
   const val = nicknameDraft.value.trim()
   if (!val || val.length < 2) {
     ElMessage.warning('昵称至少需要2个字符')
     return
   }
+  nicknameSaving.value = true
   try {
     await request.put('/user-center/profile', {
       realName: val,
@@ -103,6 +107,9 @@ async function saveNickname() {
     editingNickname.value = false
     ElMessage.success('昵称已更新')
   } catch { /* 请求拦截器已处理 */ }
+  finally {
+    nicknameSaving.value = false
+  }
 }
 
 function cancelEditNickname() {
@@ -115,11 +122,13 @@ function startEditSignature() {
 }
 
 async function saveSignature() {
+  if (signatureSaving.value || !editingSignature.value) return
   const val = signatureDraft.value.trim()
   if (val.length > 100) {
     ElMessage.warning('个性签名最多100个字符')
     return
   }
+  signatureSaving.value = true
   try {
     await request.put('/user-center/profile', {
       realName: profile.value.realName,
@@ -132,6 +141,9 @@ async function saveSignature() {
     editingSignature.value = false
     ElMessage.success('签名已更新')
   } catch { /* 请求拦截器已处理 */ }
+  finally {
+    signatureSaving.value = false
+  }
 }
 
 function cancelEditSignature() {

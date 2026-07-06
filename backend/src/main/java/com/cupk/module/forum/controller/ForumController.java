@@ -1,5 +1,6 @@
 package com.cupk.module.forum.controller;
 
+import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.common.infrastructure.Result;
 import com.cupk.module.forum.dto.*;
 import com.cupk.module.forum.entity.ForumPost;
@@ -72,8 +73,13 @@ public class ForumController {
 
     @PostMapping("/forum/like")
     public Result<Boolean> toggleLike(@RequestBody Map<String, Object> body) {
-        String targetType = (String) body.get("targetType");
-        Long targetId = ((Number) body.get("targetId")).longValue();
+        Object typeObj = body.get("targetType");
+        Object idObj = body.get("targetId");
+        if (typeObj == null || idObj == null) {
+            return Result.error(ErrorCode.BAD_REQUEST, "参数不完整");
+        }
+        String targetType = typeObj.toString();
+        Long targetId = idObj instanceof Number ? ((Number) idObj).longValue() : Long.parseLong(idObj.toString());
         boolean liked = forumService.toggleLike(targetType, targetId);
         return Result.success(liked ? "点赞成功" : "已取消点赞", liked);
     }
