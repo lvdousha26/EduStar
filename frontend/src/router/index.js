@@ -142,6 +142,18 @@ const routes = [
         meta: { title: '算法演示' },
       },
       {
+        path: 'oj',
+        name: 'StudentOj',
+        component: () => import('@/student/views/oj/ProblemListView.vue'),
+        meta: { title: '在线评测' },
+      },
+      {
+        path: 'oj/:problemId',
+        name: 'StudentOjProblem',
+        component: () => import('@/student/views/oj/ProblemDetailView.vue'),
+        meta: { title: '在线评测' },
+      },
+      {
         path: 'messages',
         name: 'StudentMessages',
         component: () => import('@/student/views/messages/MessagesView.vue'),

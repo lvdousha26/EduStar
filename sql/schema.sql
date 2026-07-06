@@ -387,4 +387,67 @@ CREATE TABLE homework_submission (
     INDEX idx_submission_student (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='作业提交表';
 
+-- ============================================================
+-- 在线评测模块（OJ）
+-- ============================================================
+
+CREATE TABLE oj_problem (
+    id               INT           AUTO_INCREMENT PRIMARY KEY COMMENT '题目ID',
+    title            VARCHAR(128)  NOT NULL COMMENT '题目标题',
+    description      TEXT          NOT NULL COMMENT '题目描述（Markdown）',
+    input_description  TEXT        DEFAULT NULL COMMENT '输入格式说明',
+    output_description TEXT        DEFAULT NULL COMMENT '输出格式说明',
+    hint             TEXT          DEFAULT NULL COMMENT '提示',
+    source           VARCHAR(256)  DEFAULT NULL COMMENT '题目来源/出处',
+    difficulty       VARCHAR(16)   NOT NULL DEFAULT 'MEDIUM' COMMENT '难度：EASY/MEDIUM/HARD',
+    tags             VARCHAR(256)  DEFAULT NULL COMMENT '标签（逗号分隔）',
+    time_limit_ms    INT           NOT NULL DEFAULT 1000 COMMENT '时间限制（毫秒）',
+    memory_limit_kb  INT           NOT NULL DEFAULT 262144 COMMENT '内存限制（KB，默认256MB）',
+    judge_mode       VARCHAR(16)   NOT NULL DEFAULT 'EXACT' COMMENT '判题模式：EXACT/SPJ',
+    spj_source       TEXT          DEFAULT NULL COMMENT 'Special Judge 源代码（judge_mode=SPJ时）',
+    is_public        TINYINT(1)    NOT NULL DEFAULT 1 COMMENT '是否公开：1=公开 0=隐藏',
+    teacher_id       INT           NOT NULL COMMENT '出题教师ID',
+    submit_count     INT           DEFAULT 0 COMMENT '提交总次数',
+    accept_count     INT           DEFAULT 0 COMMENT '通过总次数',
+    create_time      DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    update_time      DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_oj_problem_teacher FOREIGN KEY (teacher_id) REFERENCES user (id),
+    INDEX idx_oj_problem_difficulty (difficulty),
+    INDEX idx_oj_problem_teacher (teacher_id),
+    INDEX idx_oj_problem_public (is_public)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ编程题目表';
+
+CREATE TABLE oj_test_case (
+    id              INT           AUTO_INCREMENT PRIMARY KEY COMMENT '测试点ID',
+    problem_id      INT           NOT NULL COMMENT '所属题目ID',
+    input_data      TEXT          NOT NULL COMMENT '输入数据',
+    expected_output TEXT          NOT NULL COMMENT '期望输出',
+    is_sample       TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '是否样例：1=样例（学生可见） 0=隐藏',
+    sort_order      INT           DEFAULT 0 COMMENT '排序',
+    create_time     DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_oj_test_case_problem FOREIGN KEY (problem_id) REFERENCES oj_problem (id) ON DELETE CASCADE,
+    INDEX idx_oj_test_case_problem (problem_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ测试用例表';
+
+CREATE TABLE oj_submission (
+    id             BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT '提交ID',
+    problem_id     INT           NOT NULL COMMENT '题目ID',
+    student_id     INT           NOT NULL COMMENT '学生ID',
+    source_code    TEXT          NOT NULL COMMENT '提交源代码',
+    language       VARCHAR(16)   NOT NULL DEFAULT 'CPP' COMMENT '语言：C/CPP',
+    status         VARCHAR(24)   NOT NULL DEFAULT 'PENDING' COMMENT '状态：PENDING/COMPILING/JUDGING/AC/WA/TLE/MLE/RE/CE',
+    time_used_ms   INT           DEFAULT NULL COMMENT '运行耗时（毫秒）',
+    memory_used_kb INT           DEFAULT NULL COMMENT '运行内存（KB）',
+    score          INT           DEFAULT 0 COMMENT '得分（0-100）',
+    compile_error  TEXT          DEFAULT NULL COMMENT '编译错误信息',
+    judge_result   JSON          DEFAULT NULL COMMENT '判题详情JSON：[{id,status,time,memory}]',
+    submit_time    DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    judge_time     DATETIME      DEFAULT NULL COMMENT '判题完成时间',
+    CONSTRAINT fk_oj_submission_problem FOREIGN KEY (problem_id) REFERENCES oj_problem (id),
+    CONSTRAINT fk_oj_submission_student FOREIGN KEY (student_id) REFERENCES user (id),
+    INDEX idx_oj_submission_problem (problem_id),
+    INDEX idx_oj_submission_student (student_id),
+    INDEX idx_oj_submission_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ提交记录表';
+
 SET FOREIGN_KEY_CHECKS = 1;
