@@ -26,7 +26,6 @@ const menuItems = computed(() => [
   { path: '/student/forum', icon: 'Collection', label: '学习论坛' },
   { path: '/student/heatmap', icon: 'PieChart', label: '学习数据' },
   { path: '/student/orders', icon: 'Wallet', label: '我的订单' },
-  { path: '/student/lab', icon: 'Compass', label: '实验室' },
   { type: 'divider' },
   { path: '/student/profile', icon: 'User', label: '个人中心' },
 ])
