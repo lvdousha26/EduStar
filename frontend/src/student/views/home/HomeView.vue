@@ -425,10 +425,10 @@ async function fetchNotices() {
   color: #555;
   border-radius: 0.5rem;
   cursor: pointer;
-  transition: background 150ms;
+  transition: background 150ms, color var(--transition-fast);
 }
 
-.tab-item:hover { background: #eee; }
+.tab-item:hover { background: #eee; color: #111; }
 
 .tab-item.active {
   background: #eee;
@@ -476,17 +476,23 @@ async function fetchNotices() {
   gap: 10px;
   padding: 20px 16px;
   cursor: pointer;
+  transition: color var(--transition-fast);
 }
 
 .category-item:hover {
   position: relative;
   z-index: 1;
+  color: #000;
 }
 
 .category-label {
   font-size: 13px;
   color: #333;
   font-weight: 500;
+}
+
+.category-item:hover .category-label {
+  color: #000;
 }
 
 /* === 学习趋势网格 === */
@@ -604,6 +610,11 @@ async function fetchNotices() {
   font-size: 13px;
   color: #333;
   cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.link-more:hover {
+  color: #000;
 }
 
 /* === 公告 === */
