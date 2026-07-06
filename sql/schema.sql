@@ -6,6 +6,9 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- 先统一 DROP（子表在前，避免外键报错）
 -- ============================================================
+DROP TABLE IF EXISTS oj_submission;
+DROP TABLE IF EXISTS oj_test_case;
+DROP TABLE IF EXISTS oj_problem;
 DROP TABLE IF EXISTS forum_comment;
 DROP TABLE IF EXISTS forum_post;
 DROP TABLE IF EXISTS user_like_record;
@@ -17,6 +20,10 @@ DROP TABLE IF EXISTS user_level_progress;
 DROP TABLE IF EXISTS level_question;
 DROP TABLE IF EXISTS course_level;
 DROP TABLE IF EXISTS course_chapter;
+DROP TABLE IF EXISTS homework_submission;
+DROP TABLE IF EXISTS homework;
+DROP TABLE IF EXISTS user_class;
+DROP TABLE IF EXISTS class;
 DROP TABLE IF EXISTS course;
 DROP TABLE IF EXISTS user_asset;
 DROP TABLE IF EXISTS announcement;
@@ -362,7 +369,7 @@ CREATE TABLE homework (
     id          INT           AUTO_INCREMENT PRIMARY KEY COMMENT '作业ID',
     title       VARCHAR(128)  NOT NULL COMMENT '作业标题',
     content     TEXT          NOT NULL COMMENT '作业内容',
-    class_id    INT           NOT NULL COMMENT '所属班级ID',
+    class_id    INT           DEFAULT NULL COMMENT '所属班级ID（班级模块未实现前允许为空）',
     teacher_id  INT           NOT NULL COMMENT '发布教师ID',
     deadline    DATETIME      NOT NULL COMMENT '截止时间',
     create_time DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -449,5 +456,35 @@ CREATE TABLE oj_submission (
     INDEX idx_oj_submission_student (student_id),
     INDEX idx_oj_submission_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ提交记录表';
+
+-- ============================================================
+-- 班级管理模块
+-- ============================================================
+
+CREATE TABLE class (
+    id          INT           AUTO_INCREMENT PRIMARY KEY COMMENT '班级ID',
+    course_id   INT           NOT NULL COMMENT '所属课程ID',
+    teacher_id  INT           NOT NULL COMMENT '教师ID',
+    class_name  VARCHAR(128)  NOT NULL COMMENT '班级名称',
+    invite_code VARCHAR(6)    NOT NULL UNIQUE COMMENT '6位邀请码',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    CONSTRAINT fk_class_course FOREIGN KEY (course_id) REFERENCES course (id),
+    CONSTRAINT fk_class_teacher FOREIGN KEY (teacher_id) REFERENCES user (id),
+    INDEX idx_class_course (course_id),
+    INDEX idx_class_invite_code (invite_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='班级表';
+
+CREATE TABLE user_class (
+    id        INT       AUTO_INCREMENT PRIMARY KEY COMMENT 'ID',
+    user_id   INT       NOT NULL COMMENT '学生ID',
+    class_id  INT       NOT NULL COMMENT '班级ID',
+    join_time DATETIME  DEFAULT CURRENT_TIMESTAMP COMMENT '加入时间',
+    UNIQUE KEY uk_user_class (user_id, class_id),
+    CONSTRAINT fk_uc_user FOREIGN KEY (user_id) REFERENCES user (id),
+    CONSTRAINT fk_uc_class FOREIGN KEY (class_id) REFERENCES class (id),
+    INDEX idx_uc_user (user_id),
+    INDEX idx_uc_class (class_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='学生班级关联表';
 
 SET FOREIGN_KEY_CHECKS = 1;

@@ -17,6 +17,7 @@ const isExpanded = computed(() => isHovered.value)
 const menuItems = computed(() => [
   { path: '/student/home', icon: 'House', label: '首页' },
   { path: '/student/courses', icon: 'Reading', label: '课程中心' },
+  { path: '/student/join-class', icon: 'CirclePlus', label: '加入班级' },
   { path: '/student/challenges', icon: 'GoldMedal', label: '闯关学习' },
   { path: '/student/lab', icon: 'Cpu', label: '算法演示' },
   { path: '/student/oj', icon: 'Monitor', label: '在线评测' },

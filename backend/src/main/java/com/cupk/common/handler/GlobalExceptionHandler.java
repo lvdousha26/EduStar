@@ -6,8 +6,10 @@ import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.common.infrastructure.Result;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -56,6 +58,16 @@ public class GlobalExceptionHandler {
         return Result.fail(ErrorCode.BAD_REQUEST, "缺少必要参数: " + ex.getParameterName());
     }
 
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> handleMessageNotReadable(HttpMessageNotReadableException ex) {
+        String msg = ex.getMessage();
+        if (msg != null && msg.contains("LocalDateTime")) {
+            return Result.fail(ErrorCode.BAD_REQUEST, "日期格式不正确，请使用 yyyy-MM-ddTHH:mm:ss 格式");
+        }
+        return Result.fail(ErrorCode.BAD_REQUEST, "请求参数格式错误，请检查输入");
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleIllegalArgument(IllegalArgumentException ex) {
@@ -66,6 +78,16 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.OK)
     public Result<Void> handleBusiness(BusinessException ex) {
         return Result.fail(ex.getErrorCode(), ex.getMessage());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> handleDataIntegrity(DataIntegrityViolationException ex) {
+        String msg = ex.getMostSpecificCause().getMessage();
+        if (msg != null && msg.contains("class_id")) {
+            return Result.fail(ErrorCode.BAD_REQUEST, "班级模块尚未实现，请先执行 ALTER TABLE 将 homework.class_id 改为允许 NULL");
+        }
+        return Result.fail(ErrorCode.BAD_REQUEST, "数据完整性约束冲突: " + (msg != null ? msg : ex.getMessage()));
     }
 
     @ExceptionHandler(DuplicateKeyException.class)

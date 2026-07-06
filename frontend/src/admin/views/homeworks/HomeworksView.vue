@@ -41,7 +41,7 @@ const form = reactive({
 const formRules = {
   title: [{ required: true, message: '请输入作业标题', trigger: 'blur' }],
   content: [{ required: true, message: '请输入作业内容', trigger: 'blur' }],
-  classId: [{ required: true, message: '请选择班级', trigger: 'change' }],
+  // 班级模块尚未实现，班级选择改为可选
   deadline: [{ required: true, message: '请选择截止时间', trigger: 'change' }],
 }
 
@@ -55,9 +55,9 @@ const statusText = computed(() => {
 
 async function fetchClasses() {
   try {
-    const res = await request.get('/admin/classes', { silent: true })
+    const res = await request.get('/admin/classes')
     classOptions.value = res.data || []
-  } catch { /* 班级接口暂未实现，静默处理 */ }
+  } catch { /* 班级模块尚未完整实现，静默处理 */ }
 }
 
 async function fetchItems() {
@@ -223,7 +223,7 @@ onMounted(() => {
         <el-table-column prop="title" label="作业标题" min-width="140" show-overflow-tooltip />
         <el-table-column prop="className" label="班级" width="120">
           <template #default="{ row }">
-            {{ row.className || `班级${row.classId}` }}
+            {{ row.className || (row.classId ? `班级${row.classId}` : '未指定') }}
           </template>
         </el-table-column>
         <el-table-column prop="teacherName" label="教师" width="100" />
@@ -270,8 +270,8 @@ onMounted(() => {
             placeholder="请输入作业内容"
           />
         </el-form-item>
-        <el-form-item label="所属班级" prop="classId">
-          <el-select v-model="form.classId" placeholder="请选择班级" style="width: 100%">
+        <el-form-item label="所属班级">
+          <el-select v-model="form.classId" placeholder="暂不选择（班级模块开发中）" clearable style="width: 100%">
             <el-option
               v-for="c in classOptions"
               :key="c.id"

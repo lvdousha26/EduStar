@@ -213,6 +213,12 @@ const routes = [
         component: () => import('@/student/views/profile/ProfileView.vue'),
         meta: { title: '个人中心' },
       },
+      {
+        path: 'join-class',
+        name: 'StudentJoinClass',
+        component: () => import('@/student/views/classes/JoinClassView.vue'),
+        meta: { title: '加入班级' },
+      },
     ],
   },
   {
@@ -260,15 +266,6 @@ router.beforeEach(async (to, from) => {
   }
 
   if (isAuthRoute && token) {
-    // DEV 模式：存在非 mock 的旧 token 时直接替换，避免走真实 API 导致 401 闪现
-    if (import.meta.env.DEV && token !== 'dev-mock-token') {
-      const { setAccessToken, setRefreshToken } = await import('@/shared/utils/auth')
-      setAccessToken('dev-mock-token')
-      setRefreshToken('dev-mock-refresh')
-      window.location.reload()
-      return
-    }
-
     const auth = useAuthStore()
     if (auth.roles.length === 0) {
       try {
