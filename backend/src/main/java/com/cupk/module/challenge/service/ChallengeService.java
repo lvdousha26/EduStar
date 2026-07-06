@@ -33,6 +33,10 @@ public class ChallengeService {
         List<LevelMapVO.ChapterWithLevels> chapterList = new ArrayList<>();
         for (Chapter chapter : chapters) {
             List<Level> levels = levelService.listByChapter(chapter.getId());
+            // 跳过没有关卡的章节（学生端不需要展示空章节）
+            if (levels.isEmpty()) {
+                continue;
+            }
             List<LevelNodeVO> levelNodes = levels.stream()
                     .map(level -> buildLevelNode(userId, level))
                     .collect(Collectors.toList());
