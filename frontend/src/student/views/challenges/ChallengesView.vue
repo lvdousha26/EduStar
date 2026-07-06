@@ -1,21 +1,35 @@
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, watch, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Money, Clock, Medal, Star, Lock, VideoPlay, Folder } from '@element-plus/icons-vue'
 import { useAiStore } from '@/stores/ai'
 import request from '@/shared/utils/request'
 
 const router = useRouter()
+const route = useRoute()
 const aiStore = useAiStore()
 const loading = ref(false)
 const mapData = ref(null)
 const assets = ref(null)
-const selectedCourse = ref(1)
+const selectedCourse = ref(null)
 
-const courses = ref([
-  { id: 1, name: '数据结构' }
-])
+const courses = ref([])
+
+async function fetchCourses() {
+  try {
+    const res = await request.get('/courses/with-challenges')
+    courses.value = res.data || []
+    // 优先从 URL 参数读取 courseId
+    const queryCourseId = route.query.courseId ? Number(route.query.courseId) : null
+    const exists = courses.value.some(c => c.id === queryCourseId)
+    if (exists) {
+      selectedCourse.value = queryCourseId
+    } else if (courses.value.length > 0) {
+      selectedCourse.value = courses.value[0].id
+    }
+  } catch { /* ignore */ }
+}
 
 async function fetchAssets() {
   try {
@@ -55,9 +69,14 @@ function handleAiHelp() {
   aiStore.sendMessage('我在闯关答题中遇到了困难，请给我一些解题思路引导，不要直接给出答案。')
 }
 
-onMounted(() => {
+onMounted(async () => {
   fetchAssets()
+  await fetchCourses()
   fetchMap()
+})
+
+watch(selectedCourse, () => {
+  if (selectedCourse.value) fetchMap()
 })
 </script>
 

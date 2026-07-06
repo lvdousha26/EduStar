@@ -1,0 +1,15 @@
+/**
+ * 执行阶段枚举。
+ *
+ * 管线顺序：CLEAN → EVENT → COMPONENTS → PHYSICS → UPDATE → COLLISION → CONSTRAINT → RENDER
+ */
+export const UpdateStage = Object.freeze({
+  CLEAN: 'CLEAN',
+  EVENT: 'EVENT',
+  COMPONENTS: 'COMPONENTS',
+  PHYSICS: 'PHYSICS',
+  UPDATE: 'UPDATE',
+  COLLISION: 'COLLISION',
+  CONSTRAINT: 'CONSTRAINT',
+  RENDER: 'RENDER'
+})

@@ -1,49 +1,72 @@
 CREATE DATABASE IF NOT EXISTS edu_star;
 USE edu_star;
 
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- ============================================================
+-- 先统一 DROP（子表在前，避免外键报错）
+-- ============================================================
+DROP TABLE IF EXISTS forum_comment;
+DROP TABLE IF EXISTS forum_post;
+DROP TABLE IF EXISTS user_like_record;
+DROP TABLE IF EXISTS ai_chat_message;
+DROP TABLE IF EXISTS ai_chat_session;
+DROP TABLE IF EXISTS ai_payment_order;
+DROP TABLE IF EXISTS private_message;
+DROP TABLE IF EXISTS user_level_progress;
+DROP TABLE IF EXISTS level_question;
+DROP TABLE IF EXISTS course_level;
+DROP TABLE IF EXISTS course_chapter;
+DROP TABLE IF EXISTS course;
+DROP TABLE IF EXISTS user_asset;
+DROP TABLE IF EXISTS announcement;
+DROP TABLE IF EXISTS file_metadata;
+DROP TABLE IF EXISTS banner;
+DROP TABLE IF EXISTS scene_file;
 DROP TABLE IF EXISTS user_role;
 DROP TABLE IF EXISTS user;
 DROP TABLE IF EXISTS sys_role;
 
+-- ============================================================
+-- 基础表
+-- ============================================================
+
 CREATE TABLE sys_role (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id        INT         AUTO_INCREMENT PRIMARY KEY,
     role_name VARCHAR(64) NOT NULL
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统角色表';
 
 CREATE TABLE user (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    username VARCHAR(64) NOT NULL,
-    password VARCHAR(64) NOT NULL,
-    real_name VARCHAR(64),
-    phone VARCHAR(64),
-    email VARCHAR(64) UNIQUE,
-    major VARCHAR(64),
-    subject VARCHAR(64),
-    avatar_url VARCHAR(256),
-    signature VARCHAR(200) COMMENT '个性签名',
-    cover_image VARCHAR(500) COMMENT '个人主页背景图URL',
-    status INT,
+    id              INT          AUTO_INCREMENT PRIMARY KEY,
+    username        VARCHAR(64)  NOT NULL,
+    password        VARCHAR(64)  NOT NULL,
+    real_name       VARCHAR(64),
+    phone           VARCHAR(64),
+    email           VARCHAR(64)  UNIQUE,
+    major           VARCHAR(64),
+    subject         VARCHAR(64),
+    avatar_url      VARCHAR(256),
+    signature       VARCHAR(200) COMMENT '个性签名',
+    cover_image     VARCHAR(500) COMMENT '个人主页背景图URL',
+    ai_unlocked     TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'AI功能是否已解锁：0=未解锁，1=已解锁',
+    status          INT,
     last_login_time DATETIME,
-    create_time DATETIME,
-    update_time DATETIME
-);
+    create_time     DATETIME,
+    update_time     DATETIME
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
 
 CREATE TABLE user_role (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id      INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL UNIQUE,
     role_id INT NOT NULL,
     CONSTRAINT fk_user_role_user FOREIGN KEY (user_id) REFERENCES user (id),
     CONSTRAINT fk_user_role_role FOREIGN KEY (role_id) REFERENCES sys_role (id)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户角色关联表';
+
 -- ============================================================
 -- AI 助手模块
 -- ============================================================
 
--- 用户表新增 AI 解锁标记
-ALTER TABLE `user` ADD COLUMN `ai_unlocked` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'AI功能是否已解锁：0=未解锁，1=已解锁';
-
--- AI 付费订单表
-DROP TABLE IF EXISTS ai_payment_order;
 CREATE TABLE ai_payment_order (
     id          INT            AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
     order_no    VARCHAR(32)    NOT NULL UNIQUE COMMENT '订单号',
@@ -58,8 +81,6 @@ CREATE TABLE ai_payment_order (
     INDEX idx_user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI付费订单表';
 
--- AI 会话表
-DROP TABLE IF EXISTS ai_chat_session;
 CREATE TABLE ai_chat_session (
     id          INT            AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
     user_id     INT            NOT NULL COMMENT '所属学生ID',
@@ -71,8 +92,6 @@ CREATE TABLE ai_chat_session (
     INDEX idx_user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI会话表';
 
--- AI 消息表
-DROP TABLE IF EXISTS ai_chat_message;
 CREATE TABLE ai_chat_message (
     id          INT            AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
     session_id  INT            NOT NULL COMMENT '所属会话ID',
@@ -84,9 +103,9 @@ CREATE TABLE ai_chat_message (
     INDEX idx_session_id (session_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI消息表';
 
+-- ============================================================
 -- Banner 轮播图表
 -- ============================================================
-DROP TABLE IF EXISTS banner;
 
 CREATE TABLE banner (
     id          INT           AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
@@ -107,6 +126,7 @@ CREATE TABLE banner (
 -- ============================================================
 -- 公告表
 -- ============================================================
+
 CREATE TABLE announcement (
     id INT PRIMARY KEY AUTO_INCREMENT,
     title VARCHAR(256) NOT NULL COMMENT '公告标题',
@@ -124,7 +144,6 @@ CREATE TABLE announcement (
 -- ============================================================
 -- 文件元数据表
 -- ============================================================
-DROP TABLE IF EXISTS file_metadata;
 
 CREATE TABLE file_metadata (
     id             BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
@@ -150,9 +169,6 @@ CREATE TABLE file_metadata (
 -- ============================================================
 -- 论坛表
 -- ============================================================
-DROP TABLE IF EXISTS forum_comment;
-DROP TABLE IF EXISTS forum_post;
-DROP TABLE IF EXISTS user_like_record;
 
 CREATE TABLE forum_post (
     id            BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT '帖子ID',
@@ -199,14 +215,33 @@ CREATE TABLE user_like_record (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户点赞记录表';
 
 -- ============================================================
+-- 课程模块
+-- ============================================================
+
+CREATE TABLE course (
+    id            INT           AUTO_INCREMENT PRIMARY KEY COMMENT '课程ID',
+    name          VARCHAR(128)  NOT NULL COMMENT '课程名称',
+    teacher_id    INT           NOT NULL COMMENT '授课教师ID',
+    class_id      INT           DEFAULT NULL COMMENT '关联班级ID',
+    description   TEXT          DEFAULT NULL COMMENT '课程介绍',
+    credits       INT           DEFAULT 0 COMMENT '学分',
+    hours         INT           DEFAULT 0 COMMENT '课时',
+    tags          VARCHAR(256)  DEFAULT NULL COMMENT '课程标签（逗号分隔）',
+    cover_image   VARCHAR(500)  DEFAULT NULL COMMENT '封面图URL',
+    status        TINYINT(1)    DEFAULT 1 COMMENT '上下架状态 1=上架 0=下架',
+    student_count INT           DEFAULT 0 COMMENT '学习人数',
+    rating        DECIMAL(2,1)  DEFAULT 0.0 COMMENT '评分',
+    create_time   DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time   DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    CONSTRAINT fk_course_teacher FOREIGN KEY (teacher_id) REFERENCES user (id),
+    INDEX idx_course_teacher (teacher_id),
+    INDEX idx_course_status (status),
+    INDEX idx_course_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='课程表';
+
 -- ============================================================
 -- 闯关学习模块
 -- ============================================================
-DROP TABLE IF EXISTS user_level_progress;
-DROP TABLE IF EXISTS level_question;
-DROP TABLE IF EXISTS course_level;
-DROP TABLE IF EXISTS course_chapter;
-DROP TABLE IF EXISTS user_asset;
 
 CREATE TABLE course_chapter (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -277,7 +312,6 @@ CREATE TABLE user_asset (
 -- ============================================================
 -- 私信表
 -- ============================================================
-DROP TABLE IF EXISTS private_message;
 
 CREATE TABLE private_message (
     id          BIGINT        AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
@@ -292,3 +326,32 @@ CREATE TABLE private_message (
     CONSTRAINT fk_msg_sender FOREIGN KEY (sender_id) REFERENCES user (id),
     CONSTRAINT fk_msg_receiver FOREIGN KEY (receiver_id) REFERENCES user (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='私信消息表';
+
+-- ============================================================
+-- 算法场景 JS 文件管理表
+-- ============================================================
+
+CREATE TABLE scene_file (
+    id           BIGINT       AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    file_name    VARCHAR(255) NOT NULL COMMENT '显示文件名（如 bubble-sort.scene.js）',
+    stored_name  VARCHAR(128) NOT NULL COMMENT '存储文件名',
+    file_size    BIGINT       DEFAULT 0 COMMENT '文件大小（字节）',
+    file_url     VARCHAR(500) COMMENT 'JS 文件访问 URL',
+    scene_group  VARCHAR(100) COMMENT '场景分组（从 meta.group 解析）',
+    scene_id     VARCHAR(100) COMMENT '场景唯一标识（从 meta.id 解析）',
+    scene_name   VARCHAR(200) COMMENT '场景名称（从 meta.name 解析）',
+    hint         VARCHAR(500) COMMENT '提示文字（从 meta.hint 解析）',
+    input_type   VARCHAR(50)  COMMENT '输入类型（从 meta.input.type 解析）',
+    input_config TEXT         COMMENT '输入配置 JSON（从 meta.input 解析的完整 input 对象）',
+    status       TINYINT(1)   DEFAULT 1 COMMENT '状态：1=启用 0=禁用',
+    deleted      TINYINT(1)   DEFAULT 0 COMMENT '逻辑删除：0=未删除 1=已删除',
+    create_time  DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    update_time  DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_stored_name (stored_name),
+    INDEX idx_scene_group (scene_group),
+    INDEX idx_scene_id (scene_id),
+    INDEX idx_status (status),
+    INDEX idx_deleted (deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='算法场景 JS 文件表';
+
+SET FOREIGN_KEY_CHECKS = 1;

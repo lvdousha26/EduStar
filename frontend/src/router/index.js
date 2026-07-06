@@ -118,6 +118,12 @@ const routes = [
         meta: { title: '课程中心' },
       },
       {
+        path: 'course/:id',
+        name: 'StudentCourseDetail',
+        component: () => import('@/student/views/courses/CourseDetailView.vue'),
+        meta: { title: '课程详情' },
+      },
+      {
         path: 'challenges/:levelId',
         name: 'StudentChallengePlay',
         component: () => import('@/student/views/challenges/ChallengePlayView.vue'),
@@ -128,6 +134,12 @@ const routes = [
         name: 'StudentChallenges',
         component: () => import('@/student/views/challenges/ChallengesView.vue'),
         meta: { title: '闯关学习' },
+      },
+      {
+        path: 'lab',
+        name: 'StudentLab',
+        component: () => import('@/student/views/lab/LabView.vue'),
+        meta: { title: '算法演示' },
       },
       {
         path: 'messages',
