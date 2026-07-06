@@ -15,7 +15,7 @@ const countdown = ref(0)
 let timer = null
 
 function startCountdown() {
-  countdown.value = 60
+  countdown.value = 300
   sendingCode.value = true
   timer = setInterval(() => {
     countdown.value--
@@ -31,12 +31,13 @@ async function handleSendCode(email) {
     ElMessage.warning('请先输入邮箱')
     return
   }
+  sendingCode.value = true
   try {
     await request.post('/auth/send-verify-code', { email, purpose: 'REGISTER' })
     ElMessage.success('验证码已发送')
     startCountdown()
   } catch {
-    // 错误由拦截器处理
+    sendingCode.value = false
   }
 }
 

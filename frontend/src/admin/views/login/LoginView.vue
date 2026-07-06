@@ -56,17 +56,16 @@ async function handleSendCode(email) {
   try {
     await auth.sendVerifyCode(email, 'TEACHER_REGISTER')
     ElMessage.success('验证码已发送')
-    countdown.value = 60
+    countdown.value = 300
     countdownTimer = setInterval(() => {
       countdown.value--
       if (countdown.value <= 0) {
         clearInterval(countdownTimer)
         countdownTimer = null
+        sendingCode.value = false
       }
     }, 1000)
   } catch {
-    // 错误由拦截器处理
-  } finally {
     sendingCode.value = false
   }
 }
