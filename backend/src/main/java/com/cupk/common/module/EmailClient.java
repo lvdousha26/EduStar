@@ -20,7 +20,7 @@ public class EmailClient {
 
     public void sendEmail(String code, EmailRequest emailRequest) {
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(mailFrom);
+        message.setFrom("EduStar <" + mailFrom + ">");
         message.setTo(emailRequest.getEmail());
         message.setSubject("EduStar 验证码");
         message.setText("您的验证码为：" + code + "，有效期5分钟，请勿泄露。");
