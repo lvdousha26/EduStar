@@ -2,7 +2,7 @@
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft, ChatDotSquare } from '@element-plus/icons-vue'
+import { ArrowLeft, ChatDotSquare, View } from '@element-plus/icons-vue'
 import { marked } from 'marked'
 import hljs from 'highlight.js'
 import DOMPurify from 'dompurify'
@@ -27,6 +27,20 @@ function renderMarkdown(text) {
   return DOMPurify.sanitize(marked(text))
 }
 
+const categoryLabelMap = {
+  study: '学习交流',
+  share: '经验分享',
+  question: '问题求助',
+  general: '其他',
+}
+
+const categoryClassMap = {
+  study: 'cat-study',
+  share: 'cat-share',
+  question: 'cat-question',
+  general: 'cat-general',
+}
+
 const post = ref(null)
 const loading = ref(false)
 
@@ -40,10 +54,10 @@ const replyTarget = ref(null)
 const submittingComment = ref(false)
 
 function startReply(comment) {
-  commentForm.parentId = comment.id
-  commentForm.replyToUserId = comment.authorId
+  commentForm.parentId = comment ? comment.id : null
+  commentForm.replyToUserId = comment ? comment.authorId : null
   commentForm.content = ''
-  replyTarget.value = comment
+  replyTarget.value = comment || null
   nextTick(() => {
     const el = document.getElementById('reply-input')
     if (el) el.focus()
@@ -63,7 +77,7 @@ async function fetchPost() {
     const id = route.params.id
     const res = await request.get(`/forum/posts/${id}`)
     post.value = res.data
-    request.post(`/forum/posts/${id}/view`)
+    request.post(`/forum/posts/${id}/view`, null, { silent: true })
   } finally {
     loading.value = false
   }
@@ -77,9 +91,7 @@ async function handleLike() {
     })
     post.value.liked = res.data
     post.value.likeCount += res.data ? 1 : -1
-  } catch {
-    // ignore
-  }
+  } catch { /* 静默 */ }
 }
 
 async function handleCommentLike(comment) {
@@ -90,9 +102,7 @@ async function handleCommentLike(comment) {
     })
     comment.liked = res.data
     comment.likeCount += res.data ? 1 : -1
-  } catch {
-    // ignore
-  }
+  } catch { /* 静默 */ }
 }
 
 async function handleSubmitComment() {
@@ -104,8 +114,8 @@ async function handleSubmitComment() {
   try {
     await request.post(`/forum/posts/${post.value.id}/comments`, {
       content: commentForm.content,
-      parentId: commentForm.parentId,
-      replyToUserId: commentForm.replyToUserId,
+      parentId: commentForm.parentId || undefined,
+      replyToUserId: commentForm.replyToUserId || undefined,
     })
     ElMessage.success('评论发表成功')
     cancelReply()
@@ -125,13 +135,16 @@ async function handleDeleteComment(comment) {
     await request.delete(`/forum/comments/${comment.id}`)
     ElMessage.success('评论已删除')
     fetchPost()
-  } catch {
-    // cancelled
-  }
+  } catch { /* 取消 */ }
 }
 
 function goBack() {
   router.push('/student/forum')
+}
+
+function formatTime(time) {
+  if (!time) return ''
+  return time.replace('T', ' ').substring(0, 16)
 }
 
 onMounted(() => {
@@ -140,8 +153,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="page-container">
-    <!-- 返回 -->
+  <div class="detail-page">
     <div class="back-link" @click="goBack">
       <el-icon :size="16"><ArrowLeft /></el-icon>
       返回论坛列表
@@ -149,104 +161,114 @@ onMounted(() => {
 
     <div v-loading="loading">
       <template v-if="post">
-        <!-- 帖子正文 -->
-        <div class="glass-card post-detail">
+        <!-- 帖子正文卡片 -->
+        <div class="glass-card post-card">
           <div class="post-head">
+            <div class="head-top">
+              <span v-if="post.isPinned" class="pin-badge">置顶</span>
+              <span v-if="post.category" :class="['cat-badge', categoryClassMap[post.category] || 'cat-general']">
+                {{ categoryLabelMap[post.category] || post.category }}
+              </span>
+            </div>
             <h1 class="post-title">{{ post.title }}</h1>
             <div class="post-meta">
-              <span class="meta-author">
-                <el-avatar :src="post.authorAvatarUrl" :size="28" />
-                <span class="author-name">{{ post.authorName }}</span>
-              </span>
-              <span class="meta-info">
-                <el-tag v-if="post.isPinned" type="danger" size="small" effect="dark">置顶</el-tag>
-                <el-tag size="small" effect="plain">{{ post.category }}</el-tag>
-                <span>{{ post.createTime }}</span>
-                <span>{{ post.viewCount }} 次浏览</span>
-              </span>
+              <div class="meta-left">
+                <el-avatar :src="post.authorAvatarUrl" :size="32" />
+                <div class="meta-text">
+                  <span class="author-name">{{ post.authorName }}</span>
+                  <span class="meta-sub">
+                    {{ formatTime(post.createTime) }}
+                    · {{ post.viewCount }} 次浏览
+                    · {{ post.commentCount }} 条评论
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="post-content markdown-body" v-html="renderMarkdown(post.content)" />
+          <div class="post-body markdown-body" v-html="renderMarkdown(post.content)" />
 
           <div class="post-actions">
-            <el-button
-              :type="post.liked ? 'primary' : 'default'"
-              :icon="post.liked ? '&#x2714;' : ''"
-              size="small"
+            <span
+              :class="['like-btn', { liked: post.liked }]"
               @click="handleLike"
             >
-              点赞 {{ post.likeCount }}
-            </el-button>
-            <el-button size="small" @click="startReply({ id: null, authorId: null })">
-              <el-icon :size="14"><ChatDotSquare /></el-icon>
-              评论
-            </el-button>
+              <span class="like-icon">{{ post.liked ? '❤️' : '🤍' }}</span>
+              点赞 {{ post.likeCount || 0 }}
+            </span>
+            <span class="action-btn" @click="startReply(null)">
+              <el-icon :size="15"><ChatDotSquare /></el-icon>
+              回复
+            </span>
           </div>
         </div>
 
         <!-- 评论区 -->
-        <div class="comment-section">
-          <h3 class="section-title">评论 ({{ post.commentCount }})</h3>
+        <div class="comment-section glass-card">
+          <h3 class="section-title">评论 ({{ post.commentCount || 0 }})</h3>
 
           <div v-if="post.comments && post.comments.length > 0" class="comment-list">
             <div
               v-for="comment in post.comments"
               :key="comment.id"
-              class="comment-item"
-              :style="{ paddingLeft: comment.depth * 24 + 'px' }"
+              class="comment-wrap"
+              :style="{ paddingLeft: (comment.depth || 0) * 20 + 'px' }"
             >
-              <div class="comment-card" :class="{ deleted: comment.isDeleted }">
+              <div class="comment-item" :class="{ deleted: comment.isDeleted }">
                 <div class="comment-head">
-                  <span class="comment-author">
-                    <el-avatar :src="comment.authorAvatarUrl" :size="22" />
+                  <div class="comment-author">
+                    <el-avatar :src="comment.authorAvatarUrl" :size="24" />
                     <span class="author-name">{{ comment.authorName }}</span>
-                    <span v-if="comment.replyToUserName" class="reply-to">
-                      回复 @{{ comment.replyToUserName }}
+                    <span v-if="comment.replyToUserName" class="reply-hint">
+                      <el-icon :size="12"><ArrowLeft /></el-icon>
+                      {{ comment.replyToUserName }}
                     </span>
-                  </span>
-                  <span class="comment-time">{{ comment.createTime }}</span>
+                  </div>
+                  <span class="comment-time">{{ formatTime(comment.createTime) }}</span>
                 </div>
+
                 <div class="comment-body">
                   <template v-if="comment.isDeleted">
                     <span class="deleted-text">{{ comment.content }}</span>
                   </template>
                   <template v-else>
-                    <div class="markdown-body" v-html="renderMarkdown(comment.content)" />
+                    <div class="comment-md markdown-body" v-html="renderMarkdown(comment.content)" />
                   </template>
                 </div>
-                <div v-if="!comment.isDeleted" class="comment-actions">
-                  <el-button link size="small" @click="handleCommentLike(comment)">
-                    {{ comment.liked ? '已赞' : '点赞' }} {{ comment.likeCount }}
-                  </el-button>
-                  <el-button link size="small" @click="startReply(comment)">回复</el-button>
-                  <el-button link size="small" type="danger" @click="handleDeleteComment(comment)">删除</el-button>
+
+                <div v-if="!comment.isDeleted" class="comment-foot">
+                  <span class="foot-btn" @click="handleCommentLike(comment)">
+                    {{ comment.liked ? '❤️' : '🤍' }} {{ comment.likeCount || 0 }}
+                  </span>
+                  <span class="foot-btn" @click="startReply(comment)">回复</span>
+                  <span class="foot-btn danger" @click="handleDeleteComment(comment)">删除</span>
                 </div>
               </div>
             </div>
           </div>
-          <div v-else class="empty-comments">
-            <el-empty description="暂无评论，来发表第一条评论吧" :image-size="80" />
-          </div>
-        </div>
 
-        <!-- 评论输入区 -->
-        <div class="comment-input-wrapper">
-          <div v-if="replyTarget" class="reply-hint">
-            回复 @{{ replyTarget.authorName }}
-            <el-button link size="small" @click="cancelReply">取消</el-button>
+          <div v-else class="empty-comments">
+            <el-empty description="暂无评论，来发表第一条评论吧" :image-size="60" />
           </div>
-          <el-input
-            id="reply-input"
-            v-model="commentForm.content"
-            type="textarea"
-            :rows="3"
-            placeholder="写下你的评论...（支持 Markdown）"
-          />
-          <div class="comment-submit">
-            <el-button type="primary" :loading="submittingComment" @click="handleSubmitComment">
-              发表评论
-            </el-button>
+
+          <!-- 评论输入 -->
+          <div class="reply-box">
+            <div v-if="replyTarget" class="reply-target">
+              回复 <strong>{{ replyTarget.authorName }}</strong>
+              <span class="cancel-reply" @click="cancelReply">取消</span>
+            </div>
+            <el-input
+              id="reply-input"
+              v-model="commentForm.content"
+              type="textarea"
+              :rows="3"
+              placeholder="写下你的评论...（支持 Markdown 语法）"
+            />
+            <div class="reply-submit">
+              <el-button type="primary" :loading="submittingComment" @click="handleSubmitComment">
+                发表评论
+              </el-button>
+            </div>
           </div>
         </div>
       </template>
@@ -255,34 +277,67 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.detail-page {
+  padding: 24px 28px;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
 .back-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   font-size: 14px;
-  color: #333;
+  color: var(--color-text-secondary);
   cursor: pointer;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
+  transition: color var(--transition-fast);
 }
 
 .back-link:hover {
-  text-decoration: underline;
+  color: var(--color-text-primary);
 }
 
-.post-detail {
+/* 帖子卡片 */
+.post-card {
   padding: 28px 32px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-card);
 }
 
-.post-head {
-  margin-bottom: 20px;
+.head-top {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
 }
+
+.pin-badge {
+  padding: 1px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--color-danger);
+  border-radius: 4px;
+}
+
+.cat-badge {
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 4px;
+}
+
+.cat-study { background: #e8f4fd; color: #409eff; }
+.cat-share { background: #eafaee; color: #67c23a; }
+.cat-question { background: #fef0e6; color: #e6a23c; }
+.cat-general { background: #f0f0f0; color: #909399; }
 
 .post-title {
   font-size: 22px;
   font-weight: 700;
   color: var(--color-text-primary);
-  margin: 0 0 12px 0;
+  margin: 0 0 16px 0;
+  line-height: 1.4;
 }
 
 .post-meta {
@@ -291,65 +346,111 @@ onMounted(() => {
   justify-content: space-between;
 }
 
-.meta-author {
+.meta-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
+
+.meta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .author-name {
   font-size: 14px;
   font-weight: 500;
-  color: var(--color-text-regular);
+  color: var(--color-text-primary);
 }
 
-.meta-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--color-text-secondary);
+.meta-sub {
+  font-size: 12px;
+  color: var(--color-text-placeholder);
 }
 
-.post-content {
-  padding: 16px 0;
+.post-body {
+  padding: 20px 0;
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
-  margin-bottom: 16px;
+  margin: 20px 0;
 }
 
 .post-actions {
   display: flex;
-  gap: 8px;
+  gap: 12px;
+}
+
+.like-btn,
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  user-select: none;
+}
+
+.like-btn:hover,
+.action-btn:hover {
+  background: var(--bg-page);
+}
+
+.like-btn.liked {
+  color: var(--color-danger);
+}
+
+.like-icon {
+  font-size: 15px;
 }
 
 /* 评论区 */
 .comment-section {
-  margin-bottom: 20px;
+  padding: 24px 28px;
+  border-radius: var(--radius-card);
 }
 
 .section-title {
   font-size: 16px;
   font-weight: 600;
   color: var(--color-text-primary);
-  margin: 0 0 16px 0;
+  margin: 0 0 20px 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .comment-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
+  margin-bottom: 24px;
 }
 
-.comment-card {
-  padding: 14px 18px;
-  background: var(--color-bg-elevated, rgba(255, 255, 255, 0.6));
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
+.comment-wrap {
+  border-left: 2px solid transparent;
+  transition: border-color var(--transition-fast);
 }
 
-.comment-card.deleted {
-  opacity: 0.5;
+.comment-wrap:hover {
+  border-left-color: var(--color-border);
+}
+
+.comment-item {
+  padding: 12px 14px;
+  border-radius: 8px;
+  transition: background var(--transition-fast);
+}
+
+.comment-item:hover {
+  background: var(--bg-page);
+}
+
+.comment-item.deleted {
+  opacity: 0.45;
 }
 
 .comment-head {
@@ -362,13 +463,20 @@ onMounted(() => {
 .comment-author {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 8px;
 }
 
-.reply-to {
-  color: var(--color-text-secondary);
+.comment-author .author-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.reply-hint {
+  display: flex;
+  align-items: center;
+  gap: 3px;
   font-size: 12px;
+  color: var(--color-text-placeholder);
 }
 
 .comment-time {
@@ -378,8 +486,12 @@ onMounted(() => {
 
 .comment-body {
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--color-text-regular);
+}
+
+.comment-md {
+  font-size: 14px;
 }
 
 .deleted-text {
@@ -387,74 +499,108 @@ onMounted(() => {
   font-style: italic;
 }
 
-.comment-actions {
+.comment-foot {
   display: flex;
-  gap: 4px;
+  gap: 12px;
   margin-top: 8px;
 }
 
+.foot-btn {
+  font-size: 12px;
+  color: var(--color-text-placeholder);
+  cursor: pointer;
+  transition: color var(--transition-fast);
+  user-select: none;
+}
+
+.foot-btn:hover {
+  color: var(--color-text-secondary);
+}
+
+.foot-btn.danger:hover {
+  color: var(--color-danger);
+}
+
 .empty-comments {
-  padding: 40px 0;
+  padding: 32px 0;
 }
 
-/* 评论输入 */
-.comment-input-wrapper {
-  padding: 16px 0;
+/* 回复框 */
+.reply-box {
+  border-top: 1px solid var(--color-border);
+  padding-top: 16px;
 }
 
-.reply-hint {
+.reply-target {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin-bottom: 10px;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  margin-bottom: 8px;
 }
 
-.comment-submit {
+.cancel-reply {
+  font-size: 12px;
+  color: var(--color-text-placeholder);
+  cursor: pointer;
+}
+
+.cancel-reply:hover {
+  color: var(--color-danger);
+}
+
+.reply-submit {
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
 }
 
-/* Markdown rendering */
+/* Markdown */
 .markdown-body {
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 15px;
+  line-height: 1.75;
   color: var(--color-text-regular);
 }
 
 .markdown-body :deep(h1),
 .markdown-body :deep(h2),
 .markdown-body :deep(h3) {
-  margin-top: 16px;
-  margin-bottom: 8px;
+  margin-top: 20px;
+  margin-bottom: 10px;
+  font-weight: 600;
 }
 
 .markdown-body :deep(p) {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .markdown-body :deep(pre) {
   background: #f6f8fa;
-  border-radius: 6px;
-  padding: 12px 16px;
+  border-radius: 8px;
+  padding: 14px 18px;
   overflow-x: auto;
 }
 
 .markdown-body :deep(code) {
-  font-family: 'Consolas', 'Monaco', monospace;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
   font-size: 13px;
 }
 
 .markdown-body :deep(blockquote) {
-  border-left: 4px solid var(--color-border);
-  padding-left: 12px;
+  border-left: 3px solid var(--color-border);
+  padding: 4px 14px;
   color: var(--color-text-secondary);
-  margin: 8px 0;
+  margin: 10px 0;
 }
 
 .markdown-body :deep(img) {
   max-width: 100%;
+  border-radius: 6px;
+}
+
+.comment-md.markdown-body {
+  font-size: 14px;
+  line-height: 1.6;
 }
 </style>
