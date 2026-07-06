@@ -20,6 +20,7 @@ const levelFormRef = ref(null)
 const questionFormRef = ref(null)
 
 const levelForm = reactive({ levelName: '', sortOrder: 0, prerequisiteLevelId: null, requiredStars: 1, coinReward: 100 })
+const prerequisiteLevels = ref([])
 const questionForm = reactive({
   questionType: 'SINGLE_CHOICE', stem: '',
   optionA: '', optionB: '', optionC: '', optionD: '',
@@ -67,6 +68,8 @@ async function selectLevel(level) {
 
 // ==================== 关卡 CRUD ====================
 function openLevelDialog(editing, level) {
+  // 加载当前章节下已有关卡作为前置关卡选项
+  prerequisiteLevels.value = levels.value.filter(l => !editing || l.id !== level?.id)
   if (editing && level) {
     isEditing.value = true; editId.value = level.id
     levelForm.levelName = level.levelName; levelForm.sortOrder = level.sortOrder
@@ -177,31 +180,35 @@ onMounted(loadAllChapters)
 
       <div v-for="[courseName, chs] in groupedChapters" :key="courseName" style="margin-bottom: 12px;">
         <div class="course-group-header">{{ courseName }}</div>
-        <div
-          v-for="ch in chs" :key="ch.id"
-          class="tree-item chapter-item"
-          :class="{ active: activeChapter?.id === ch.id }"
-          @click="selectChapter(ch)"
-        >
-          <span>📁 {{ ch.chapterName }}</span>
-        </div>
-        <!-- 关卡子节点 -->
-        <div v-if="activeChapter && chs.some(c => c.id === activeChapter.id)" style="padding-left: 12px;">
+        <div v-for="ch in chs" :key="ch.id">
           <div
-            v-for="lv in levels"
-            :key="lv.id"
-            class="tree-item level-item"
-            :class="{ active: activeLevel?.id === lv.id }"
-            @click="selectLevel(lv)"
+            class="tree-item chapter-item"
+            :class="{ active: activeChapter?.id === ch.id }"
+            @click="selectChapter(ch)"
           >
-            <span>🎯 {{ lv.levelName }}</span>
-            <span class="tree-actions">
-              <el-button link size="small" @click.stop="openLevelDialog(true, lv)">✏️</el-button>
-              <el-button link size="small" @click.stop="deleteLevel(lv.id)">🗑️</el-button>
-            </span>
+            <span>📁 {{ ch.chapterName }}</span>
           </div>
-          <el-button size="small" style="width: 100%; margin-top: 4px;"
-            @click="openLevelDialog(false)">+ 新增关卡</el-button>
+          <!-- 关卡子节点，紧跟在当前章节下方 -->
+          <div v-if="activeChapter?.id === ch.id" style="padding-left: 12px;">
+            <div v-if="levels.length === 0" style="padding: 10px 0; font-size: 12px; color: var(--color-text-secondary); text-align: center;">
+              暂无关卡，点击下方按钮添加
+            </div>
+            <div
+              v-for="lv in levels"
+              :key="lv.id"
+              class="tree-item level-item"
+              :class="{ active: activeLevel?.id === lv.id }"
+              @click="selectLevel(lv)"
+            >
+              <span>🎯 {{ lv.levelName }}</span>
+              <span class="tree-actions">
+                <el-button link size="small" @click.stop="openLevelDialog(true, lv)">✏️</el-button>
+                <el-button link size="small" @click.stop="deleteLevel(lv.id)">🗑️</el-button>
+              </span>
+            </div>
+            <el-button size="small" style="width: 100%; margin-top: 4px;"
+              @click="openLevelDialog(false)">+ 新增关卡</el-button>
+          </div>
         </div>
       </div>
     </div>
@@ -256,6 +263,11 @@ onMounted(loadAllChapters)
       <el-form ref="levelFormRef" :model="levelForm" label-width="100px">
         <el-form-item label="关卡名称"><el-input v-model="levelForm.levelName" /></el-form-item>
         <el-form-item label="排序"><el-input-number v-model="levelForm.sortOrder" :min="0" /></el-form-item>
+        <el-form-item label="前置关卡">
+          <el-select v-model="levelForm.prerequisiteLevelId" placeholder="无（第一关）" clearable style="width: 100%">
+            <el-option v-for="pl in prerequisiteLevels" :key="pl.id" :label="pl.levelName" :value="pl.id" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="金币奖励"><el-input-number v-model="levelForm.coinReward" :min="0" /></el-form-item>
         <el-form-item label="所需星级"><el-input-number v-model="levelForm.requiredStars" :min="1" :max="3" /></el-form-item>
       </el-form>

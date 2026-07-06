@@ -29,6 +29,20 @@ public class LevelService {
         if (level.getSortOrder() == null) level.setSortOrder(0);
         if (level.getRequiredStars() == null) level.setRequiredStars(1);
         if (level.getCoinReward() == null) level.setCoinReward(0);
+        // 未指定前置关卡时，自动设为同章节内最后一个关卡（实现连续解锁链）
+        if (level.getPrerequisiteLevelId() == null || level.getPrerequisiteLevelId() <= 0) {
+            List<Level> existing = listByChapter(level.getChapterId());
+            if (existing != null && !existing.isEmpty()) {
+                Level last = existing.stream()
+                    .max((a, b) -> Integer.compare(
+                        a.getSortOrder() != null ? a.getSortOrder() : 0,
+                        b.getSortOrder() != null ? b.getSortOrder() : 0))
+                    .orElse(null);
+                if (last != null) {
+                    level.setPrerequisiteLevelId(last.getId());
+                }
+            }
+        }
         levelMapper.insert(level);
         return level;
     }
