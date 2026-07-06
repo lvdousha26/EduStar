@@ -387,4 +387,30 @@ CREATE TABLE homework_submission (
     INDEX idx_submission_student (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='作业提交表';
 
+CREATE TABLE class (
+    id          INT           AUTO_INCREMENT PRIMARY KEY COMMENT '班级ID',
+    course_id   INT           NOT NULL COMMENT '所属课程ID',
+    teacher_id  INT           NOT NULL COMMENT '教师ID',
+    class_name  VARCHAR(128)  NOT NULL COMMENT '班级名称',
+    invite_code VARCHAR(6)    NOT NULL UNIQUE COMMENT '6位邀请码',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    CONSTRAINT fk_class_course FOREIGN KEY (course_id) REFERENCES course (id),
+    CONSTRAINT fk_class_teacher FOREIGN KEY (teacher_id) REFERENCES user (id),
+    INDEX idx_class_course (course_id),
+    INDEX idx_class_invite_code (invite_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='班级表';
+
+CREATE TABLE user_class (
+    id        INT       AUTO_INCREMENT PRIMARY KEY COMMENT 'ID',
+    user_id   INT       NOT NULL COMMENT '学生ID',
+    class_id  INT       NOT NULL COMMENT '班级ID',
+    join_time DATETIME  DEFAULT CURRENT_TIMESTAMP COMMENT '加入时间',
+    UNIQUE KEY uk_user_class (user_id, class_id),
+    CONSTRAINT fk_uc_user FOREIGN KEY (user_id) REFERENCES user (id),
+    CONSTRAINT fk_uc_class FOREIGN KEY (class_id) REFERENCES class (id),
+    INDEX idx_uc_user (user_id),
+    INDEX idx_uc_class (class_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='学生班级关联表';
+
 SET FOREIGN_KEY_CHECKS = 1;
