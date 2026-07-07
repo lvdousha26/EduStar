@@ -12,8 +12,12 @@ import StatCard from '@/shared/components/StatCard.vue'
 import CourseCard from '@/shared/components/CourseCard.vue'
 import HomeBanner from '@/student/components/HomeBanner.vue'
 import request from '@/shared/utils/request'
+import { dashboardMock } from '@/shared/mock/visualizationMock'
 
 const router = useRouter()
+const homeMock = dashboardMock.home
+const homeHeatmapNote = '数据来源：统一 mock 文件 / frontend/src/shared/mock/visualizationMock.js'
+const homeHeatmapValues = dashboardMock.heatmap.home
 
 onMounted(() => { fetchNotices(); fetchAssets(); fetchPendingLevels(); fetchRecommendCourses(); fetchTrendCourses() })
 
@@ -53,25 +57,9 @@ async function fetchPendingLevels() {
 }
 
 // --- 区块3: 推荐Tab ---
-const recommendTabs = ['最受欢迎', '最近上新', '与你匹配']
 const activeRecommendTab = ref('最受欢迎')
 const recommendCourses = ref([])
 const recommendLoading = ref(false)
-
-const colorPool = [
-  'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-  'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
-  'linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%)',
-  'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-  'linear-gradient(135deg, #e040fb 0%, #ff6e40 100%)',
-  'linear-gradient(135deg, #00bfa5 0%, #546e7a 100%)',
-  'linear-gradient(135deg, #2e7d32 0%, #1565c0 100%)',
-  'linear-gradient(135deg, #e65100 0%, #ff6d00 100%)',
-  'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-  'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-  'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
-  'linear-gradient(135deg, #fccb90 0%, #d57eeb 100%)',
-]
 
 function mapCourses(apiCourses) {
   return (apiCourses || []).map((c, i) => ({
@@ -111,18 +99,14 @@ watch(activeRecommendTab, () => {
 
 
 // --- 区块4: 热门分类 ---
-const categories = [
-  { icon: 'Monitor', label: '编程', color: '#409eff' },
-  { icon: 'Cpu', label: 'AI', color: '#67c23a' },
-  { icon: 'DataBoard', label: '数据', color: '#e6a23c' },
-  { icon: 'Finished', label: '数学', color: '#f56c6c' },
-  { icon: 'Connection', label: '网络', color: '#909399' },
-  { icon: 'Brush', label: '设计', color: '#8e44ad' },
-  { icon: 'Notebook', label: '英语', color: '#2ecc71' },
-]
+const recommendTabs = homeMock.recommendTabs
+const trendTabs = homeMock.trendTabs
+const categories = homeMock.categories
+const colorPool = homeMock.colorPool
+
+
 
 // --- 区块5: 学习趋势 ---
-const trendTabs = ['数据结构', 'AI热门', '编程实战']
 const activeTrendTab = ref('数据结构')
 const trendCourses = ref([])
 const trendLoading = ref(false)
@@ -330,7 +314,8 @@ async function fetchNotices() {
         <h3 class="section-title">{{ thisMonth + 1 }}月学习热力图</h3>
         <a class="link-more" @click="router.push('/student/heatmap')">查看完整热力图 →</a>
       </div>
-      <LearningHeatmap :values="heatValues" />
+      <p class="mock-note">{{ homeHeatmapNote }}</p>
+      <LearningHeatmap :values="homeHeatmapValues" />
     </section>
 
     <!-- 区块9: 最新公告 -->
@@ -362,6 +347,11 @@ async function fetchNotices() {
 </template>
 
 <style scoped>
+.mock-note {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
 .home-page {
   max-width: 1280px;
   margin: 0 auto;

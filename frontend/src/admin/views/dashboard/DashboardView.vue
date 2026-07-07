@@ -1,10 +1,12 @@
-<script setup>
-import { ref, onMounted } from 'vue'
+﻿<script setup>
+import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import {
   User, DataAnalysis, Coin, Notebook, Bell, ShoppingCart, ChatDotRound,
 } from '@element-plus/icons-vue'
+import * as echarts from 'echarts'
 import StatCard from '@/shared/components/StatCard.vue'
 import request from '@/shared/utils/request'
+import { dashboardMock } from '@/shared/mock/visualizationMock'
 
 const stats = ref([
   { icon: User, label: '学生总数', value: 0, color: '#409eff' },
@@ -18,6 +20,328 @@ const stats = ref([
 const isLoading = ref(true)
 const recentOrders = ref([])
 const weeklyStats = ref([])
+
+const dashboardData = dashboardMock.dashboard
+
+const vizMonthlyUsers = dashboardData.monthlyUsers
+const vizDailyActive = dashboardData.dailyActive
+const vizPaidVsFree = dashboardData.paidVsFree
+const vizClassDistribution = dashboardData.classDistribution
+
+const vizPaidRate = Math.round(
+    (vizPaidVsFree[0].value / vizPaidVsFree.reduce((sum, item) => sum + item.value, 0)) * 100
+)
+
+const weeklyStatsMock = dashboardData.weeklyStats
+
+const monthlyUsersChartRef = ref(null)
+const dailyActiveChartRef = ref(null)
+const paidRateChartRef = ref(null)
+const classDistributionChartRef = ref(null)
+const chartInstances = []
+const createChart = (el, option) => {
+  if (!el) return null
+  const instance = echarts.init(el, null, { renderer: 'canvas' })
+  instance.setOption({
+    animationDuration: 1200,
+    animationDurationUpdate: 800,
+    animationEasing: 'cubicOut',
+    animationEasingUpdate: 'cubicOut',
+    ...option,
+  })
+  chartInstances.push(instance)
+  return instance
+}
+
+const initCharts = async () => {
+  await nextTick()
+
+  createChart(monthlyUsersChartRef.value, {
+    grid: { left: 8, right: 12, top: 20, bottom: 10, containLabel: true },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: 'rgba(15,23,42,0.94)',
+      borderWidth: 0,
+      padding: [10, 12],
+      textStyle: { color: '#fff' },
+    },
+    xAxis: {
+      type: 'category',
+      data: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+      boundaryGap: true,
+      axisLine: { lineStyle: { color: 'rgba(148,163,184,0.22)' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#94a3b8', fontSize: 11, interval: 0 },
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { color: '#94a3b8', fontSize: 11 },
+      splitLine: { lineStyle: { color: 'rgba(148,163,184,0.12)', type: 'dashed' } },
+    },
+    series: [
+      {
+        type: 'bar',
+        data: vizMonthlyUsers,
+        barWidth: 14,
+        barGap: '-100%',
+        z: 1,
+        itemStyle: {
+          borderRadius: [8, 8, 4, 4],
+          color: 'rgba(148,163,184,0.12)',
+        },
+        silent: true,
+      },
+      {
+        type: 'bar',
+        data: vizMonthlyUsers,
+        barWidth: 14,
+        z: 2,
+        itemStyle: {
+          borderRadius: [8, 8, 4, 4],
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: '#6cc7ff' },
+            { offset: 0.55, color: '#5aa7ff' },
+            { offset: 1, color: '#8e44ad' },
+          ]),
+          shadowBlur: 16,
+          shadowColor: 'rgba(64,158,255,0.22)',
+        },
+        label: {
+          show: true,
+          position: 'top',
+          color: '#64748b',
+          fontSize: 11,
+          formatter: '{c}',
+        },
+        markLine: {
+          symbol: 'none',
+          label: { show: false },
+        hoverOffset: 2,
+          lineStyle: { color: 'rgba(103,194,58,0.3)', type: 'dashed' },
+          data: [{ type: 'average', name: '平均值' }],
+        },
+      },
+      {
+        type: 'line',
+        data: vizMonthlyUsers,
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 7,
+        showSymbol: false,
+        lineStyle: {
+          width: 2.5,
+          color: '#2f80ed',
+        },
+        itemStyle: { color: '#2f80ed' },
+        areaStyle: {
+          opacity: 0.06,
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: 'rgba(47,128,237,0.32)' },
+            { offset: 1, color: 'rgba(47,128,237,0.02)' },
+          ]),
+        },
+        z: 3,
+      },
+    ],
+  })
+
+  createChart(dailyActiveChartRef.value, {
+    grid: { left: 8, right: 12, top: 20, bottom: 10, containLabel: true },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'line' },
+      backgroundColor: 'rgba(15,23,42,0.94)',
+      borderWidth: 0,
+      padding: [10, 12],
+      textStyle: { color: '#fff' },
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: Array.from({ length: vizDailyActive.length }, (_, index) => `${index + 1}`),
+      axisLine: { lineStyle: { color: 'rgba(148,163,184,0.22)' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#94a3b8', fontSize: 11 },
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { color: '#94a3b8', fontSize: 11 },
+      splitLine: { lineStyle: { color: 'rgba(148,163,184,0.12)', type: 'dashed' } },
+    },
+    series: [{
+      type: 'line',
+      smooth: true,
+      data: vizDailyActive,
+      symbol: 'circle',
+      symbolSize: 7,
+      showSymbol: false,
+      smoothMonotone: 'x',
+      lineStyle: {
+        width: 4,
+        color: '#67c23a',
+        shadowBlur: 14,
+        shadowColor: 'rgba(103,194,58,0.3)',
+      },
+      itemStyle: { color: '#67c23a' },
+      emphasis: { focus: 'series' },
+      markPoint: {
+        symbol: 'pin',
+        symbolSize: 46,
+        label: { color: '#fff', fontSize: 10 },
+        data: [{ type: 'max', name: '峰值' }],
+      },
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(103,194,58,0.38)' },
+          { offset: 1, color: 'rgba(103,194,58,0.05)' },
+        ]),
+      },
+    }],
+  })
+
+  createChart(paidRateChartRef.value, {
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: 'rgba(15,23,42,0.94)',
+      borderWidth: 0,
+      padding: [10, 12],
+      textStyle: { color: '#fff' },
+    },
+    series: [
+      {
+        type: 'pie',
+        radius: ['58%', '78%'],
+        center: ['50%', '50%'],
+        avoidLabelOverlap: false,
+        label: { show: false },
+        hoverOffset: 2,
+        hoverAnimation: false,
+        silent: true,
+        data: [
+          { value: 100, name: '底环', itemStyle: { color: 'rgba(148,163,184,0.12)' } },
+        ],
+      },
+      {
+        type: 'pie',
+        radius: ['64%', '76%'],
+        center: ['50%', '50%'],
+        avoidLabelOverlap: false,
+        startAngle: 90,
+        label: { show: false },
+        hoverOffset: 2,
+        data: [
+          {
+            value: vizPaidRate,
+            name: '已付费',
+            itemStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 1, 1, [
+                { offset: 0, color: '#22c55e' },
+                { offset: 1, color: '#6ee7b7' },
+              ]),
+            },
+          },
+          {
+            value: 100 - vizPaidRate,
+            name: '未付费',
+            itemStyle: { color: 'rgba(148,163,184,0.18)' },
+          },
+        ],
+      },
+    ],
+    graphic: [{
+      type: 'group',
+      left: 'center',
+      top: 'center',
+      children: [
+        {
+          type: 'text',
+          style: {
+            text: `${vizPaidRate}%`,
+            fontSize: 32,
+            fontWeight: 700,
+            fill: '#111827',
+          },
+          left: 'center',
+          top: -16,
+        },
+        {
+          type: 'text',
+          style: {
+            text: '付费占比',
+            fontSize: 13,
+            fill: '#94a3b8',
+          },
+          left: 'center',
+          top: 26,
+        },
+      ],
+    }],
+  })
+
+  createChart(classDistributionChartRef.value, {
+    grid: { left: 54, right: 24, top: 12, bottom: 6, containLabel: true },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: 'rgba(15,23,42,0.94)',
+      borderWidth: 0,
+      padding: [10, 12],
+      textStyle: { color: '#fff' },
+    },
+    xAxis: {
+      type: 'value',
+      max: 100,
+      axisLabel: { color: '#94a3b8', fontSize: 11 },
+      splitLine: { lineStyle: { color: 'rgba(148,163,184,0.12)', type: 'dashed' } },
+    },
+    yAxis: {
+      type: 'category',
+      data: vizClassDistribution.map(item => item.name),
+      axisLabel: { color: '#94a3b8', fontSize: 12 },
+      axisTick: { show: false },
+      axisLine: { show: false },
+    },
+    series: [
+      {
+        type: 'bar',
+        data: vizClassDistribution.map(() => 100),
+        barWidth: 12,
+        silent: true,
+        itemStyle: {
+          borderRadius: [0, 999, 999, 0],
+          color: 'rgba(148,163,184,0.12)',
+        },
+      },
+      {
+        type: 'bar',
+        data: vizClassDistribution.map(item => item.value),
+        barWidth: 12,
+        itemStyle: {
+          borderRadius: [0, 999, 999, 0],
+          color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+            { offset: 0, color: '#5aa7ff' },
+            { offset: 0.55, color: '#45c0d6' },
+            { offset: 1, color: '#2ecc71' },
+          ]),
+          shadowBlur: 14,
+          shadowColor: 'rgba(46,204,113,0.2)',
+        },
+        label: {
+          show: true,
+          position: 'right',
+          color: '#475569',
+          fontWeight: 600,
+          formatter: '{c}%',
+        },
+      },
+    ],
+  })
+}
+
+const handleResize = () => {
+  chartInstances.forEach(chart => chart.resize())
+}
 
 onMounted(async () => {
   try {
@@ -49,6 +373,14 @@ onMounted(async () => {
   } finally {
     isLoading.value = false
   }
+
+  await initCharts()
+  window.addEventListener('resize', handleResize)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+  chartInstances.forEach(chart => chart.dispose())
 })
 </script>
 
@@ -83,6 +415,33 @@ onMounted(async () => {
           </div>
         </div>
       </section>
+
+    <section class="table-section">
+      <div class="glass-card">
+        <h3 class="section-title">可视化预览</h3>
+        <div class="visual-grid">
+          <div class="visual-card">
+            <div class="visual-head"><DataAnalysis class="visual-icon" /><span>月度新增用户</span></div>
+            <div ref="monthlyUsersChartRef" class="visual-chart" />
+          </div>
+
+          <div class="visual-card">
+            <div class="visual-head"><DataAnalysis class="visual-icon" /><span>每日活跃趋势</span></div>
+            <div ref="dailyActiveChartRef" class="visual-chart" />
+          </div>
+
+          <div class="visual-card">
+            <div class="visual-head"><Coin class="visual-icon" /><span>AI 付费占比</span></div>
+            <div ref="paidRateChartRef" class="visual-chart visual-chart--donut" />
+          </div>
+
+          <div class="visual-card">
+            <div class="visual-head"><Notebook class="visual-icon" /><span>班级人数分布</span></div>
+            <div ref="classDistributionChartRef" class="visual-chart" />
+          </div>
+        </div>
+      </div>
+    </section>
 
       <!-- 最近订单 / 活动 -->
       <section class="table-section">
@@ -143,33 +502,84 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.dashboard {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding: 24px 0 60px;
-  min-height: calc(100vh - 60px);
+.visual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
-/* ========== 欢迎卡片 ========== */
-.welcome-card {
+.visual-card {
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  border: 1px solid rgba(148,163,184,0.16);
+  border-radius: 0.75rem;
+  background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.92));
+  box-shadow: 0 10px 30px rgba(15,23,42,0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.visual-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, rgba(64,158,255,0.9), rgba(46,204,113,0.85));
+  opacity: 0.75;
+}
+
+.visual-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(64,158,255,0.2);
+  box-shadow: 0 14px 34px rgba(15,23,42,0.08);
+}
+
+.visual-head {
   display: flex;
   align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.visual-icon {
+  width: 18px;
+  height: 18px;
+  color: #409eff;
+  filter: drop-shadow(0 4px 8px rgba(64,158,255,0.18));
+}
+
+.visual-chart {
+  width: 100%;
+  height: 240px;
+  position: relative;
+}
+
+.visual-chart--donut {
+  height: 240px;
+}
+
+/* ========== 页头欢迎区域 ========== */
+.welcome-card {
+  display: flex;
   justify-content: space-between;
-  padding: 28px 32px;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
 }
 
 .welcome-text h1 {
-  font-size: 22px;
-  font-weight: 700;
-  margin: 0 0 6px;
+  margin: 0 0 8px;
+  font-size: 28px;
   color: var(--color-text-primary);
 }
 
 .welcome-text p {
-  font-size: 14px;
-  color: var(--color-text-secondary);
   margin: 0;
+  color: var(--color-text-secondary);
 }
 
 .welcome-date {
@@ -348,3 +758,6 @@ onMounted(async () => {
   opacity: 0.6;
 }
 </style>
+
+
+
