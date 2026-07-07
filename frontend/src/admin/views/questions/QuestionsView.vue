@@ -298,7 +298,7 @@ onMounted(() => {
 <template>
   <div class="oj-admin">
     <div class="page-header">
-      <h2>题库管理</h2>
+      <h2>OJ管理</h2>
       <el-button type="primary" :icon="Plus" @click="openCreateDialog">新建题目</el-button>
     </div>
 
@@ -347,7 +347,7 @@ onMounted(() => {
         <el-table-column prop="createTime" label="创建时间" width="160">
           <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="240" fixed="right">
+        <el-table-column label="操作" width="300" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" :icon="List" @click="openTestCases(row)">用例</el-button>
             <el-button link type="primary" @click="openSubmissions(row)">提交</el-button>

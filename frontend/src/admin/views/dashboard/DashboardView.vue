@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
           <div class="glass-card link-card" v-for="item in [
             { label: '班级管理', desc: '创建和管理班级', path: '/admin/classes', color: '#67c23a' },
             { label: '课程管理', desc: '编排课程内容', path: '/admin/courses', color: '#e6a23c' },
-            { label: '题库管理', desc: '维护题目和选项', path: '/admin/questions', color: '#f56c6c' },
+            { label: 'OJ管理', desc: '管理在线评测题目', path: '/admin/questions', color: '#f56c6c' },
             { label: '作业管理', desc: '布置和批改作业', path: '/admin/homeworks', color: '#8e44ad' },
             { label: 'Banner管理', desc: '首页轮播图配置', path: '/admin/banners', color: '#2ecc71' },
             { label: '闯关题库', desc: '关卡和章节编排', path: '/admin/challenges', color: '#e040fb' },

@@ -14,7 +14,7 @@ const navItems = [
   { path: '/admin/dashboard', label: '数据面板' },
   { path: '/admin/classes', label: '班级管理' },
   { path: '/admin/courses', label: '课程管理' },
-  { path: '/admin/questions', label: '题库管理' },
+  { path: '/admin/questions', label: 'OJ管理' },
   { path: '/admin/homeworks', label: '作业管理' },
   { path: '/admin/banners', label: 'Banner管理' },
   { path: '/admin/challenges', label: '闯关题库' },

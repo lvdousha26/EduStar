@@ -46,7 +46,7 @@ const routes = [
         path: 'questions',
         name: 'AdminQuestions',
         component: () => import('@/admin/views/questions/QuestionsView.vue'),
-        meta: { title: '题库管理' },
+        meta: { title: 'OJ管理' },
       },
       {
         path: 'homeworks',
