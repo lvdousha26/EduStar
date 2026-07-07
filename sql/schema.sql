@@ -9,6 +9,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS forum_comment;
 DROP TABLE IF EXISTS forum_post;
 DROP TABLE IF EXISTS user_like_record;
+DROP TABLE IF EXISTS ai_scene_message;
+DROP TABLE IF EXISTS ai_scene_session;
 DROP TABLE IF EXISTS ai_chat_message;
 DROP TABLE IF EXISTS ai_chat_session;
 DROP TABLE IF EXISTS ai_payment_order;
@@ -353,6 +355,39 @@ CREATE TABLE scene_file (
     INDEX idx_status (status),
     INDEX idx_deleted (deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='算法场景 JS 文件表';
+
+-- ============================================================
+-- AI 场景创作（独立于通用 AI 聊天）
+-- ============================================================
+
+CREATE TABLE ai_scene_session (
+    id                      BIGINT       AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    user_id                 INT          NOT NULL COMMENT '所属用户ID',
+    title                   VARCHAR(128) NOT NULL COMMENT '会话标题',
+    status                  TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0=编辑中 1=已发布',
+    draft_version           INT          NOT NULL DEFAULT 1 COMMENT '草稿版本号（每次 write_draft 递增）',
+    published_scene_file_id BIGINT       DEFAULT NULL COMMENT '发布后关联 scene_file.id',
+    is_deleted              TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除：0=正常 1=已删除',
+    create_time             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX idx_user_id (user_id),
+    INDEX idx_status (status),
+    INDEX idx_deleted (is_deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI场景创作会话表';
+
+CREATE TABLE ai_scene_message (
+    id              BIGINT       AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    session_id      BIGINT       NOT NULL COMMENT '所属会话ID',
+    role            VARCHAR(16)  NOT NULL COMMENT '角色：user/assistant/tool',
+    content         MEDIUMTEXT   NOT NULL COMMENT '消息内容',
+    tool_call_id    VARCHAR(64)  DEFAULT NULL COMMENT 'tool 角色对应的 call id',
+    tool_name       VARCHAR(64)  DEFAULT NULL COMMENT 'tool 名称（便于展示）',
+    tool_calls_json TEXT         DEFAULT NULL COMMENT 'assistant 发起的 tool_calls JSON',
+    is_deleted      TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除：0=正常 1=已删除',
+    create_time     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    INDEX idx_session_id (session_id),
+    INDEX idx_deleted (is_deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI场景创作消息表';
 
 -- ============================================================
 -- 作业管理模块
