@@ -11,7 +11,6 @@ public class Course {
     private Integer id;
     private String name;
     private Integer teacherId;
-    private Integer classId;
     private String description;
     private Integer credits;
     private Integer hours;

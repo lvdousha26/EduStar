@@ -9,6 +9,8 @@ import com.cupk.module.homework.service.HomeworkService;
 import com.cupk.security.CurrentUserInfo;
 import com.cupk.security.CurrentUserInfoHolder;
 import jakarta.validation.Valid;
+import com.cupk.module.classes.mapper.UserClassMapper;
+import com.cupk.module.classes.entity.UserClass;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -24,6 +26,7 @@ import java.util.List;
 public class HomeworkController {
 
     private final HomeworkService homeworkService;
+    private final UserClassMapper userClassMapper;
 
     // ==================== 学生端接口 ====================
 
@@ -124,9 +127,14 @@ public class HomeworkController {
     // ==================== 内部辅助 ====================
 
     private List<Integer> getUserClassIds(Integer userId) {
-        // 学生可能还未加入班级，返回空列表让 SQL IN () 查询能正常执行
+        List<UserClass> userClasses = userClassMapper.findByUserId(userId);
         List<Integer> ids = new ArrayList<>();
-        ids.add(-1);
+        for (UserClass uc : userClasses) {
+            ids.add(uc.getClassId());
+        }
+        if (ids.isEmpty()) {
+            ids.add(-1); // 未加入班级则无作业
+        }
         return ids;
     }
 

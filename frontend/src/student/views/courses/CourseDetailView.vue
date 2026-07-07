@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Star, Clock, User, Collection, Trophy, Reading, Folder } from '@element-plus/icons-vue'
+import { ArrowLeft, Star, Clock, User, Collection, Trophy, Reading, Folder, VideoPlay, Document } from '@element-plus/icons-vue'
 import request from '@/shared/utils/request'
 
 const route = useRoute()
@@ -12,6 +12,16 @@ const course = ref(null)
 const chapters = ref([])
 const hasChallenges = ref(false)
 const loading = ref(true)
+const expandedChapters = ref({})
+
+function toggleChapter(ch) {
+  if (expandedChapters.value[ch.id]) {
+    delete expandedChapters.value[ch.id]
+    expandedChapters.value = { ...expandedChapters.value }
+  } else {
+    expandedChapters.value = { ...expandedChapters.value, [ch.id]: true }
+  }
+}
 
 async function fetchCourseDetail() {
   loading.value = true
@@ -100,9 +110,34 @@ onMounted(fetchCourseDetail)
           <section class="glass-card section-card">
             <h3 class="section-title">课程目录</h3>
             <div v-if="chapters.length > 0" class="chapter-list">
-              <div v-for="(ch, i) in chapters" :key="ch.id" class="chapter-item">
-                <span class="chapter-icon"><el-icon><Folder /></el-icon></span>
-                <span class="chapter-name">{{ ch.chapterName }}</span>
+              <div v-for="(ch, i) in chapters" :key="ch.id" class="chapter-block">
+                <div class="chapter-item"
+                  :class="{ expandable: ch.content || ch.videoUrl }"
+                  @click="toggleChapter(ch)">
+                  <span class="chapter-icon">
+                    <el-icon v-if="ch.videoUrl"><VideoPlay /></el-icon>
+                    <el-icon v-else-if="ch.content"><Document /></el-icon>
+                    <el-icon v-else><Folder /></el-icon>
+                  </span>
+                  <span class="chapter-name">{{ ch.chapterName }}</span>
+                  <span class="chapter-tags">
+                    <span v-if="ch.content" class="tag-text">图文</span>
+                    <span v-if="ch.videoUrl" class="tag-video">视频</span>
+                  </span>
+                  <span v-if="ch.content || ch.videoUrl" class="expand-arrow">
+                    {{ expandedChapters[ch.id] ? '收起' : '展开' }}
+                  </span>
+                </div>
+
+                <!-- 展开的内容 -->
+                <div v-if="expandedChapters[ch.id]" class="chapter-detail">
+                  <div v-if="ch.content" class="chapter-content">{{ ch.content }}</div>
+                  <div v-if="ch.videoUrl" class="video-section">
+                    <video :src="ch.videoUrl" controls
+                      style="width: 100%; border-radius: 8px; max-height: 400px;">
+                    </video>
+                  </div>
+                </div>
               </div>
             </div>
             <p v-else class="placeholder-text">暂无课程章节</p>
@@ -272,8 +307,25 @@ onMounted(fetchCourseDetail)
   transition: background 0.2s;
 }
 
-.chapter-item:last-child { border-bottom: none; }
-.chapter-item:hover { background: rgba(0, 0, 0, 0.02); border-radius: 6px; }
+.chapter-block { border-bottom: 1px solid rgba(0,0,0,0.04); }
+.chapter-block:last-child { border-bottom: none; }
+
+.chapter-item {
+  display: flex; align-items: center; gap: 10px; padding: 12px 8px;
+  font-size: 14px; color: var(--color-text-primary); border-radius: 6px;
+}
+.chapter-item.expandable { cursor: pointer; }
+.chapter-item.expandable:hover { background: rgba(0,0,0,0.02); }
+
+.chapter-tags { display: flex; gap: 4px; }
+.tag-text { font-size: 11px; color: #409eff; background: #ecf5ff; padding: 1px 8px; border-radius: 10px; }
+.tag-video { font-size: 11px; color: #67c23a; background: #f0f9eb; padding: 1px 8px; border-radius: 10px; }
+.expand-arrow { font-size: 12px; color: var(--color-text-secondary); margin-left: auto; flex-shrink: 0; }
+
+.chapter-detail { padding: 0 8px 16px 8px; }
+.chapter-content { font-size: 14px; line-height: 1.8; color: var(--color-text-secondary);
+  padding: 12px 0; white-space: pre-wrap; }
+.video-section { margin-top: 8px; }
 
 .chapter-icon {
   color: var(--color-primary);

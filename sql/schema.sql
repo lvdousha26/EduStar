@@ -224,7 +224,6 @@ CREATE TABLE course (
     id            INT           AUTO_INCREMENT PRIMARY KEY COMMENT '课程ID',
     name          VARCHAR(128)  NOT NULL COMMENT '课程名称',
     teacher_id    INT           NOT NULL COMMENT '授课教师ID',
-    class_id      INT           DEFAULT NULL COMMENT '关联班级ID',
     description   TEXT          DEFAULT NULL COMMENT '课程介绍',
     credits       INT           DEFAULT 0 COMMENT '学分',
     hours         INT           DEFAULT 0 COMMENT '课时',
@@ -250,6 +249,8 @@ CREATE TABLE course_chapter (
     course_id INT NOT NULL COMMENT '所属课程ID',
     chapter_name VARCHAR(100) NOT NULL COMMENT '章节名称',
     sort_order INT DEFAULT 0,
+    content TEXT DEFAULT NULL COMMENT '章节文字内容',
+    video_url VARCHAR(500) DEFAULT NULL COMMENT '章节视频URL',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_course (course_id)
@@ -432,7 +433,7 @@ CREATE TABLE class (
     update_time DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     CONSTRAINT fk_class_course FOREIGN KEY (course_id) REFERENCES course (id),
     CONSTRAINT fk_class_teacher FOREIGN KEY (teacher_id) REFERENCES user (id),
-    INDEX idx_class_course (course_id),
+    UNIQUE KEY uk_class_course (course_id),
     INDEX idx_class_invite_code (invite_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='班级表';
 

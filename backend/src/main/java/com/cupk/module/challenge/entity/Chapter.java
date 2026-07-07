@@ -15,6 +15,8 @@ public class Chapter {
     private Integer courseId;
     private String chapterName;
     private Integer sortOrder;
+    private String content;
+    private String videoUrl;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 }
