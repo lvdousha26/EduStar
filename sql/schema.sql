@@ -44,6 +44,21 @@ CREATE TABLE sys_role (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统角色表';
 
 CREATE TABLE user (
+<<<<<<< HEAD
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(64) NOT NULL,
+    password VARCHAR(64) NOT NULL,
+    real_name VARCHAR(64),
+    phone VARCHAR(64),
+    email VARCHAR(64) UNIQUE,
+    major VARCHAR(64),
+    subject VARCHAR(64),
+    avatar_url VARCHAR(256),
+    signature VARCHAR(200) COMMENT '个性签名',
+    cover_image VARCHAR(500) COMMENT '个人主页背景图URL',
+    status INT,
+	ai_unlocked INT DEFAULT 0 COMMENT 'AI解锁状态',
+=======
     id              INT          AUTO_INCREMENT PRIMARY KEY,
     username        VARCHAR(64)  NOT NULL,
     password        VARCHAR(64)  NOT NULL,
@@ -57,6 +72,7 @@ CREATE TABLE user (
     cover_image     VARCHAR(500) COMMENT '个人主页背景图URL',
     ai_unlocked     TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'AI功能是否已解锁：0=未解锁，1=已解锁',
     status          INT,
+>>>>>>> origin/develop
     last_login_time DATETIME,
     create_time     DATETIME,
     update_time     DATETIME
