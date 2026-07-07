@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, nextTick } from 'vue'
 import { ArrowLeft, ArrowRight, Calendar, DataAnalysis } from '@element-plus/icons-vue'
+import * as echarts from 'echarts'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import request from '@/shared/utils/request'
 import { dashboardMock } from '@/shared/mock/visualizationMock'
@@ -10,7 +11,83 @@ const currentDate = ref(new Date())
 const heatmapValues = ref([])
 const sourceLabel = ref('')
 
-const currentYear = computed(() => currentDate.value.getFullYear())
+const graphRef = ref(null)
+const graphInstance = ref(null)
+const graphNodes = dashboardMock.visualization.graphNodes
+const graphLinks = dashboardMock.visualization.graphLinks
+
+function getGraphOption() {
+  return {
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: 'rgba(15,23,42,0.94)',
+      borderWidth: 0,
+      textStyle: { color: '#fff' },
+      formatter: params => {
+        if (params.dataType === 'edge') return params.data.value || ''
+        return `${params.data.name}`
+      },
+    },
+    legend: {
+      top: 0,
+      right: 10,
+      textStyle: { color: '#64748b' },
+      data: ['基础', '进阶', '难点'],
+    },
+    series: [{
+      type: 'graph',
+      layout: 'force',
+      roam: true,
+      draggable: true,
+      symbolSize: 54,
+      edgeSymbol: ['circle', 'arrow'],
+      edgeSymbolSize: [4, 10],
+      label: {
+        show: true,
+        color: '#111827',
+        fontWeight: 600,
+      },
+      force: {
+        repulsion: 240,
+        edgeLength: [90, 160],
+      },
+      categories: [
+        { name: '基础', itemStyle: { color: '#67c23a' } },
+        { name: '进阶', itemStyle: { color: '#e6a23c' } },
+        { name: '难点', itemStyle: { color: '#f56c6c' } },
+      ],
+      data: graphNodes.map(node => ({
+        ...node,
+        itemStyle: {
+          color: node.category === 0 ? '#67c23a' : node.category === 1 ? '#e6a23c' : '#f56c6c',
+          shadowBlur: 16,
+          shadowColor: 'rgba(15,23,42,0.12)',
+        },
+      })),
+      links: graphLinks,
+      lineStyle: {
+        width: 2,
+        color: 'source',
+        curveness: 0.18,
+      },
+      emphasis: {
+        focus: 'adjacency',
+        lineStyle: { width: 3 },
+      },
+    }],
+  }
+}
+
+async function initGraph() {
+  await nextTick()
+  if (!graphRef.value) return
+  graphInstance.value = echarts.init(graphRef.value)
+  graphInstance.value.setOption(getGraphOption())
+}
+
+function handleResize() {
+  graphInstance.value?.resize()
+} = computed(() => currentDate.value.getFullYear())
 const currentMonth = computed(() => currentDate.value.getMonth())
 const monthTitle = computed(() => `${currentYear.value} 年 ${currentMonth.value + 1} 月`)
 const monthKey = computed(() => `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}`)
@@ -108,7 +185,16 @@ function jumpToToday() {
   loadHeatmap()
 }
 
-onMounted(loadHeatmap)
+onMounted(() => {
+  loadHeatmap()
+  initGraph()
+  window.addEventListener('resize', handleResize)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+  graphInstance.value?.dispose()
+})
 </script>
 
 <template>
@@ -182,6 +268,21 @@ onMounted(loadHeatmap)
       <div v-loading="loading">
         <LearningHeatmap :values="heatmapValues" title="" />
       </div>
+    </section>
+
+    <section class="glass-card graph-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">课程知识图谱</h3>
+          <p class="card-subtitle">知识点之间的前置、扩展和并列关系，支持拖拽和缩放</p>
+        </div>
+        <div class="graph-tags">
+          <span><i class="tag green" /> 基础</span>
+          <span><i class="tag orange" /> 进阶</span>
+          <span><i class="tag red" /> 难点</span>
+        </div>
+      </div>
+      <div ref="graphRef" class="graph-canvas" />
     </section>
   </div>
 </template>
@@ -329,6 +430,40 @@ onMounted(loadHeatmap)
 .legend .c2 { background: #40c463; }
 .legend .c3 { background: #30a14e; }
 .legend .c4 { background: #216e39; }
+
+.graph-card {
+  padding: 20px 24px 24px;
+  margin-top: 18px;
+}
+
+.graph-tags {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.graph-tags span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tag {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.tag.green { background: #67c23a; }
+.tag.orange { background: #e6a23c; }
+.tag.red { background: #f56c6c; }
+
+.graph-canvas {
+  width: 100%;
+  height: 480px;
+}
 
 @media (max-width: 1024px) {
   .summary-grid {
