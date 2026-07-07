@@ -591,6 +591,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 16px;
+  margin-bottom: 24px;
 }
 
 @media (max-width: 1200px) {
