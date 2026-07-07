@@ -10,6 +10,7 @@ import com.cupk.module.aiscene.service.AiSceneDraftService;
 import com.cupk.module.aiscene.service.AiSceneSessionService;
 import com.cupk.module.scene.entity.SceneFile;
 import com.cupk.security.CurrentUserInfoHolder;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -61,7 +62,12 @@ public class AiSceneController {
      * SSE 多轮对话。事件：message（文本）、draft_updated（草稿已更新）、done、error
      */
     @PostMapping(value = "/sessions/{id}/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter chat(@PathVariable Long id, @RequestBody AiSceneChatRequest request) {
+    public SseEmitter chat(@PathVariable Long id,
+                           @RequestBody AiSceneChatRequest request,
+                           HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-cache, no-transform");
+        response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader("Connection", "keep-alive");
         Integer userId = CurrentUserInfoHolder.get().getUserId();
         return chatService.chat(userId, id, request.getMessage());
     }

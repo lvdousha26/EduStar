@@ -41,8 +41,12 @@ public class AiSceneChatService {
             6. 用中文与用户交流，说明做了什么、如何预览、还需要什么信息。
 
             场景契约要点：
+            - 必须在 export const meta 中声明 meta.input，否则实验室右侧不会出现输入框
             - meta.input.type 只能是 numbers、heap-values、step、array2d、linkedlist、grid、matrix 之一
-            - registerSceneApi 需提供 isBusy、stop、run
+            - 图遍历/BFS/DFS/Dijkstra 等需要起点时：meta.input 用 type:'numbers'，maxCount:1，min:0，max:顶点数-1，description 说明格式
+            - run() 内校验失败必须 return {ok:false, error:'...'}，不要 throw；这类错误是用户输入问题，不是场景 bug
+            - registerSceneApi 需提供 isBusy、stop、run；run({values}) 从 values 字符串解析；可用 sdk.parseNumberList 解析数字
+            - 图边用 Link.reference，节点须先 engine.addGameObject 后再 connect，勿对未挂载对象建 Link
             - 动画用 engine.startCoroutine 与 yield 等待
             """;
 
@@ -80,7 +84,18 @@ public class AiSceneChatService {
                 boolean draftUpdated = false;
                 boolean finished = false;
                 for (int round = 0; round < MAX_TOOL_ROUNDS; round++) {
-                    Map<String, Object> assistantMessage = llmClient.chatCompletion(messages, tools);
+                    sendSse(emitter, "thinking", describeThinkingRound(round));
+
+                    Map<String, Object> assistantMessage = llmClient.chatCompletionStream(
+                            messages,
+                            tools,
+                            token -> {
+                                try {
+                                    sendSse(emitter, "thinking", token);
+                                } catch (IOException e) {
+                                    throw new RuntimeException(e);
+                                }
+                            });
                     List<Map<String, Object>> toolCalls = extractToolCalls(assistantMessage);
 
                     if (toolCalls != null && !toolCalls.isEmpty()) {
@@ -93,11 +108,16 @@ public class AiSceneChatService {
                             String toolName = String.valueOf(function.get("name"));
                             String arguments = String.valueOf(function.get("arguments"));
 
+                            sendSse(emitter, "tool_start", toolStartPayload(toolName, arguments));
+
                             AiSceneToolExecutor.ToolResult result = toolExecutor.execute(toolName, arguments, sessionId);
                             if (result.draftUpdated()) {
                                 draftUpdated = true;
                                 sessionService.incrementDraftVersion(sessionId);
+                                sendSse(emitter, "draft_updated", "draft_updated");
                             }
+
+                            sendSse(emitter, "tool_done", toolDonePayload(toolName, result.content()));
 
                             persistToolMessage(sessionId, toolCallId, toolName, result.content());
                             messages.add(Map.of(
@@ -113,10 +133,12 @@ public class AiSceneChatService {
                             ? ""
                             : String.valueOf(assistantMessage.get("content"));
                     if (content.isBlank()) {
-                        content = "已完成场景更新，可点击预览查看效果。";
+                        content = draftUpdated
+                                ? "场景草稿已更新，画布将自动加载最新版本。"
+                                : "已完成处理，如需继续请告诉我。";
+                        streamTextChunks(emitter, "message", content);
                     }
-
-                    emitter.send(SseEmitter.event().name("message").data(content));
+                    // 有正文时 token 已在流式阶段以 thinking 事件推送，由前端在 onDone 时合并到 content
                     persistAssistantMessage(sessionId, content);
                     finished = true;
                     break;
@@ -124,16 +146,11 @@ public class AiSceneChatService {
 
                 if (!finished) {
                     String fallback = "场景修改轮次过多，请补充更具体的需求后重试。";
-                    emitter.send(SseEmitter.event().name("message").data(fallback));
-                    emitter.send(SseEmitter.event().name("done").data("[DONE]"));
+                    streamTextChunks(emitter, "message", fallback);
                     persistAssistantMessage(sessionId, fallback);
-                } else {
-                    if (draftUpdated) {
-                        emitter.send(SseEmitter.event().name("draft_updated").data("draft_updated"));
-                    }
-                    emitter.send(SseEmitter.event().name("done").data("[DONE]"));
                 }
 
+                sendSse(emitter, "done", "[DONE]");
                 sessionService.touchSession(sessionId);
                 emitter.complete();
             } catch (Exception e) {
@@ -257,5 +274,102 @@ public class AiSceneChatService {
             return (List<Map<String, Object>>) toolCalls;
         }
         return null;
+    }
+
+    private void sendSse(SseEmitter emitter, String event, String data) throws IOException {
+        emitter.send(SseEmitter.event().name(event).data(data));
+    }
+
+    private void streamTextChunks(SseEmitter emitter, String event, String text) throws IOException {
+        if (!StringUtils.hasText(text)) {
+            return;
+        }
+        final int chunkSize = 8;
+        for (int i = 0; i < text.length(); i += chunkSize) {
+            String chunk = text.substring(i, Math.min(i + chunkSize, text.length()));
+            sendSse(emitter, event, chunk);
+        }
+    }
+
+    private String describeThinkingRound(int round) {
+        if (round == 0) {
+            return "正在理解你的需求…";
+        }
+        return "正在根据工具结果继续分析（第 " + (round + 1) + " 轮）…";
+    }
+
+    private String toolStartPayload(String toolName, String arguments) {
+        try {
+            return objectMapper.writeValueAsString(Map.of(
+                    "tool", toolName,
+                    "label", toolLabel(toolName, arguments),
+                    "status", "running"
+            ));
+        } catch (Exception e) {
+            return "{\"tool\":\"" + toolName + "\",\"label\":\"执行 " + toolName + "\",\"status\":\"running\"}";
+        }
+    }
+
+    private String toolDonePayload(String toolName, String result) {
+        String summary = summarizeToolResult(toolName, result);
+        try {
+            return objectMapper.writeValueAsString(Map.of(
+                    "tool", toolName,
+                    "label", toolLabel(toolName, null),
+                    "summary", summary,
+                    "status", "done"
+            ));
+        } catch (Exception e) {
+            return "{\"tool\":\"" + toolName + "\",\"summary\":\"" + summary + "\",\"status\":\"done\"}";
+        }
+    }
+
+    private String toolLabel(String toolName, String arguments) {
+        return switch (toolName) {
+            case "read_sdk_doc" -> "读取 SDK 文档 SCENE-SDK.md";
+            case "list_examples" -> "列出官方示例场景";
+            case "read_example" -> "读取示例：" + extractArgPreview(arguments, "name");
+            case "list_sdk_sources" -> "浏览 SDK 源码目录" + prefixHint(arguments);
+            case "read_sdk_source" -> "读取 SDK 源码：" + extractArgPreview(arguments, "path");
+            case "read_draft" -> "读取当前场景草稿";
+            case "write_draft" -> "写入场景草稿";
+            default -> "执行工具 " + toolName;
+        };
+    }
+
+    private String prefixHint(String arguments) {
+        String prefix = extractArgPreview(arguments, "prefix");
+        return StringUtils.hasText(prefix) ? "（" + prefix + "）" : "";
+    }
+
+    private String extractArgPreview(String arguments, String key) {
+        if (!StringUtils.hasText(arguments)) {
+            return "";
+        }
+        try {
+            Map<String, Object> args = objectMapper.readValue(arguments, Map.class);
+            Object value = args.get(key);
+            if (value == null) {
+                return "";
+            }
+            String text = String.valueOf(value);
+            return text.length() > 48 ? text.substring(0, 48) + "…" : text;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private String summarizeToolResult(String toolName, String result) {
+        if (!StringUtils.hasText(result)) {
+            return "完成";
+        }
+        if ("write_draft".equals(toolName)) {
+            return result;
+        }
+        int len = result.length();
+        if (len > 80) {
+            return "已获取 " + len + " 字符";
+        }
+        return result.replace("\n", " ");
     }
 }

@@ -38,6 +38,9 @@ export class Engine {
   /** @type {import('./component/scheduler/AnimationScheduler.js').AnimationScheduler|null} */
   _coroutineScheduler = null
 
+  /** @type {((error: unknown, stage?: string) => void)|null} */
+  onSceneRuntimeError = null
+
   _pendingRegister = []
   _pendingUnregister = []
   _lastTime = 0

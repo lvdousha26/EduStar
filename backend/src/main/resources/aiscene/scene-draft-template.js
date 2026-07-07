@@ -4,10 +4,12 @@ export const meta = {
   name: '新场景',
   hint: '空格 暂停 · 1/2/3 倍速 · Esc 停止 · WASD 移动视角',
   input: {
-    type: 'step',
+    type: 'numbers',
     title: '场景演示',
-    description: '点击确认开始演示',
-    confirmLabel: '确认',
+    description: '输入演示参数（如 BFS 起点编号），空格分隔多个数字',
+    placeholder: '0',
+    confirmLabel: '开始演示',
+    maxCount: 1,
   },
 }
 

@@ -18,6 +18,8 @@
  * @property {number} [maxM]
  * @property {number} [maxN]
  * @property {number} [maxP]
+ * @property {number} [min] - numbers 且 maxCount=1 时，平台侧栏可校验整数下界
+ * @property {number} [max] - numbers 且 maxCount=1 时，平台侧栏可校验整数上界
  */
 
 /** @type {Record<string, SceneInputConfig>} */
