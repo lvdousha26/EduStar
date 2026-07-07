@@ -75,7 +75,7 @@ onUnmounted(() => {
         <div class="header-right">
           <el-dropdown trigger="click">
             <span class="user-dropdown">
-              <el-avatar :size="scrolled ? 24 : 28" :icon="UserFilled" />
+              <el-avatar :size="28" :icon="UserFilled" />
               <span class="username">{{ auth.user?.realName || '教师' }}</span>
               <el-icon :size="12"><ArrowDown /></el-icon>
             </span>
@@ -134,14 +134,14 @@ onUnmounted(() => {
 
 /* ========== 滚动后的收缩态 ========== */
 .admin-header.is-scrolled {
-  padding: 4px 0;
+  padding: 8px 0;
 }
 
 .admin-header.is-scrolled .header-inner {
-  height: 36px;
-  padding: 0 40px;
-  max-width: calc(100% - 64px);
-  border-radius: 18px;
+  height: 44px;
+  padding: 0 32px;
+  max-width: calc(100% - 48px);
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -166,7 +166,7 @@ onUnmounted(() => {
 }
 
 .admin-header.is-scrolled .header-logo {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .header-nav {
@@ -210,9 +210,9 @@ onUnmounted(() => {
 }
 
 .admin-header.is-scrolled .header-nav :deep(.el-menu-item) {
-  height: 36px;
-  line-height: 36px;
-  font-size: 11px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 13px;
 }
 
 .header-right {
@@ -232,7 +232,7 @@ onUnmounted(() => {
 }
 
 .admin-header.is-scrolled .user-dropdown {
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .username {
