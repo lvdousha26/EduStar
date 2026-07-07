@@ -3,11 +3,16 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
-  User, Edit, Camera, StarFilled, TrendCharts, Trophy,
-  Document, Unlock, ChatDotSquare, Clock, Plus
+  User, Edit, Camera, Clock, Plus,
+  Coin, Histogram, Medal, Finished, Cpu, ChatLineRound
 } from '@element-plus/icons-vue'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import request from '@/shared/utils/request'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+import { MusicPlayer } from 'vue3-music-player'
+import 'vue3-music-player/index.css'
 
 const route = useRoute()
 const router = useRouter()
@@ -45,6 +50,8 @@ const editingNickname = ref(false)
 const editingSignature = ref(false)
 const nicknameDraft = ref('')
 const signatureDraft = ref('')
+const nicknameSaving = ref(false)
+const signatureSaving = ref(false)
 
 const activeTab = ref('home')
 const tabs = [
@@ -81,11 +88,13 @@ function startEditNickname() {
 }
 
 async function saveNickname() {
+  if (nicknameSaving.value || !editingNickname.value) return
   const val = nicknameDraft.value.trim()
   if (!val || val.length < 2) {
     ElMessage.warning('昵称至少需要2个字符')
     return
   }
+  nicknameSaving.value = true
   try {
     await request.put('/user-center/profile', {
       realName: val,
@@ -94,9 +103,13 @@ async function saveNickname() {
       signature: profile.value.signature,
     })
     profile.value.realName = val
+    auth.user.realName = val
     editingNickname.value = false
     ElMessage.success('昵称已更新')
   } catch { /* 请求拦截器已处理 */ }
+  finally {
+    nicknameSaving.value = false
+  }
 }
 
 function cancelEditNickname() {
@@ -109,11 +122,13 @@ function startEditSignature() {
 }
 
 async function saveSignature() {
+  if (signatureSaving.value || !editingSignature.value) return
   const val = signatureDraft.value.trim()
   if (val.length > 100) {
     ElMessage.warning('个性签名最多100个字符')
     return
   }
+  signatureSaving.value = true
   try {
     await request.put('/user-center/profile', {
       realName: profile.value.realName,
@@ -122,9 +137,13 @@ async function saveSignature() {
       signature: val,
     })
     profile.value.signature = val
+    if (auth.user) auth.user.signature = val
     editingSignature.value = false
     ElMessage.success('签名已更新')
   } catch { /* 请求拦截器已处理 */ }
+  finally {
+    signatureSaving.value = false
+  }
 }
 
 function cancelEditSignature() {
@@ -153,6 +172,7 @@ async function handleAvatarChange(event) {
     const fileId = uploadRes.data.id
     const res = await request.put('/user-center/avatar', { avatarFileId: fileId })
     profile.value.avatarUrl = res.data.avatarUrl
+    if (auth.user) auth.user.avatarUrl = res.data.avatarUrl
     ElMessage.success('头像修改成功')
   } catch { /* 请求拦截器已处理 */ }
   finally {
@@ -206,12 +226,12 @@ const roleLabel = computed(() => {
 const statsCards = computed(() => {
   const s = profile.value.learningStats
   return [
-    { icon: StarFilled, label: '累计金币', value: s.totalCoins, color: '#e6a23c' },
-    { icon: TrendCharts, label: '连续学习', value: s.continuousDays, unit: '天', color: '#67c23a' },
-    { icon: Trophy, label: '通关关卡', value: s.passedLevels, unit: '关', color: '#409eff' },
-    { icon: Document, label: '完成作业', value: s.completedHomeworks, unit: '次', color: '#8e44ad' },
-    { icon: Unlock, label: 'AI已解锁', value: s.aiUnlocked ? '已解锁' : '未解锁', color: '#2ecc71' },
-    { icon: ChatDotSquare, label: '论坛发帖', value: s.forumPosts, unit: '篇', color: '#e040fb' },
+    { icon: Coin, label: '累计金币', value: s.totalCoins, color: '#e6a23c' },
+    { icon: Histogram, label: '连续学习', value: s.continuousDays, unit: '天', color: '#67c23a' },
+    { icon: Medal, label: '通关关卡', value: s.passedLevels, unit: '关', color: '#409eff' },
+    { icon: Finished, label: '完成作业', value: s.completedHomeworks, unit: '次', color: '#8e44ad' },
+    { icon: Cpu, label: 'AI已解锁', value: s.aiUnlocked ? '已解锁' : '未解锁', color: '#2ecc71' },
+    { icon: ChatLineRound, label: '论坛发帖', value: s.forumPosts, unit: '篇', color: '#e040fb' },
   ]
 })
 
@@ -243,6 +263,22 @@ async function postFeed() {
 onMounted(() => {
   fetchProfile()
 })
+
+// --- 音乐播放器 ---
+const playerPosition = computed(() => ({
+  x: (window.innerWidth - 320) / 2,
+  y: window.innerHeight - 64 - 24,
+}))
+
+const playlist = [
+  {
+    id: 1,
+    title: '竹取飞翔',
+    artist: '上海爱丽丝幻乐团',
+    cover: '/music/zhugu-fly-cover.jpg',
+    src: '/music/zhugu-fly.mp3',
+  },
+]
 </script>
 
 <template>
@@ -255,19 +291,20 @@ onMounted(() => {
         : { background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }"
     >
       <div class="cover-mask">
-        <label class="cover-upload-btn" :class="{ uploading: coverUploading }">
+        <label class="cover-upload-btn" :class="{ uploading: coverUploading }" @click="coverInput?.click()">
           <el-icon :size="16"><Camera /></el-icon>
           <span>{{ coverUploading ? '上传中...' : '更换封面' }}</span>
           <input
+            ref="coverInput"
             type="file"
             accept="image/jpeg,image/png"
-            hidden
+            class="visually-hidden"
             @change="handleCoverChange"
           >
         </label>
 
         <div class="avatar-section">
-          <label class="avatar-wrapper" :class="{ uploading: avatarUploading }">
+          <label class="avatar-wrapper" :class="{ uploading: avatarUploading }" @click="avatarInput?.click()">
             <img
               v-if="profile.avatarUrl"
               :src="profile.avatarUrl"
@@ -279,9 +316,10 @@ onMounted(() => {
               <el-icon :size="20"><Camera /></el-icon>
             </span>
             <input
+              ref="avatarInput"
               type="file"
               accept="image/jpeg,image/png"
-              hidden
+              class="visually-hidden"
               @change="handleAvatarChange"
             >
           </label>
@@ -367,7 +405,7 @@ onMounted(() => {
             <h3 class="card-title">学习统计</h3>
             <div class="stats-grid">
               <div v-for="(s, i) in statsCards" :key="i" class="stats-item">
-                <div class="stats-icon" :style="{ color: s.color }">
+                <div class="stats-icon" :style="{ backgroundColor: s.color }">
                   <el-icon :size="20"><component :is="s.icon" /></el-icon>
                 </div>
                 <div class="stats-body">
@@ -415,7 +453,7 @@ onMounted(() => {
           />
           <div class="feed-post-actions">
             <span class="feed-hint">支持纯文本，最多500字</span>
-            <el-button type="primary" :loading="feedSubmitting" @click="postFeed">
+            <el-button class="publish-feed-btn" :loading="feedSubmitting" @click="postFeed">
               <el-icon :size="16"><Plus /></el-icon>
               发布动态
             </el-button>
@@ -446,10 +484,32 @@ onMounted(() => {
       </div>
     </div>
 
+    <!-- 音乐播放器 - 居中 -->
+    <MusicPlayer
+      :playlist="playlist"
+      :initial-position="playerPosition"
+      :initial-expanded="false"
+      :auto-play="false"
+      theme="purple"
+    />
+
   </div>
 </template>
 
 <style scoped>
+/* 视觉隐藏但保持可交互，避免 hidden 属性（display:none）导致的文件选择器无法弹出 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .profile-page {
   min-height: 100vh;
 }
@@ -622,23 +682,21 @@ onMounted(() => {
 .tab-item {
   padding: 10px 28px;
   font-size: 15px;
-  color: var(--color-text-regular);
+  color: #666;
   cursor: pointer;
-  border-radius: 8px 8px 0 0;
-  transition: all var(--transition-fast);
-  border-bottom: 2px solid transparent;
+  border-radius: 0.5rem;
+  transition: background 150ms, color var(--transition-fast);
 }
 
 .tab-item:hover {
-  color: var(--color-primary);
-  background: rgba(64,158,255,0.04);
+  background: #f5f5f5;
+  color: #111;
 }
 
 .tab-item.active {
-  color: var(--color-primary);
+  color: #111;
   font-weight: 600;
-  border-bottom-color: var(--color-primary);
-  background: rgba(64,158,255,0.06);
+  background: #f5f5f5;
 }
 
 .tab-content {
@@ -726,7 +784,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: currentColor;
+  background: #666;
   color: #fff;
   flex-shrink: 0;
 }
@@ -781,7 +839,7 @@ onMounted(() => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-primary);
+  background: #111;
   flex-shrink: 0;
 }
 
@@ -811,7 +869,7 @@ onMounted(() => {
 }
 
 .feed-container {
-  max-width: 680px;
+  max-width: 1000px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -832,6 +890,20 @@ onMounted(() => {
 .feed-hint {
   font-size: 12px;
   color: var(--color-text-secondary);
+}
+
+.publish-feed-btn {
+  background: #fff;
+  border: 1px solid #ddd;
+  color: #555;
+  border-radius: 0.5rem;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.publish-feed-btn:hover {
+  background: #f5f5f5;
+  border-color: #999;
+  color: #000;
 }
 
 .feed-list {
@@ -858,3 +930,4 @@ onMounted(() => {
   color: var(--color-text-secondary);
 }
 </style>
+

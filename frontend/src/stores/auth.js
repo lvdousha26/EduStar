@@ -14,6 +14,11 @@ export const useAuthStore = defineStore('auth', () => {
   const isTeacher = computed(() => roles.value.some((r) => TEACHER_ROLES.includes(r.roleCode)))
   const isStudent = computed(() => roles.value.some((r) => r.roleCode === ROLES.STUDENT))
 
+  async function fetchCaptcha() {
+    const res = await request.get('/auth/captcha')
+    return res.data
+  }
+
   async function login(credentials, loginType = 'student') {
     const url = loginType === 'admin' ? '/auth/teacher/login' : '/auth/student/login'
     const res = await request.post(url, credentials)
@@ -34,6 +39,8 @@ export const useAuthStore = defineStore('auth', () => {
       menus.value = []
       buttons.value = []
       dataScope.value = null
+      const isAdmin = window.location.pathname.startsWith('/admin')
+      window.location.href = isAdmin ? '/admin/login' : '/student/login'
     }
   }
 
@@ -71,6 +78,10 @@ export const useAuthStore = defineStore('auth', () => {
     return await request.post('/auth/student/register', data)
   }
 
+  async function registerTeacher(data) {
+    return await request.post('/auth/teacher/register', data)
+  }
+
   async function refreshAccessToken() {
     const refreshToken = getRefreshToken()
     if (!refreshToken) throw new Error('无刷新令牌')
@@ -93,8 +104,10 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     fetchUserInfo,
     fetchPermissions,
+    fetchCaptcha,
     sendVerifyCode,
     register,
+    registerTeacher,
     refreshAccessToken,
   }
 })

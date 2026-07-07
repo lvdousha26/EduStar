@@ -10,7 +10,7 @@ defineProps({
 
 <template>
   <div class="glass-card stat-card">
-    <div class="stat-icon" :style="{ color }">
+    <div class="stat-icon" :style="{ backgroundColor: color }">
       <el-icon :size="22"><component :is="icon" /></el-icon>
     </div>
     <div class="stat-body">
@@ -37,7 +37,7 @@ defineProps({
   display: flex;
   align-items: center;
   justify-content: center;
-  background: currentColor;
+  background: var(--color-primary);
   color: #fff;
   flex-shrink: 0;
 }

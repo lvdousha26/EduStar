@@ -1,6 +1,10 @@
 spring:
   application:
     name: edu-star-backend
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
   datasource:
     url: ${backend.datasource.url:jdbc:mysql://localhost:3306/edu_star?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false}
     username: ${backend.datasource.username:your-database-username}
@@ -13,6 +17,18 @@ spring:
       password: ${backend.redis.password:}
       database: ${backend.redis.database:0}
       timeout: 3s
+  mail:
+    host: smtp.qq.com
+    port: 587
+    username: your-qq-email@qq.com
+    password: your-qq-auth-code
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
 
 mybatis-plus:
   configuration:
@@ -26,3 +42,7 @@ app:
   verify-code:
     expire-minutes: 5
     retry-after-seconds: 60
+  deepseek:
+    api-key: your-deepseek-api-key-here
+    api-url: https://api.deepseek.com/v1/chat/completions
+    model: deepseek-chat

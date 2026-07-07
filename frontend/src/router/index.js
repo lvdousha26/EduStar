@@ -61,6 +61,12 @@ const routes = [
         meta: { title: 'Banner管理' },
       },
       {
+        path: 'challenges',
+        name: 'AdminChallenges',
+        component: () => import('@/admin/views/challenges/ChallengesManageView.vue'),
+        meta: { title: '闯关题库管理' },
+      },
+      {
         path: 'announcements',
         name: 'AdminAnnouncements',
         component: () => import('@/admin/views/announcements/AnnouncementsView.vue'),
@@ -88,9 +94,7 @@ const routes = [
   },
   {
     path: '/student/register',
-    name: 'StudentRegister',
-    component: () => import('@/student/views/login/RegisterView.vue'),
-    meta: { guest: true },
+    redirect: '/student/login',
   },
   {
     path: '/student',
@@ -114,10 +118,28 @@ const routes = [
         meta: { title: '课程中心' },
       },
       {
+        path: 'course/:id',
+        name: 'StudentCourseDetail',
+        component: () => import('@/student/views/courses/CourseDetailView.vue'),
+        meta: { title: '课程详情' },
+      },
+      {
+        path: 'challenges/:levelId',
+        name: 'StudentChallengePlay',
+        component: () => import('@/student/views/challenges/ChallengePlayView.vue'),
+        meta: { title: '闯关答题' },
+      },
+      {
         path: 'challenges',
         name: 'StudentChallenges',
         component: () => import('@/student/views/challenges/ChallengesView.vue'),
         meta: { title: '闯关学习' },
+      },
+      {
+        path: 'lab',
+        name: 'StudentLab',
+        component: () => import('@/student/views/lab/LabView.vue'),
+        meta: { title: '算法演示' },
       },
       {
         path: 'messages',
@@ -144,6 +166,18 @@ const routes = [
         meta: { title: '校园公告' },
       },
       {
+        path: 'forum/create',
+        name: 'StudentForumCreate',
+        component: () => import('@/student/views/forum/ForumCreate.vue'),
+        meta: { title: '发布帖子' },
+      },
+      {
+        path: 'forum/:id',
+        name: 'StudentForumDetail',
+        component: () => import('@/student/views/forum/ForumPostDetail.vue'),
+        meta: { title: '帖子详情' },
+      },
+      {
         path: 'forum',
         name: 'StudentForum',
         component: () => import('@/student/views/forum/ForumView.vue'),
@@ -167,11 +201,17 @@ const routes = [
         component: () => import('@/student/views/profile/ProfileView.vue'),
         meta: { title: '个人中心' },
       },
+      {
+        path: 'join-class',
+        name: 'StudentJoinClass',
+        component: () => import('@/student/views/classes/JoinClassView.vue'),
+        meta: { title: '加入班级' },
+      },
     ],
   },
   {
     path: '/',
-    redirect: '/student/home',
+    redirect: '/student/login',
   },
   {
     path: '/admin/:pathMatch(.*)*',
@@ -219,6 +259,13 @@ router.beforeEach(async (to, from) => {
       try {
         await auth.fetchUserInfo()
       } catch {
+        if (import.meta.env.DEV) {
+          const { setAccessToken, setRefreshToken } = await import('@/shared/utils/auth')
+          setAccessToken('dev-mock-token')
+          setRefreshToken('dev-mock-refresh')
+          window.location.reload()
+          return
+        }
         return isAdminRoute ? '/admin/login' : '/student/login'
       }
     }
@@ -228,6 +275,14 @@ router.beforeEach(async (to, from) => {
     if (requiredRoles.length > 0) {
       const hasRole = auth.roles.some((r) => requiredRoles.includes(r.roleCode))
       if (!hasRole) {
+        // DEV 模式：角色不足时自动切换到 mock token（拥有所有角色）
+        if (import.meta.env.DEV) {
+          const { setAccessToken, setRefreshToken } = await import('@/shared/utils/auth')
+          setAccessToken('dev-mock-token')
+          setRefreshToken('dev-mock-refresh')
+          window.location.reload()
+          return
+        }
         return isAdminRoute ? '/student/home' : '/student/home'
       }
     }

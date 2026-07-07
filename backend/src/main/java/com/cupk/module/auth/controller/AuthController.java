@@ -15,6 +15,7 @@ import com.cupk.module.auth.dto.StudentRegisterResponse;
 import com.cupk.module.auth.dto.TeacherRegisterRequest;
 import com.cupk.module.auth.dto.TeacherRegisterResponse;
 import com.cupk.module.auth.dto.TokenRefreshResponse;
+import com.cupk.module.auth.captcha.CaptchaManager;
 import com.cupk.module.auth.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,9 +29,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final CaptchaManager captchaManager;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, CaptchaManager captchaManager) {
         this.authService = authService;
+        this.captchaManager = captchaManager;
+    }
+
+    @GetMapping("/captcha")
+    public Result<CaptchaManager.CaptchaResponse> getCaptcha() {
+        return Result.success(captchaManager.generate());
     }
 
     @PostMapping("/send-verify-code")

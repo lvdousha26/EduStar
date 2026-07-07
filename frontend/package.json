@@ -10,16 +10,24 @@
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
+    "@kangc/v-md-editor": "^2.3.18",
     "axios": "^1.18.1",
+    "dompurify": "^3.4.11",
     "element-plus": "^2.14.2",
+    "highlight.js": "^11.11.1",
+    "marked": "^18.0.5",
+    "marked-highlight": "^2.2.4",
     "pinia": "^3.0.4",
     "tippy.js": "^6.3.7",
     "vue": "^3.5.38",
     "vue-router": "^4.6.4",
-    "vue3-calendar-heatmap": "^2.0.5"
+    "vue3-calendar-heatmap": "^2.0.5",
+    "vue3-music-player": "^0.0.5"
   },
   "devDependencies": {
+    "@iconify-json/carbon": "^1.2.24",
     "@vitejs/plugin-vue": "^6.0.7",
+    "unocss": "^66.7.4",
     "vite": "^8.0.16",
     "vite-plugin-vue-devtools": "^8.1.2"
   },

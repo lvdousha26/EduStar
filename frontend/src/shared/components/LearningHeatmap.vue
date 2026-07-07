@@ -52,7 +52,7 @@ const locale = {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: #111;
   margin: 0 0 16px;
   display: flex;
   align-items: center;

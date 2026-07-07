@@ -1,70 +1,114 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
+import EduStarLogo from '@/shared/components/EduStarLogo.vue'
 import {
-  StarFilled, TrendCharts, Clock, Trophy, Unlock,
-  Promotion, ArrowRight, ArrowLeft, Search,
-  Lock, Document, Bell
+  StarFilled, Clock, Unlock,
+  Promotion, Search,
+  Lock, Document, Bell, Coin, Histogram, Medal, Cpu, Timer
 } from '@element-plus/icons-vue'
 import StatCard from '@/shared/components/StatCard.vue'
 import CourseCard from '@/shared/components/CourseCard.vue'
+import HomeBanner from '@/student/components/HomeBanner.vue'
 import request from '@/shared/utils/request'
 
 const router = useRouter()
 
-// --- 区块1: Banner ---
-const banners = [
-  {
-    id: 1, title: '开启你的编程之旅', subtitle: '从零开始学习 Python、数据结构、算法',
-    bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    btn: '免费开始学习', link: '/student/courses',
-  },
-  {
-    id: 2, title: 'AI 赋能智慧学习', subtitle: 'DeepSeek 大模型驱动的个性化助学体验',
-    bg: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
-    btn: '了解 AI 助手', link: '/student/home',
-  },
-  {
-    id: 3, title: '游戏化闯关挑战', subtitle: '闯关答题、金币激励、关卡解锁',
-    bg: 'linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%)',
-    btn: '开始闯关', link: '/student/challenges',
-  },
-]
-const bannerIndex = ref(0)
-let bannerTimer = null
+onMounted(() => { fetchNotices(); fetchAssets(); fetchPendingLevels(); fetchRecommendCourses(); fetchTrendCourses() })
 
-function nextBanner() { bannerIndex.value = (bannerIndex.value + 1) % banners.length }
-function prevBanner() { bannerIndex.value = (bannerIndex.value - 1 + banners.length) % banners.length }
-function goBanner(i) { bannerIndex.value = i }
+// --- 区块2: 统计数据 ---
+const userAssets = ref(null)
 
-onMounted(() => { bannerTimer = setInterval(nextBanner, 5000); fetchNotices() })
-onUnmounted(() => { clearInterval(bannerTimer) })
+async function fetchAssets() {
+  try {
+    const res = await request.get('/challenges/assets')
+    userAssets.value = res.data
+  } catch {
+    userAssets.value = null
+  }
+}
+
+// --- 区块6: 待闯关提醒 ---
+const pendingLevels = ref([])
+const pendingLoading = ref(false)
+
+async function fetchPendingLevels() {
+  pendingLoading.value = true
+  try {
+    const res = await request.get('/challenges/map', { params: { courseId: 1 } })
+    const chapters = res.data?.chapters || []
+    const unlocked = []
+    for (const ch of chapters) {
+      for (const lv of ch.levels || []) {
+        if (lv.status === 'UNLOCKED') unlocked.push(lv)
+      }
+    }
+    pendingLevels.value = unlocked.slice(0, 5)
+  } catch {
+    pendingLevels.value = []
+  } finally {
+    pendingLoading.value = false
+  }
+}
 
 // --- 区块3: 推荐Tab ---
 const recommendTabs = ['最受欢迎', '最近上新', '与你匹配']
 const activeRecommendTab = ref('最受欢迎')
-const recommendData = {
-  '最受欢迎': [
-    { title: 'Python 入门', teacher: '王教授', rating: 4.9, tags: ['入门', '编程'], coverColor: '#11998e' },
-    { title: '数据结构', teacher: '张教授', rating: 4.8, tags: ['编程', '基础'], coverColor: '#667eea' },
-    { title: '机器学习', teacher: '赵教授', rating: 4.6, tags: ['AI', '进阶'], coverColor: '#fc4a1a' },
-    { title: '算法导论', teacher: '李老师', rating: 4.5, tags: ['算法', '面试'], coverColor: '#4facfe' },
-  ],
-  '最近上新': [
-    { title: 'C++高级编程', teacher: '刘教授', rating: 4.9, tags: ['进阶', '系统'], coverColor: '#e040fb' },
-    { title: '系统设计', teacher: '王教授', rating: 4.7, tags: ['架构', '面试'], coverColor: '#ff6e40' },
-    { title: '计算机网络', teacher: '陈老师', rating: 4.4, tags: ['基础', '网络'], coverColor: '#00bfa5' },
-    { title: 'Rust实战', teacher: '李老师', rating: 4.8, tags: ['新语言', '安全'], coverColor: '#ff6d00' },
-  ],
-  '与你匹配': [
-    { title: '操作系统', teacher: '陈老师', rating: 4.4, tags: ['系统', '基础'], coverColor: '#546e7a' },
-    { title: '数据库原理', teacher: '赵教授', rating: 4.6, tags: ['后端', '基础'], coverColor: '#1565c0' },
-    { title: '数据分析', teacher: '张教授', rating: 4.7, tags: ['Python', '数据'], coverColor: '#2e7d32' },
-    { title: 'Web全栈', teacher: '王教授', rating: 4.8, tags: ['前端', '全栈'], coverColor: '#e65100' },
-  ],
+const recommendCourses = ref([])
+const recommendLoading = ref(false)
+
+const colorPool = [
+  'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+  'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
+  'linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%)',
+  'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+  'linear-gradient(135deg, #e040fb 0%, #ff6e40 100%)',
+  'linear-gradient(135deg, #00bfa5 0%, #546e7a 100%)',
+  'linear-gradient(135deg, #2e7d32 0%, #1565c0 100%)',
+  'linear-gradient(135deg, #e65100 0%, #ff6d00 100%)',
+  'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+  'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+  'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
+  'linear-gradient(135deg, #fccb90 0%, #d57eeb 100%)',
+]
+
+function mapCourses(apiCourses) {
+  return (apiCourses || []).map((c, i) => ({
+    id: c.id,
+    title: c.name,
+    teacher: c.realName || '未知教师',
+    rating: c.rating || 4.5,
+    tags: (c.tags || '').split(',').filter(Boolean),
+    coverColor: colorPool[i % colorPool.length],
+  }))
 }
-const recommendCourses = computed(() => recommendData[activeRecommendTab.value])
+
+async function fetchRecommendCourses() {
+  recommendLoading.value = true
+  try {
+    const res = await request.get('/courses')
+    const mapped = mapCourses(res.data || [])
+    // 根据 tab 排序
+    if (activeRecommendTab.value === '最近上新') {
+      mapped.sort((a, b) => b.id - a.id)
+    }
+    recommendCourses.value = mapped.slice(0, 8)
+  } catch {
+    recommendCourses.value = []
+  } finally {
+    recommendLoading.value = false
+  }
+}
+
+function goToCourse(id) {
+  if (id) router.push(`/student/course/${id}`)
+}
+
+watch(activeRecommendTab, () => {
+  fetchRecommendCourses()
+})
+
 
 // --- 区块4: 热门分类 ---
 const categories = [
@@ -78,26 +122,37 @@ const categories = [
 ]
 
 // --- 区块5: 学习趋势 ---
-const trendTabs = ['数据结构', 'AI热门', '考试冲刺']
+const trendTabs = ['数据结构', 'AI热门', '编程实战']
 const activeTrendTab = ref('数据结构')
-const trendData = {
-  '数据结构': [
-    { title: '链表专题', teacher: '张教授', rating: 4.7, tags: ['数据结构'], coverColor: '#667eea' },
-    { title: '树与图论', teacher: '李老师', rating: 4.8, tags: ['算法'], coverColor: '#4facfe' },
-    { title: '动态规划', teacher: '赵教授', rating: 4.5, tags: ['笔试'], coverColor: '#fc4a1a' },
-  ],
-  'AI热门': [
-    { title: '深度学习', teacher: '王教授', rating: 4.9, tags: ['AI', '进阶'], coverColor: '#1a237e' },
-    { title: 'NLP实战', teacher: '刘教授', rating: 4.6, tags: ['NLP', '热门'], coverColor: '#004d40' },
-    { title: '计算机视觉', teacher: '陈老师', rating: 4.8, tags: ['CV', '热门'], coverColor: '#b71c1c' },
-  ],
-  '考试冲刺': [
-    { title: 'LeetCode高频', teacher: '李老师', rating: 4.9, tags: ['面试', '高频'], coverColor: '#e65100' },
-    { title: '笔试真题精讲', teacher: '赵教授', rating: 4.7, tags: ['笔试', '真题'], coverColor: '#33691e' },
-    { title: '机试模拟', teacher: '张教授', rating: 4.6, tags: ['模拟', '实战'], coverColor: '#4527a0' },
-  ],
+const trendCourses = ref([])
+const trendLoading = ref(false)
+
+const trendKeywordMap = {
+  '数据结构': '数据结构',
+  'AI热门': 'AI',
+  '编程实战': '编程',
 }
-const trendCourses = computed(() => trendData[activeTrendTab.value])
+
+let trendLoadingTimer = null
+
+async function fetchTrendCourses() {
+  clearTimeout(trendLoadingTimer)
+  trendLoadingTimer = setTimeout(() => { trendLoading.value = true }, 200)
+  try {
+    const keyword = trendKeywordMap[activeTrendTab.value] || activeTrendTab.value
+    const res = await request.get('/courses', { params: { keyword } })
+    trendCourses.value = mapCourses(res.data || []).slice(0, 3)
+  } catch {
+    trendCourses.value = []
+  } finally {
+    clearTimeout(trendLoadingTimer)
+    trendLoading.value = false
+  }
+}
+
+watch(activeTrendTab, () => {
+  fetchTrendCourses()
+})
 
 // --- 区块8: 热力图 ---
 function fmt(y, m, d) { return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}` }
@@ -137,47 +192,22 @@ async function fetchNotices() {
 <template>
   <div class="home-page">
 
+    <!-- 顶部 Logo -->
+    <div class="home-logo">
+      <EduStarLogo :size="36" style="color: #409eff;" />
+      <span class="home-logo-text">EduStar</span>
+    </div>
+
     <!-- 区块1: Banner 轮播 -->
-    <section class="banner-section">
-      <div class="banner-track" :style="{ transform: `translateX(-${bannerIndex * 100}%)` }">
-        <div
-          v-for="b in banners" :key="b.id"
-          class="banner-slide" :style="{ background: b.bg }"
-        >
-          <div class="banner-content">
-            <h1 class="banner-title">{{ b.title }}</h1>
-            <p class="banner-sub">{{ b.subtitle }}</p>
-            <el-button
-              class="banner-btn"
-              type="default"
-              size="large" round
-              @click="router.push(b.link)"
-            >
-              {{ b.btn }} <el-icon style="margin-left:4px"><ArrowRight /></el-icon>
-            </el-button>
-          </div>
-        </div>
-      </div>
-      <!-- 箭头 -->
-      <button class="banner-arrow left" @click="prevBanner"><el-icon :size="20"><ArrowLeft /></el-icon></button>
-      <button class="banner-arrow right" @click="nextBanner"><el-icon :size="20"><ArrowRight /></el-icon></button>
-      <!-- 圆点 -->
-      <div class="banner-dots">
-        <span
-          v-for="(b, i) in banners" :key="b.id"
-          :class="['dot', { active: i === bannerIndex }]"
-          @click="goBanner(i)"
-        />
-      </div>
-    </section>
+    <HomeBanner />
 
     <!-- 区块2: 统计卡片行 -->
     <section class="stats-section">
-      <StatCard :icon="Trophy" label="累计金币" :value="850" color="#e6a23c" />
-      <StatCard :icon="TrendCharts" label="连续学习" value="12" unit="天" color="#f56c6c" />
-      <StatCard :icon="Promotion" label="通关关卡" :value="8" color="#409eff" />
-      <StatCard :icon="Unlock" label="AI已解锁" value="已解锁" color="#67c23a" />
-      <StatCard :icon="Clock" label="本月时长" value="28" unit="h" color="#8e44ad" />
+      <StatCard :icon="Coin" label="累计金币" :value="userAssets?.totalCoins ?? 0" color="#e6a23c" />
+      <StatCard :icon="Histogram" label="连续学习" :value="userAssets?.continuousDays ?? 0" unit="天" color="#f56c6c" />
+      <StatCard :icon="Medal" label="通关关卡" :value="userAssets?.totalLevelsPassed ?? 0" color="#409eff" />
+      <StatCard :icon="Cpu" label="AI已解锁" value="已解锁" color="#67c23a" />
+      <StatCard :icon="Timer" label="本月时长" value="28" unit="h" color="#8e44ad" />
     </section>
 
     <!-- 区块3: 为你推荐 -->
@@ -192,12 +222,18 @@ async function fetchNotices() {
           >{{ tab }}</span>
         </div>
       </div>
-      <div class="scroll-row">
-        <CourseCard
-          v-for="course in recommendCourses" :key="course.title"
-          v-bind="course"
-          style="width: 240px;"
-        />
+      <div class="scroll-row" v-loading="recommendLoading">
+        <div class="scroll-track" v-if="recommendCourses.length > 0">
+          <CourseCard
+            v-for="course in recommendCourses" :key="course.id"
+            v-bind="course" @click="goToCourse(course.id)"
+          />
+          <CourseCard
+            v-for="course in recommendCourses" :key="course.id + '-dup'"
+            v-bind="course" @click="goToCourse(course.id)"
+          />
+        </div>
+        <el-empty v-else description="暂无推荐课程" :image-size="60" />
       </div>
     </section>
 
@@ -227,11 +263,12 @@ async function fetchNotices() {
           >{{ tab }}</span>
         </div>
       </div>
-      <div class="trend-grid">
+      <div class="trend-grid" v-loading="trendLoading">
         <CourseCard
-          v-for="course in trendCourses" :key="course.title"
-          v-bind="course" compact
+          v-for="course in trendCourses" :key="course.id"
+          v-bind="course" compact @click="goToCourse(course.id)"
         />
+        <el-empty v-if="!trendLoading && trendCourses.length === 0" description="暂无课程" :image-size="60" />
       </div>
     </section>
 
@@ -239,23 +276,18 @@ async function fetchNotices() {
     <section class="two-col">
       <div class="glass-card two-col-card">
         <h4 class="card-heading">待闯关提醒</h4>
-        <div class="task-list">
-          <div class="task-item">
-            <span class="task-icon unlock"><el-icon><Unlock /></el-icon></span>
-            <div class="task-info">
-              <p class="task-name">链表反转</p>
-              <span class="task-status unlock-text">可挑战</span>
+        <div class="task-list" v-loading="pendingLoading">
+          <template v-if="pendingLevels.length > 0">
+            <div v-for="level in pendingLevels" :key="level.levelId" class="task-item">
+              <span class="task-icon unlock"><el-icon><Unlock /></el-icon></span>
+              <div class="task-info">
+                <p class="task-name">{{ level.levelName }}</p>
+                <span class="task-status unlock-text">可挑战 · +{{ level.coinReward }}金币</span>
+              </div>
+              <el-button size="small" type="primary" plain @click="router.push(`/student/challenges/${level.levelId}`)">去闯关</el-button>
             </div>
-            <el-button size="small" type="primary" plain>去闯关</el-button>
-          </div>
-          <div class="task-item">
-            <span class="task-icon lock"><el-icon><Lock /></el-icon></span>
-            <div class="task-info">
-              <p class="task-name">二叉树遍历</p>
-              <span class="task-status lock-text">未解锁</span>
-            </div>
-            <el-button size="small" disabled>未解锁</el-button>
-          </div>
+          </template>
+          <p v-else class="task-empty">暂无待闯关关卡</p>
         </div>
       </div>
       <div class="glass-card two-col-card">
@@ -336,97 +368,19 @@ async function fetchNotices() {
   padding: 20px 24px 0;
 }
 
-/* === Banner === */
-.banner-section {
-  position: relative;
-  height: 400px;
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  margin-bottom: 24px;
-}
-
-.banner-track {
-  display: flex;
-  height: 100%;
-  transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.banner-slide {
-  min-width: 100%;
-  height: 100%;
+.home-logo {
   display: flex;
   align-items: center;
-  padding: 0 80px;
+  gap: 10px;
+  margin-bottom: 20px;
+  color: #111;
 }
 
-.banner-content {
-  max-width: 480px;
-}
-
-.banner-title {
-  font-size: 32px;
+.home-logo-text {
+  font-size: 22px;
   font-weight: 700;
-  color: #fff;
-  margin-bottom: 12px;
+  color: #111;
   letter-spacing: -0.5px;
-}
-
-.banner-sub {
-  font-size: 16px;
-  color: rgba(255,255,255,0.85);
-  margin-bottom: 24px;
-  line-height: 1.6;
-}
-
-.banner-btn {
-  box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-}
-
-.banner-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255,255,255,0.25);
-  backdrop-filter: blur(8px);
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity var(--transition-fast);
-}
-
-.banner-section:hover .banner-arrow { opacity: 1; }
-.banner-arrow:hover { background: rgba(255,255,255,0.45); }
-.banner-arrow.left { left: 16px; }
-.banner-arrow.right { right: 16px; }
-
-.banner-dots {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 8px;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.5);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.dot.active {
-  background: #fff;
-  transform: scale(1.3);
 }
 
 /* === Stats === */
@@ -454,7 +408,7 @@ async function fetchNotices() {
 .section-title {
   font-size: 18px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: #111;
   margin-bottom: 20px;
   position: relative;
   z-index: 1;
@@ -468,42 +422,50 @@ async function fetchNotices() {
 .tab-item {
   padding: 6px 16px;
   font-size: 13px;
-  color: var(--color-text-secondary);
-  border-radius: 20px;
+  color: #555;
+  border-radius: 0.5rem;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background 150ms, color var(--transition-fast);
 }
 
-.tab-item:hover { color: var(--color-primary); }
+.tab-item:hover { background: #eee; color: #111; }
 
 .tab-item.active {
-  background: var(--color-primary);
-  color: #fff;
+  background: #eee;
+  color: #111;
 }
 
 /* === 横向滚动 === */
 .scroll-row {
+  overflow: hidden;
+  padding: 4px 0 8px;
+}
+
+.scroll-track {
   display: flex;
   gap: 16px;
-  overflow-x: auto;
-  padding: 4px 0 8px;
-  scroll-snap-type: x mandatory;
+  width: max-content;
+  animation: scroll-marquee 60s linear infinite;
 }
 
-.scroll-row > * {
-  scroll-snap-align: start;
+.scroll-track:hover {
+  animation-play-state: paused;
 }
 
-.scroll-row::-webkit-scrollbar { height: 6px; }
-.scroll-row::-webkit-scrollbar-thumb {
-  background: rgba(0,0,0,0.12);
-  border-radius: 3px;
+.scroll-track > * {
+  width: 280px;
+  flex-shrink: 0;
+}
+
+@keyframes scroll-marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
 }
 
 /* === 分类网格 === */
 .category-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 14px;
 }
 
@@ -514,17 +476,23 @@ async function fetchNotices() {
   gap: 10px;
   padding: 20px 16px;
   cursor: pointer;
+  transition: color var(--transition-fast);
 }
 
 .category-item:hover {
   position: relative;
   z-index: 1;
+  color: #000;
 }
 
 .category-label {
   font-size: 13px;
-  color: var(--color-text-regular);
+  color: #333;
   font-weight: 500;
+}
+
+.category-item:hover .category-label {
+  color: #000;
 }
 
 /* === 学习趋势网格 === */
@@ -553,7 +521,7 @@ async function fetchNotices() {
 .card-heading {
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: #111;
   margin-bottom: 14px;
 }
 
@@ -576,13 +544,13 @@ async function fetchNotices() {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: rgba(0,0,0,0.04);
+  border-radius: 0.5rem;
+  background: #f5f5f5;
   flex-shrink: 0;
 }
 
-.task-icon.unlock { background: rgba(64,158,255,0.1); }
-.task-icon.lock { background: rgba(0,0,0,0.06); }
+.task-icon.unlock { background: #f5f5f5; }
+.task-icon.lock { background: #f5f5f5; }
 
 .task-info {
   flex: 1;
@@ -591,7 +559,7 @@ async function fetchNotices() {
 
 .task-name {
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: #111;
   margin-bottom: 2px;
 }
 
@@ -599,29 +567,37 @@ async function fetchNotices() {
   font-size: 12px;
 }
 
-.unlock-text { color: var(--color-primary); }
-.lock-text { color: var(--color-text-secondary); }
+.unlock-text { color: #333; }
+.lock-text { color: #666; }
 
 .task-deadline {
   font-size: 12px;
-  color: var(--color-warning);
+  color: #666;
+}
+
+.task-empty {
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  padding: 16px 0;
+  margin: 0;
 }
 
 /* === Logo墙 === */
 .logo-wall {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 16px;
-  overflow-x: auto;
-  padding-bottom: 8px;
 }
 
 .logo-item {
   padding: 20px 32px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text-secondary);
+  color: #333;
   white-space: nowrap;
   cursor: default;
+  text-align: center;
 }
 
 .logo-item:hover {
@@ -632,8 +608,13 @@ async function fetchNotices() {
 /* === 热力图 === */
 .link-more {
   font-size: 13px;
-  color: var(--color-primary);
+  color: #333;
   cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.link-more:hover {
+  color: #000;
 }
 
 /* === 公告 === */
@@ -651,21 +632,21 @@ async function fetchNotices() {
   align-items: center;
   gap: 14px;
   padding: 14px 0;
-  border-bottom: 1px solid rgba(0,0,0,0.04);
+  border-bottom: 1px solid #eee;
 }
 
 .notice-item:last-child { border-bottom: none; }
 
 .notice-date {
   font-size: 12px;
-  color: var(--color-text-secondary);
+  color: #666;
   font-variant-numeric: tabular-nums;
   min-width: 42px;
 }
 
 .notice-text {
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: #333;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -673,7 +654,7 @@ async function fetchNotices() {
 
 .notice-empty {
   text-align: center;
-  color: var(--color-text-secondary);
+  color: #666;
   font-size: 14px;
   padding: 24px 0;
   margin: 0;
@@ -687,6 +668,6 @@ async function fetchNotices() {
 
 .site-footer p {
   font-size: 13px;
-  color: var(--color-text-secondary);
+  color: #666;
 }
 </style>
