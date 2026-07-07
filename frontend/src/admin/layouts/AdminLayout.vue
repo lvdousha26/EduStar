@@ -139,8 +139,8 @@ onUnmounted(() => {
 
 .admin-header.is-scrolled .header-inner {
   height: 44px;
-  padding: 0 48px;
-  max-width: calc(100% - 96px);
+  padding: 0 32px;
+  max-width: calc(100% - 48px);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(20px) saturate(180%);
@@ -213,9 +213,6 @@ onUnmounted(() => {
   height: 44px;
   line-height: 44px;
   font-size: 13px;
-  padding-left: 10px !important;
-  padding-right: 10px !important;
-  margin: 0;
 }
 
 .header-right {
