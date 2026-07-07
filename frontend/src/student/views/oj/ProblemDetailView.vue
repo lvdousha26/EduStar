@@ -76,7 +76,7 @@ function difficultyTagType(d) {
 async function fetchProblem() {
   loading.value = true
   try {
-    const res = await request.get(`/student/oj/problems/${route.params.problemId}`)
+    const res = await request.get(`/student/oj/problems/${route.params.problemId}`, { silent: true })
     problem.value = res.data
     if (problem.value.description) {
       descriptionHtml.value = DOMPurify.sanitize(marked.parse(problem.value.description))
