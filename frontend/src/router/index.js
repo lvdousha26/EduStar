@@ -25,6 +25,12 @@ const routes = [
         meta: { title: '数据面板' },
       },
       {
+        path: 'visualization',
+        name: 'AdminVisualization',
+        component: () => import('@/admin/views/visualization/VisualizationView.vue'),
+        meta: { title: '数据可视化' },
+      },
+      {
         path: 'users',
         name: 'AdminUsers',
         component: () => import('@/admin/views/users/UsersView.vue'),
