@@ -23,7 +23,6 @@ const menuItems = computed(() => [
   { path: '/student/oj', icon: 'Monitor', label: '在线评测' },
   { path: '/student/messages', icon: 'ChatDotRound', label: '消息中心', badge: messageBadge.value },
   { path: '/student/homeworks', icon: 'Document', label: '我的作业' },
-  { path: '/student/grades', icon: 'DataAnalysis', label: '我的成绩' },
   { path: '/student/notices', icon: 'Bell', label: '校园公告' },
   { path: '/student/forum', icon: 'Collection', label: '学习论坛' },
   { path: '/student/heatmap', icon: 'PieChart', label: '学习数据' },

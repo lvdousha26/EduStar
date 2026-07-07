@@ -172,12 +172,6 @@ const routes = [
         meta: { title: '我的作业' },
       },
       {
-        path: 'grades',
-        name: 'StudentGrades',
-        component: () => import('@/student/views/grades/GradesView.vue'),
-        meta: { title: '我的成绩' },
-      },
-      {
         path: 'notices',
         name: 'StudentNotices',
         component: () => import('@/student/views/notices/NoticesView.vue'),
