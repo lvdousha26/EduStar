@@ -78,10 +78,12 @@ public class AiPaymentService {
                 .orderByDesc(AiPaymentOrder::getCreateTime));
     }
 
-    public PageResult<AiPaymentOrder> getAllOrders(int page, int size) {
-        Page<AiPaymentOrder> pageResult = orderMapper.selectPage(
-                new Page<>(page, size),
-                new LambdaQueryWrapper<AiPaymentOrder>().orderByDesc(AiPaymentOrder::getCreateTime));
+    public PageResult<AiPaymentOrder> getAllOrders(int page, int size, String orderNo, Integer status) {
+        LambdaQueryWrapper<AiPaymentOrder> wrapper = new LambdaQueryWrapper<AiPaymentOrder>()
+                .eq(orderNo != null && !orderNo.isEmpty(), AiPaymentOrder::getOrderNo, orderNo)
+                .eq(status != null, AiPaymentOrder::getStatus, status)
+                .orderByDesc(AiPaymentOrder::getCreateTime);
+        Page<AiPaymentOrder> pageResult = orderMapper.selectPage(new Page<>(page, size), wrapper);
         return PageResult.from(pageResult);
     }
 }

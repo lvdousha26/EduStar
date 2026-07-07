@@ -17,7 +17,9 @@ public class AiAdminController {
     @GetMapping("/orders")
     public Result<PageResult<AiPaymentOrder>> orders(
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return Result.page(paymentService.getAllOrders(page, size));
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String orderNo,
+            @RequestParam(required = false) Integer status) {
+        return Result.page(paymentService.getAllOrders(page, size, orderNo, status));
     }
 }
