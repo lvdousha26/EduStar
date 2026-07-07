@@ -1,8 +1,28 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { marked } from 'marked'
+import { markedHighlight } from 'marked-highlight'
+import hljs from 'highlight.js'
+import DOMPurify from 'dompurify'
 import { sendAiSceneChat, toolDisplayName } from '../utils/aiSceneChat.js'
 import aiAvatar from '@/assets/AI头像.gif'
+
+marked.use(
+  markedHighlight({
+    langPrefix: 'hljs language-',
+    highlight(code, lang) {
+      const language = hljs.getLanguage(lang) ? lang : 'plaintext'
+      return hljs.highlight(code, { language }).value
+    },
+  }),
+)
+marked.setOptions({ breaks: true, gfm: true })
+
+function renderAssistantMarkdown(text) {
+  if (!text) return ''
+  return DOMPurify.sanitize(marked.parse(text))
+}
 
 const props = defineProps({
   sessionId: { type: Number, required: true },
@@ -289,7 +309,11 @@ defineExpose({
               </ul>
             </div>
 
-            <p v-if="msg.content && !msg.processing" class="bubble-text">{{ msg.content }}</p>
+            <div
+              v-if="msg.content && !msg.processing"
+              class="bubble-text markdown-body"
+              v-html="renderAssistantMarkdown(msg.content)"
+            />
           </template>
         </div>
       </div>
@@ -452,8 +476,61 @@ defineExpose({
 
 .bubble-text {
   margin: 0;
-  white-space: pre-wrap;
   word-break: break-word;
+}
+
+.markdown-body :deep(pre) {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 12px;
+  overflow-x: auto;
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.markdown-body :deep(code) {
+  font-family: Consolas, Monaco, monospace;
+  font-size: 13px;
+}
+
+.markdown-body :deep(p) {
+  margin: 4px 0;
+}
+
+.markdown-body :deep(p:first-child) {
+  margin-top: 0;
+}
+
+.markdown-body :deep(p:last-child) {
+  margin-bottom: 0;
+}
+
+.markdown-body :deep(ul),
+.markdown-body :deep(ol) {
+  padding-left: 20px;
+  margin: 4px 0;
+}
+
+.markdown-body :deep(blockquote) {
+  border-left: 3px solid #4a90d9;
+  padding-left: 12px;
+  margin: 8px 0;
+  color: rgba(44, 62, 80, 0.65);
+}
+
+.markdown-body :deep(h1),
+.markdown-body :deep(h2),
+.markdown-body :deep(h3) {
+  margin: 10px 0 6px;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.message-row.user .bubble-text {
+  white-space: pre-wrap;
 }
 
 .status-line {
