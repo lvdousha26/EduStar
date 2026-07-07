@@ -617,6 +617,10 @@ onBeforeUnmount(() => {
   .charts-row { grid-template-columns: 1fr; }
 }
 
+.charts-row {
+  margin-bottom: 24px;
+}
+
 .chart-card {
   padding: 20px;
 }
@@ -658,7 +662,7 @@ onBeforeUnmount(() => {
 }
 
 .table-section:first-of-type {
-  margin-top: 24px;
+  margin-top: 32px;
 }
 
 .section-title {
