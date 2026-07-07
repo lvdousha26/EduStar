@@ -1,6 +1,7 @@
 package com.cupk.module.oj.service;
 
 import com.cupk.module.oj.entity.OjTestCase;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -8,10 +9,14 @@ import org.springframework.stereotype.Service;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class JudgeService {
+
+    private final SandboxService sandboxService;
 
     @Value("${edustar.oj.work-dir:uploads/oj}")
     private String workDir;
@@ -20,12 +25,18 @@ public class JudgeService {
 
     /**
      * 编译 C/C++ 源代码。
+     * Docker 可用时在容器内编译（生成 Linux ELF），否则用宿主机编译器。
      * @return null 表示编译成功；非 null 返回编译错误信息。
      */
     public String compile(String sourceCode, String language, String workId) {
         Path dir = Paths.get(workDir, workId);
         try {
             Files.createDirectories(dir);
+
+            if (sandboxService.isDockerAvailable()) {
+                return sandboxService.compileInDocker(sourceCode, language, dir, "Main");
+            }
+
             String srcName = "CPP".equals(language) ? "Main.cpp" : "Main.c";
             Path srcFile = dir.resolve(srcName);
             Files.writeString(srcFile, sourceCode);
@@ -60,12 +71,18 @@ public class JudgeService {
 
     /**
      * 编译 SPJ 源代码。
+     * Docker 可用时在容器内编译，否则用宿主机编译器。
      * @return null 成功，非 null 编译错误。
      */
     public String compileSPJ(String spjSource, String workId) {
         Path dir = Paths.get(workDir, workId);
         try {
             Files.createDirectories(dir);
+
+            if (sandboxService.isDockerAvailable()) {
+                return sandboxService.compileInDocker(spjSource, "CPP", dir, "Spj");
+            }
+
             Path srcFile = dir.resolve("Spj.cpp");
             Files.writeString(srcFile, spjSource);
 
@@ -150,55 +167,52 @@ public class JudgeService {
         tpr.testCaseId = tc.getId();
 
         try {
-            // 写入输入文件
             Path inputFile = dir.resolve("input.txt");
             Files.writeString(inputFile, tc.getInputData());
             Path expectedFile = dir.resolve("expected.txt");
             Files.writeString(expectedFile, tc.getExpectedOutput());
-            Path outputFile = dir.resolve("output.txt");
 
-            // 运行用户程序
-            ProcessBuilder userPb = new ProcessBuilder("./Main");
-            userPb.directory(dir.toFile());
-            userPb.redirectInput(inputFile.toFile());
-            userPb.redirectOutput(outputFile.toFile());
-            userPb.redirectError(new File("/dev/null"));
+            // 用户程序经沙箱执行，SPDocker模式下output已写入 output.txt
+            SandboxResult result = sandboxService.execute(dir, "Main", inputFile, timeLimitMs, memoryLimitKb);
+            tpr.timeMs = result.getTimeMs();
 
-            long startTime = System.currentTimeMillis();
-            Process userP = userPb.start();
-            boolean finished = userP.waitFor(timeLimitMs + 1000, java.util.concurrent.TimeUnit.MILLISECONDS);
-            if (!finished) {
-                userP.destroyForcibly();
-                tpr.status = "TLE";
-                tpr.timeMs = timeLimitMs;
+            if (result.getStatus() != null) {
+                tpr.status = result.getStatus();
                 return tpr;
             }
-            long elapsed = System.currentTimeMillis() - startTime;
-            tpr.timeMs = (int) elapsed;
 
-            if (userP.exitValue() != 0) {
+            if (result.getExitCode() != 0) {
                 tpr.status = "RE";
                 return tpr;
             }
 
-            // 运行 SPJ
-            // SPJ 参数: input_file user_output_file expected_output_file
-            ProcessBuilder spjPb = new ProcessBuilder("./Spj",
-                    "input.txt", "output.txt", "expected.txt");
-            spjPb.directory(dir.toFile());
-            spjPb.redirectErrorStream(true);
-
-            long spjStart = System.currentTimeMillis();
-            Process spjP = spjPb.start();
-            boolean spjFinished = spjP.waitFor(10000, java.util.concurrent.TimeUnit.MILLISECONDS);
-            if (!spjFinished) {
-                spjP.destroyForcibly();
-                tpr.status = "TLE";
-                return tpr;
+            // 确保output.txt存在（ProcessBuilder回退时需手动写出）
+            Path outputFile = dir.resolve("output.txt");
+            if (!Files.exists(outputFile) || Files.size(outputFile) == 0) {
+                Files.writeString(outputFile, result.getStdout());
             }
 
-            int spjExit = spjP.exitValue();
-            // SPJ 退出码 0 表示 AC，非 0 表示 WA
+            int spjExit;
+            if (sandboxService.isDockerAvailable()) {
+                spjExit = sandboxService.runTrustedInDocker(dir, "Spj",
+                    "input.txt", "output.txt", "expected.txt");
+            } else {
+                ProcessBuilder spjPb = new ProcessBuilder("./Spj",
+                        "input.txt", "output.txt", "expected.txt");
+                spjPb.directory(dir.toFile());
+                spjPb.redirectErrorStream(true);
+
+                long spjStart = System.currentTimeMillis();
+                Process spjP = spjPb.start();
+                boolean spjFinished = spjP.waitFor(10000, TimeUnit.MILLISECONDS);
+                if (!spjFinished) {
+                    spjP.destroyForcibly();
+                    tpr.status = "TLE";
+                    return tpr;
+                }
+                spjExit = spjP.exitValue();
+            }
+
             tpr.status = spjExit == 0 ? "AC" : "WA";
 
         } catch (Exception e) {
@@ -215,46 +229,24 @@ public class JudgeService {
         tpr.testCaseId = tc.getId();
 
         try {
-            // 写入输入文件
             Path inputFile = dir.resolve("input.txt");
             Files.writeString(inputFile, tc.getInputData());
 
-            ProcessBuilder pb = new ProcessBuilder("./Main");
-            pb.directory(dir.toFile());
-            pb.redirectInput(inputFile.toFile());
-            pb.redirectErrorStream(false);
+            SandboxResult result = sandboxService.execute(dir, "Main", inputFile, timeLimitMs, memoryLimitKb);
+            tpr.timeMs = result.getTimeMs();
 
-            long startTime = System.currentTimeMillis();
-            Process p = pb.start();
-
-            // 读取输出
-            StringBuilder stdout = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    stdout.append(line).append("\n");
-                }
-            }
-
-            boolean finished = p.waitFor(timeLimitMs + 1000, java.util.concurrent.TimeUnit.MILLISECONDS);
-            if (!finished) {
-                p.destroyForcibly();
-                tpr.status = "TLE";
-                tpr.timeMs = timeLimitMs;
+            // 沙箱已判定异常状态（TLE/MLE/RE）
+            if (result.getStatus() != null) {
+                tpr.status = result.getStatus();
                 return tpr;
             }
 
-            long elapsed = System.currentTimeMillis() - startTime;
-            tpr.timeMs = (int) elapsed;
-
-            int exitCode = p.exitValue();
-            if (exitCode != 0) {
+            if (result.getExitCode() != 0) {
                 tpr.status = "RE";
                 return tpr;
             }
 
-            // 精确比对（trim 首尾空白）
-            String userOutput = stdout.toString().trim();
+            String userOutput = result.getStdout().trim();
             String expected = tc.getExpectedOutput().trim();
 
             if (userOutput.equals(expected)) {
