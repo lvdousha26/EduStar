@@ -5,14 +5,11 @@
 - 运行前端
 
 ```shell
-cd frontend
-npm install
-npm run dev
+cd frontend; npm install; npm run dev
 ```
 
 - 运行后端
 
 ```shell
-cd backend
-mvn spring-boot:run
+cd backend; mvn spring-boot:run
 ```
