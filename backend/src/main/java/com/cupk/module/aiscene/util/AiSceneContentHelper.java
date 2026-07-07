@@ -5,6 +5,7 @@ import com.cupk.module.scene.util.SceneMetaParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.util.StringUtils;
 
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -17,20 +18,35 @@ public final class AiSceneContentHelper {
     private AiSceneContentHelper() {
     }
 
-    public static String rewriteMetaForFork(String content, long sessionId, SceneFile baseScene) {
-        String baseId = StringUtils.hasText(baseScene.getSceneId())
-                ? baseScene.getSceneId()
-                : stripExtension(baseScene.getFileName());
+    /** 生成全局唯一的场景 meta.id（与底板 id 无关，避免 copy-copy 叠加）。 */
+    public static String generateUniqueSceneId() {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        return "scene-" + suffix;
+    }
+
+    public static String rewriteMetaForFork(String content, SceneFile baseScene) {
         String baseName = StringUtils.hasText(baseScene.getSceneName())
                 ? baseScene.getSceneName()
-                : baseId;
+                : stripExtension(baseScene.getFileName());
 
-        String newId = baseId + "-copy-" + sessionId;
+        String newId = generateUniqueSceneId();
         String newName = baseName + "（副本）";
 
         String rewritten = replaceMetaField(content, "id", newId);
         rewritten = replaceMetaField(rewritten, "name", newName);
         return rewritten;
+    }
+
+    public static String rewriteMetaForNewSession(String content) {
+        return replaceMetaField(content, "id", generateUniqueSceneId());
+    }
+
+    public static String applyPublishSceneName(String content, String sceneName) {
+        return replaceMetaField(content, "name", sceneName);
+    }
+
+    public static String applyMetaId(String content, String sceneId) {
+        return replaceMetaField(content, "id", sceneId);
     }
 
     public static String extractForkedMetaId(String content) {

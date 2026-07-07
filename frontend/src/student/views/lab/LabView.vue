@@ -144,9 +144,9 @@
         :session-id="aiSessionId"
         :published="aiSessionPublished"
         :initial-messages="aiSessionMessages"
+        :default-scene-name="aiSessionDefaultSceneName"
         @draft-updated="reloadAiDraft"
         @published="onAiScenePublished"
-        @close="exitAiCreateMode"
       />
     </main>
 
@@ -324,6 +324,7 @@ const aiCreateLoading = ref(false)
 const aiSessionId = ref(null)
 const aiSessionPublished = ref(false)
 const aiSessionMessages = ref([])
+const aiSessionDefaultSceneName = ref('')
 /** @type {import('vue').Ref<import('./components/LabAiSceneFloat.vue').default|null>} */
 const aiFloatRef = ref(null)
 /** 同 id 场景热更新时强制刷新右侧 input / 标题等 derived 状态 */
@@ -663,7 +664,15 @@ function exitAiCreateMode() {
   aiSessionId.value = null
   aiSessionPublished.value = false
   aiSessionMessages.value = []
+  aiSessionDefaultSceneName.value = ''
   resetAutoReportState()
+}
+
+function suggestPublishSceneName(sessionTitle) {
+  if (!sessionTitle) return ''
+  const forkMatch = sessionTitle.match(/^基于「(.+)」改编$/)
+  if (forkMatch) return forkMatch[1]
+  return sessionTitle
 }
 
 async function startAiSceneSession(payload = {}) {
@@ -674,6 +683,7 @@ async function startAiSceneSession(payload = {}) {
     const session = res.data
     aiSessionId.value = session.id
     aiSessionPublished.value = session.status === 1
+    aiSessionDefaultSceneName.value = suggestPublishSceneName(session.title)
     aiCreateMode.value = true
 
     const detail = await request.get(`/ai-scene/sessions/${session.id}`)

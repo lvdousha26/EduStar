@@ -1,26 +1,25 @@
 package com.cupk.module.aiscene.service;
 
+import com.cupk.module.aiscene.dto.AiSceneChatResponseVO;
 import com.cupk.module.aiscene.dto.AiSceneForkInfo;
+import com.cupk.module.aiscene.dto.AiSceneToolStepVO;
 import com.cupk.module.aiscene.entity.AiSceneMessage;
 import com.cupk.module.aiscene.mapper.AiSceneMessageMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -44,19 +43,22 @@ public class AiSceneChatService {
             场景契约要点：
             - 必须在 export const meta 中声明 meta.input，否则实验室右侧不会出现输入框
             - meta.input.type 只能是 numbers、heap-values、step、array2d、linkedlist、grid、matrix 之一
-            - meta.id 必须全局唯一；基于已有场景改编时，发布前须将临时 id 改为合适的新 id
+            - meta.id 由系统自动分配并保持全局唯一，请勿修改 meta.id
+            - meta.name 由用户在发布时命名；改编草稿中可能带「（副本）」后缀，发布前无需改名
             - 图遍历/BFS/DFS/Dijkstra 等需要起点时：meta.input 用 type:'numbers'，maxCount:1，min:0，max:顶点数-1，description 说明格式
             - run() 内校验失败必须 return {ok:false, error:'...'}，不要 throw；这类错误是用户输入问题，不是场景 bug
             - registerSceneApi 需提供 isBusy、stop、run；run({values}) 从 values 字符串解析；可用 sdk.parseNumberList 解析数字
             - 图边用 Link.reference，节点须先 engine.addGameObject 后再 connect，勿对未挂载对象建 Link
             - 动画用 engine.startCoroutine 与 yield 等待
+            - 从数组/可视化列表中移除 GameObject 后，须对已不再使用的节点调用 destroy()，避免残留对象继续渲染或占用资源
             """;
 
     private static final String FORK_CONTEXT_TEMPLATE = """
 
             底板场景说明（当前会话）：
             - 草稿已从场景「%s」（原 id: %s）复制而来，已包含完整可运行代码（约 %d 字符）。
-            - meta.name 已标注「（副本）」，meta.id 已临时改为 %s；请根据用户意图在发布前修改为合适且唯一的新 id。
+            - meta.id 已自动分配为临时唯一标识 %s；发布时系统会再次生成正式 id，请勿修改 meta.id。
+            - meta.name 已标注「（副本）」；用户发布时会自行输入场景名称。
             - 优先使用 patch_draft 做局部修改，不要从零重写；修改前务必 read_draft 了解现有实现。
             - 若 read_draft 内容像空白模板（如 id 为 ai-draft），说明草稿未正确加载，请立即调用 read_base_scene 读取底板源码并用 write_draft 写入。
             """;
@@ -67,109 +69,81 @@ public class AiSceneChatService {
     private final AiSceneLlmClient llmClient;
     private final AiSceneToolExecutor toolExecutor;
     private final TransactionTemplate transactionTemplate;
-    @Qualifier("aiTaskExecutor")
-    private final Executor aiTaskExecutor;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public SseEmitter chat(Integer userId, Long sessionId, String userMessage) {
+    public AiSceneChatResponseVO chat(Integer userId, Long sessionId, String userMessage) {
         if (!StringUtils.hasText(userMessage)) {
             throw new IllegalArgumentException("消息不能为空");
         }
-
         sessionService.requireEditableSession(sessionId, userId);
 
-        SseEmitter emitter = new SseEmitter(300000L);
-        emitter.onTimeout(() -> {
-            try {
-                emitter.complete();
-            } catch (Exception ignored) {
-            }
-        });
+        transactionTemplate.executeWithoutResult(status -> saveUserMessage(sessionId, userMessage.trim()));
 
-        CompletableFuture.runAsync(() -> {
-            try {
-                transactionTemplate.executeWithoutResult(status -> saveUserMessage(sessionId, userMessage.trim()));
+        List<Map<String, Object>> messages = buildLlmMessages(sessionId);
+        List<Map<String, Object>> tools = AiSceneToolExecutor.toolDefinitions();
+        List<AiSceneToolStepVO> steps = new ArrayList<>();
+        boolean draftUpdated = false;
 
-                List<Map<String, Object>> messages = buildLlmMessages(sessionId);
-                List<Map<String, Object>> tools = AiSceneToolExecutor.toolDefinitions();
+        while (true) {
+            Map<String, Object> assistantMessage = llmClient.chatCompletion(messages, tools);
+            List<Map<String, Object>> toolCalls = extractToolCalls(assistantMessage);
 
-                boolean draftUpdated = false;
-                int round = 0;
-                while (true) {
-                    sendSse(emitter, "thinking", describeThinkingRound(round));
-
-                    Map<String, Object> assistantMessage = llmClient.chatCompletionStream(
-                            messages,
-                            tools,
-                            token -> {
-                                try {
-                                    sendSse(emitter, "thinking", token);
-                                } catch (IOException e) {
-                                    throw new RuntimeException(e);
-                                }
-                            });
-                    List<Map<String, Object>> toolCalls = extractToolCalls(assistantMessage);
-
-                    if (toolCalls != null && !toolCalls.isEmpty()) {
-                        persistAssistantToolCall(sessionId, assistantMessage, toolCalls);
-                        messages.add(copyAssistantMessage(assistantMessage));
-
-                        for (Map<String, Object> toolCall : toolCalls) {
-                            String toolCallId = String.valueOf(toolCall.get("id"));
-                            Map<String, Object> function = (Map<String, Object>) toolCall.get("function");
-                            String toolName = String.valueOf(function.get("name"));
-                            String arguments = String.valueOf(function.get("arguments"));
-
-                            sendSse(emitter, "tool_start", toolStartPayload(toolName, arguments));
-
-                            AiSceneToolExecutor.ToolResult result = toolExecutor.execute(toolName, arguments, sessionId);
-                            if (result.draftUpdated()) {
-                                draftUpdated = true;
-                                sessionService.incrementDraftVersion(sessionId);
-                                sendSse(emitter, "draft_updated", "draft_updated");
-                            }
-
-                            sendSse(emitter, "tool_done", toolDonePayload(toolName, result.content()));
-
-                            persistToolMessage(sessionId, toolCallId, toolName, result.content());
-                            messages.add(Map.of(
-                                    "role", "tool",
-                                    "tool_call_id", toolCallId,
-                                    "content", result.content()
-                            ));
-                        }
-                        round++;
-                        continue;
-                    }
-
-                    String content = assistantMessage.get("content") == null
-                            ? ""
-                            : String.valueOf(assistantMessage.get("content"));
-                    if (content.isBlank()) {
-                        content = draftUpdated
-                                ? "场景草稿已更新，画布将自动加载最新版本。"
-                                : "已完成处理，如需继续请告诉我。";
-                        streamTextChunks(emitter, "message", content);
-                    }
-                    // 有正文时 token 已在流式阶段以 thinking 事件推送，由前端在 onDone 时合并到 content
-                    persistAssistantMessage(sessionId, content);
-                    break;
-                }
-
-                sendSse(emitter, "done", "[DONE]");
-                sessionService.touchSession(sessionId);
-                emitter.complete();
-            } catch (Exception e) {
-                log.error("AI scene chat error, sessionId={}", sessionId, e);
+            if (toolCalls != null && !toolCalls.isEmpty()) {
                 try {
-                    emitter.send(SseEmitter.event().name("error").data("AI服务暂时不可用"));
-                } catch (IOException ignored) {
+                    persistAssistantToolCall(sessionId, assistantMessage, toolCalls);
+                } catch (Exception e) {
+                    throw new RuntimeException("保存工具调用记录失败", e);
                 }
-                emitter.completeWithError(e);
-            }
-        }, aiTaskExecutor);
+                messages.add(copyAssistantMessage(assistantMessage));
 
-        return emitter;
+                for (Map<String, Object> toolCall : toolCalls) {
+                    String toolCallId = String.valueOf(toolCall.get("id"));
+                    Map<String, Object> function = (Map<String, Object>) toolCall.get("function");
+                    String toolName = String.valueOf(function.get("name"));
+                    String arguments = String.valueOf(function.get("arguments"));
+                    String label = toolLabel(toolName, arguments);
+
+                    AiSceneToolExecutor.ToolResult result = toolExecutor.execute(toolName, arguments, sessionId);
+                    if (result.draftUpdated()) {
+                        draftUpdated = true;
+                        sessionService.incrementDraftVersion(sessionId);
+                    }
+
+                    steps.add(AiSceneToolStepVO.builder()
+                            .stepId(toolCallId)
+                            .tool(toolName)
+                            .label(label)
+                            .status("done")
+                            .summary(summarizeToolResult(toolName, result.content()))
+                            .build());
+
+                    persistToolMessage(sessionId, toolCallId, toolName, result.content());
+                    messages.add(Map.of(
+                            "role", "tool",
+                            "tool_call_id", toolCallId,
+                            "content", result.content()
+                    ));
+                }
+                continue;
+            }
+
+            String content = assistantMessage.get("content") == null
+                    ? ""
+                    : String.valueOf(assistantMessage.get("content"));
+            if (content.isBlank()) {
+                content = draftUpdated
+                        ? "场景草稿已更新，画布将自动加载最新版本。"
+                        : "已完成处理，如需继续请告诉我。";
+            }
+            persistAssistantMessage(sessionId, content);
+            sessionService.touchSession(sessionId);
+
+            return AiSceneChatResponseVO.builder()
+                    .content(content)
+                    .draftUpdated(draftUpdated)
+                    .steps(steps)
+                    .build();
+        }
     }
 
     private void saveUserMessage(Long sessionId, String content) {
@@ -227,26 +201,97 @@ public class AiSceneChatService {
 
     private List<Map<String, Object>> buildLlmMessages(Long sessionId) {
         List<AiSceneMessage> history = sessionService.listMessages(sessionId);
-        int from = Math.max(0, history.size() - MAX_HISTORY_MESSAGES);
+        int from = alignHistoryWindowStart(history, Math.max(0, history.size() - MAX_HISTORY_MESSAGES));
         List<AiSceneMessage> recent = history.subList(from, history.size());
 
         List<Map<String, Object>> messages = new ArrayList<>();
         messages.add(Map.of("role", "system", "content", buildSystemPrompt(sessionId)));
 
+        Set<String> pendingToolCallIds = Set.of();
+        boolean awaitingToolResponses = false;
+
         for (AiSceneMessage msg : recent) {
             switch (msg.getRole()) {
-                case "user" -> messages.add(Map.of("role", "user", "content", msg.getContent()));
-                case "assistant" -> messages.add(buildAssistantMessage(msg));
-                case "tool" -> messages.add(Map.of(
-                        "role", "tool",
-                        "tool_call_id", msg.getToolCallId(),
-                        "content", resolveToolMessageContent(sessionId, msg)
-                ));
+                case "user" -> {
+                    awaitingToolResponses = false;
+                    pendingToolCallIds = Set.of();
+                    messages.add(Map.of("role", "user", "content", nullToEmpty(msg.getContent())));
+                }
+                case "assistant" -> {
+                    Map<String, Object> assistantMsg = buildAssistantMessage(msg);
+                    Set<String> toolCallIds = extractToolCallIds(assistantMsg);
+                    if (!toolCallIds.isEmpty()) {
+                        awaitingToolResponses = true;
+                        pendingToolCallIds = new HashSet<>(toolCallIds);
+                    } else {
+                        awaitingToolResponses = false;
+                        pendingToolCallIds = Set.of();
+                    }
+                    messages.add(assistantMsg);
+                }
+                case "tool" -> {
+                    String toolCallId = msg.getToolCallId();
+                    if (awaitingToolResponses
+                            && toolCallId != null
+                            && pendingToolCallIds.contains(toolCallId)) {
+                        messages.add(Map.of(
+                                "role", "tool",
+                                "tool_call_id", toolCallId,
+                                "content", resolveToolMessageContent(sessionId, msg)
+                        ));
+                        Set<String> remaining = new HashSet<>(pendingToolCallIds);
+                        remaining.remove(toolCallId);
+                        pendingToolCallIds = remaining;
+                        if (remaining.isEmpty()) {
+                            awaitingToolResponses = false;
+                        }
+                    } else {
+                        log.warn("跳过无匹配的 tool 消息: messageId={}, toolCallId={}",
+                                msg.getId(), toolCallId);
+                    }
+                }
                 default -> {
                 }
             }
         }
         return messages;
+    }
+
+    private int alignHistoryWindowStart(List<AiSceneMessage> history, int from) {
+        while (from < history.size() && "tool".equals(history.get(from).getRole())) {
+            from++;
+        }
+        while (from < history.size()) {
+            AiSceneMessage msg = history.get(from);
+            if (!"assistant".equals(msg.getRole()) || !StringUtils.hasText(msg.getToolCallsJson())) {
+                break;
+            }
+            int next = from + 1;
+            if (next < history.size() && "tool".equals(history.get(next).getRole())) {
+                break;
+            }
+            from++;
+        }
+        return from;
+    }
+
+    private String nullToEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Set<String> extractToolCallIds(Map<String, Object> assistantMessage) {
+        Set<String> ids = new HashSet<>();
+        Object toolCalls = assistantMessage.get("tool_calls");
+        if (!(toolCalls instanceof List<?> list)) {
+            return ids;
+        }
+        for (Object item : list) {
+            if (item instanceof Map<?, ?> toolCall && toolCall.get("id") != null) {
+                ids.add(String.valueOf(toolCall.get("id")));
+            }
+        }
+        return ids;
     }
 
     private String buildSystemPrompt(Long sessionId) {
@@ -314,54 +359,6 @@ public class AiSceneChatService {
             return (List<Map<String, Object>>) toolCalls;
         }
         return null;
-    }
-
-    private void sendSse(SseEmitter emitter, String event, String data) throws IOException {
-        emitter.send(SseEmitter.event().name(event).data(data));
-    }
-
-    private void streamTextChunks(SseEmitter emitter, String event, String text) throws IOException {
-        if (!StringUtils.hasText(text)) {
-            return;
-        }
-        final int chunkSize = 8;
-        for (int i = 0; i < text.length(); i += chunkSize) {
-            String chunk = text.substring(i, Math.min(i + chunkSize, text.length()));
-            sendSse(emitter, event, chunk);
-        }
-    }
-
-    private String describeThinkingRound(int round) {
-        if (round == 0) {
-            return "正在理解你的需求…";
-        }
-        return "正在根据工具结果继续分析（第 " + (round + 1) + " 轮）…";
-    }
-
-    private String toolStartPayload(String toolName, String arguments) {
-        try {
-            return objectMapper.writeValueAsString(Map.of(
-                    "tool", toolName,
-                    "label", toolLabel(toolName, arguments),
-                    "status", "running"
-            ));
-        } catch (Exception e) {
-            return "{\"tool\":\"" + toolName + "\",\"label\":\"执行 " + toolName + "\",\"status\":\"running\"}";
-        }
-    }
-
-    private String toolDonePayload(String toolName, String result) {
-        String summary = summarizeToolResult(toolName, result);
-        try {
-            return objectMapper.writeValueAsString(Map.of(
-                    "tool", toolName,
-                    "label", toolLabel(toolName, null),
-                    "summary", summary,
-                    "status", "done"
-            ));
-        } catch (Exception e) {
-            return "{\"tool\":\"" + toolName + "\",\"summary\":\"" + summary + "\",\"status\":\"done\"}";
-        }
     }
 
     private String toolLabel(String toolName, String arguments) {

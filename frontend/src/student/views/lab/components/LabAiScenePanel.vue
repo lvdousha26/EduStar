@@ -1,27 +1,29 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
-import { createAiSceneSSEStream, toolDisplayName } from '../utils/aiSceneSse.js'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { sendAiSceneChat, toolDisplayName } from '../utils/aiSceneChat.js'
+import aiAvatar from '@/assets/AI头像.gif'
 
 const props = defineProps({
   sessionId: { type: Number, required: true },
   published: { type: Boolean, default: false },
   initialMessages: { type: Array, default: () => [] },
   floating: { type: Boolean, default: false },
+  defaultSceneName: { type: String, default: '' },
 })
 
 const emit = defineEmits(['draft-updated', 'published'])
 
 const inputText = ref('')
-const isStreaming = ref(false)
+const isProcessing = ref(false)
 const publishing = ref(false)
 const listRef = ref(null)
 
-/** @type {import('vue').Ref<Array<{id:number, role:string, content?:string, thinking?:string, steps?:Array, streaming?:boolean}>>} */
+/** @type {import('vue').Ref<Array<{id:number, role:string, content?:string, status?:string, steps?:Array, processing?:boolean}>>} */
 const messages = ref([])
 
 let msgId = 0
-let activeStream = null
+let activeAbort = null
 
 function nextId() {
   msgId += 1
@@ -43,7 +45,7 @@ function initMessages(list) {
 watch(
   () => props.initialMessages,
   (list) => {
-    if (!isStreaming.value) {
+    if (!isProcessing.value) {
       initMessages(list)
     }
   },
@@ -91,90 +93,60 @@ function formatHistoryMessages(list) {
 
 function ensureAssistantPlaceholder() {
   const last = messages.value[messages.value.length - 1]
-  if (last?.role === 'assistant' && last.streaming) {
+  if (last?.role === 'assistant' && last.processing) {
     return last
   }
   const item = {
     id: nextId(),
     role: 'assistant',
     content: '',
-    thinking: '',
+    status: '正在生成…',
     steps: [],
-    streaming: true,
+    processing: true,
   }
   messages.value.push(item)
   return item
 }
 
-function startChatStream(text) {
-  const assistant = ensureAssistantPlaceholder()
+function mapSteps(steps) {
+  return (steps || []).map((step) => ({
+    stepId: step.stepId,
+    tool: step.tool,
+    label: step.label || toolDisplayName(step.tool),
+    status: 'done',
+    summary: step.summary || '',
+  }))
+}
 
-  activeStream = createAiSceneSSEStream({
-    url: `/api/ai-scene/sessions/${props.sessionId}/chat`,
-    body: { message: text },
-    handlers: {
-      onThinking(delta) {
-        assistant.thinking = (assistant.thinking || '') + delta
-        scrollToBottom()
-      },
-      onToolStart(payload) {
-        assistant.steps.push({
-          tool: payload?.tool,
-          label: payload?.label || toolDisplayName(payload?.tool),
-          status: 'running',
-          summary: '',
-        })
-        scrollToBottom()
-      },
-      onToolDone(payload) {
-        let step = null
-        for (let i = assistant.steps.length - 1; i >= 0; i--) {
-          const s = assistant.steps[i]
-          if (s.tool === payload?.tool && s.status === 'running') {
-            step = s
-            break
-          }
-        }
-        if (step) {
-          step.status = 'done'
-          step.summary = payload?.summary || '完成'
-        } else {
-          assistant.steps.push({
-            tool: payload?.tool,
-            label: payload?.label || toolDisplayName(payload?.tool),
-            status: 'done',
-            summary: payload?.summary || '完成',
-          })
-        }
-        scrollToBottom()
-      },
-      onMessage(delta) {
-        assistant.content = (assistant.content || '') + delta
-        scrollToBottom()
-      },
-      onDraftUpdated() {
-        emit('draft-updated')
-      },
-      onDone() {
-        if (!assistant.steps?.length && assistant.thinking && !assistant.content) {
-          assistant.content = assistant.thinking
-          assistant.thinking = ''
-        }
-        assistant.streaming = false
-        isStreaming.value = false
-        activeStream = null
-        scrollToBottom()
-      },
-      onError(err) {
-        assistant.streaming = false
-        assistant.content = assistant.content || err.message || '请求失败'
-        isStreaming.value = false
-        activeStream = null
-        ElMessage.error(err.message || 'AI 请求失败')
-        scrollToBottom()
-      },
-    },
-  })
+async function startChat(text) {
+  const assistant = ensureAssistantPlaceholder()
+  let cancelled = false
+  activeAbort = () => { cancelled = true }
+
+  try {
+    const result = await sendAiSceneChat(props.sessionId, text)
+    if (cancelled) return
+
+    assistant.status = ''
+    assistant.steps = mapSteps(result?.steps)
+    assistant.content = result?.content || ''
+    assistant.processing = false
+
+    if (result?.draftUpdated) {
+      emit('draft-updated')
+    }
+    scrollToBottom()
+  } catch (err) {
+    if (cancelled) return
+    assistant.status = ''
+    assistant.processing = false
+    assistant.content = assistant.content || err.message || '请求失败'
+    ElMessage.error(err.message || 'AI 请求失败')
+    scrollToBottom()
+  } finally {
+    isProcessing.value = false
+    activeAbort = null
+  }
 }
 
 /**
@@ -184,18 +156,18 @@ function startChatStream(text) {
  */
 function submitMessage(text, { auto = false } = {}) {
   const trimmed = (text ?? '').trim()
-  if (!trimmed || isStreaming.value || props.published) return false
+  if (!trimmed || isProcessing.value || props.published) return false
 
   messages.value.push({ id: nextId(), role: 'user', content: trimmed })
   if (!auto) inputText.value = ''
-  isStreaming.value = true
+  isProcessing.value = true
   scrollToBottom()
 
   if (auto) {
     ElMessage.info('检测到场景错误，已自动发送给 AI 修复')
   }
 
-  startChatStream(trimmed)
+  void startChat(trimmed)
   return true
 }
 
@@ -205,10 +177,33 @@ function send() {
 
 async function publish() {
   if (publishing.value || props.published) return
+
+  let sceneName = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '请输入发布后显示在场景列表中的名称',
+      '发布场景',
+      {
+        confirmButtonText: '发布',
+        cancelButtonText: '取消',
+        inputPlaceholder: '例如：冒泡排序可视化',
+        inputValue: props.defaultSceneName || '',
+        inputValidator: (val) => {
+          if (!val?.trim()) return '场景名称不能为空'
+          if (val.trim().length > 64) return '场景名称不能超过 64 个字符'
+          return true
+        },
+      },
+    )
+    sceneName = value.trim()
+  } catch {
+    return
+  }
+
   publishing.value = true
   try {
     const { default: request } = await import('@/shared/utils/request')
-    const res = await request.post(`/ai-scene/sessions/${props.sessionId}/publish`)
+    const res = await request.post(`/ai-scene/sessions/${props.sessionId}/publish`, { sceneName })
     ElMessage.success('场景已发布到实验室')
     emit('published', res.data)
   } catch (e) {
@@ -225,10 +220,10 @@ function onKeydown(e) {
   }
 }
 
-const canSend = computed(() => !props.published && !isStreaming.value && inputText.value.trim())
+const canSend = computed(() => !props.published && !isProcessing.value && inputText.value.trim())
 
 defineExpose({
-  abortStream: () => activeStream?.abort(),
+  abortStream: () => activeAbort?.(),
   submitMessage,
 })
 </script>
@@ -243,7 +238,7 @@ defineExpose({
       <button
         type="button"
         class="publish-btn"
-        :disabled="published || publishing || isStreaming"
+        :disabled="published || publishing || isProcessing"
         @click="publish"
       >
         {{ published ? '已发布' : publishing ? '发布中…' : '发布场景' }}
@@ -254,7 +249,7 @@ defineExpose({
       <button
         type="button"
         class="publish-btn publish-btn-compact"
-        :disabled="published || publishing || isStreaming"
+        :disabled="published || publishing || isProcessing"
         @click="publish"
       >
         {{ published ? '已发布' : publishing ? '发布中…' : '发布' }}
@@ -270,24 +265,31 @@ defineExpose({
         class="message-row"
         :class="msg.role"
       >
+        <img v-if="msg.role === 'assistant'" :src="aiAvatar" class="msg-avatar" alt="AI" />
+
         <div class="bubble">
           <template v-if="msg.role === 'user'">
             <p class="bubble-text">{{ msg.content }}</p>
           </template>
 
           <template v-else>
-            <p v-if="msg.thinking" class="thinking-text">{{ msg.thinking }}</p>
+            <div v-if="msg.status && msg.processing" class="status-line">
+              <span class="status-spinner" aria-hidden="true" />
+              <span>{{ msg.status }}</span>
+            </div>
 
-            <ul v-if="msg.steps?.length" class="tool-steps">
-              <li v-for="(step, idx) in msg.steps" :key="idx" :class="step.status">
-                <span class="step-icon">{{ step.status === 'running' ? '◌' : '✓' }}</span>
-                <span class="step-label">{{ step.label }}</span>
-                <span v-if="step.summary && step.status === 'done'" class="step-summary">{{ step.summary }}</span>
-              </li>
-            </ul>
+            <div v-if="msg.steps?.length" class="tool-steps-card">
+              <p class="tool-steps-title">执行步骤</p>
+              <ul class="tool-steps">
+                <li v-for="(step, idx) in msg.steps" :key="step.stepId || idx">
+                  <span class="step-icon">✓</span>
+                  <span class="step-label">{{ step.label }}</span>
+                  <span v-if="step.summary" class="step-summary">{{ step.summary }}</span>
+                </li>
+              </ul>
+            </div>
 
-            <p v-if="msg.content" class="bubble-text">{{ msg.content }}</p>
-            <p v-else-if="msg.streaming" class="bubble-text muted">处理中…</p>
+            <p v-if="msg.content && !msg.processing" class="bubble-text">{{ msg.content }}</p>
           </template>
         </div>
       </div>
@@ -298,12 +300,12 @@ defineExpose({
         v-model="inputText"
         class="chat-input"
         rows="3"
-        :disabled="published || isStreaming"
+        :disabled="published || isProcessing"
         placeholder="描述你想创建或修改的场景…"
         @keydown="onKeydown"
       />
       <button type="button" class="send-btn" :disabled="!canSend" @click="send">
-        {{ isStreaming ? '生成中…' : '发送' }}
+        {{ isProcessing ? '生成中…' : '发送' }}
       </button>
     </div>
   </div>
@@ -406,6 +408,8 @@ defineExpose({
 
 .message-row {
   display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .message-row.user {
@@ -416,8 +420,17 @@ defineExpose({
   justify-content: flex-start;
 }
 
+.msg-avatar {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-top: 2px;
+}
+
 .bubble {
-  max-width: 92%;
+  max-width: calc(92% - 36px);
   padding: 10px 12px;
   border-radius: 12px;
   font-size: 14px;
@@ -425,6 +438,7 @@ defineExpose({
 }
 
 .message-row.user .bubble {
+  max-width: 92%;
   background: rgba(74, 144, 217, 0.14);
   color: #1e3a5f;
 }
@@ -433,6 +447,7 @@ defineExpose({
   background: #fff;
   border: 1px solid rgba(44, 62, 80, 0.1);
   color: #2c3e50;
+  box-shadow: 0 1px 4px rgba(44, 62, 80, 0.06);
 }
 
 .bubble-text {
@@ -441,25 +456,48 @@ defineExpose({
   word-break: break-word;
 }
 
-.bubble-text.muted {
-  color: rgba(44, 62, 80, 0.45);
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(44, 62, 80, 0.6);
 }
 
-.thinking-text {
-  margin: 0 0 8px;
-  font-size: 13px;
-  color: rgba(44, 62, 80, 0.55);
-  font-style: italic;
-  white-space: pre-wrap;
+.status-spinner {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(37, 99, 235, 0.2);
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.tool-steps-card {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(37, 99, 235, 0.04);
+  border: 1px solid rgba(37, 99, 235, 0.1);
+}
+
+.tool-steps-title {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(37, 99, 235, 0.75);
+  text-transform: uppercase;
 }
 
 .tool-steps {
   list-style: none;
-  margin: 0 0 8px;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .tool-steps li {
@@ -467,15 +505,7 @@ defineExpose({
   align-items: baseline;
   gap: 6px;
   font-size: 12px;
-  color: rgba(44, 62, 80, 0.7);
-}
-
-.tool-steps li.running {
-  color: #2563eb;
-}
-
-.tool-steps li.running .step-icon {
-  animation: spin 1s linear infinite;
+  color: rgba(44, 62, 80, 0.75);
 }
 
 .step-icon {
@@ -485,6 +515,7 @@ defineExpose({
 
 .step-summary {
   color: rgba(44, 62, 80, 0.45);
+  font-size: 11px;
 }
 
 @keyframes spin {

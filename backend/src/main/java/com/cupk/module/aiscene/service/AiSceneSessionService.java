@@ -54,7 +54,7 @@ public class AiSceneSessionService {
         if (baseScene != null) {
             String content = sceneFileService.getContent(baseSceneFileId);
             validateBaseSceneContent(content);
-            content = AiSceneContentHelper.rewriteMetaForFork(content, session.getId(), baseScene);
+            content = AiSceneContentHelper.rewriteMetaForFork(content, baseScene);
             draftService.initDraftFromBase(session.getId(), content);
             draftService.saveForkInfo(session.getId(), AiSceneForkInfo.builder()
                     .baseSceneFileId(baseSceneFileId)
@@ -170,12 +170,19 @@ public class AiSceneSessionService {
     }
 
     @Transactional
-    public SceneFile publish(Long sessionId, Integer userId) {
+    public SceneFile publish(Long sessionId, Integer userId, String sceneName) {
+        if (!StringUtils.hasText(sceneName)) {
+            throw new IllegalArgumentException("场景名称不能为空");
+        }
+        String publishName = sceneName.trim();
+
         AiSceneSession session = requireEditableSession(sessionId, userId);
         String content = draftService.readDraft(sessionId);
         validateDraft(content);
 
-        String fileName = resolvePublishFileName(content, session.getTitle());
+        content = AiSceneContentHelper.applyPublishSceneName(content, publishName);
+        content = AiSceneContentHelper.applyMetaId(content, AiSceneContentHelper.generateUniqueSceneId());
+        String fileName = resolvePublishFileName(content, publishName);
         SceneFile published = sceneFileService.uploadSceneFile(fileName, content.getBytes());
 
         session.setStatus(1);

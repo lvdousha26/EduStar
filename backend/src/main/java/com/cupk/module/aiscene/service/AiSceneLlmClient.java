@@ -28,6 +28,15 @@ public class AiSceneLlmClient {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
+     * 非流式调用 DeepSeek（支持 tools），返回完整 assistant message。
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> chatCompletion(List<Map<String, Object>> messages,
+                                              List<Map<String, Object>> tools) {
+        return chatCompletionStream(messages, tools, token -> {});
+    }
+
+    /**
      * 流式调用 DeepSeek（支持 tools），边收 token 边回调，返回完整 assistant message。
      */
     @SuppressWarnings("unchecked")

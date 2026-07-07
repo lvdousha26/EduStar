@@ -3,6 +3,7 @@ package com.cupk.module.aiscene.service;
 import com.cupk.common.exception.BusinessException;
 import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.module.aiscene.dto.AiSceneForkInfo;
+import com.cupk.module.aiscene.util.AiSceneContentHelper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +37,7 @@ public class AiSceneDraftService {
         try {
             ClassPathResource template = new ClassPathResource("aiscene/scene-draft-template.js");
             String content = new String(template.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            content = AiSceneContentHelper.rewriteMetaForNewSession(content);
             writeInitialDraft(sessionId, content);
             log.info("初始化场景草稿: sessionId={}", sessionId);
         } catch (IOException e) {
