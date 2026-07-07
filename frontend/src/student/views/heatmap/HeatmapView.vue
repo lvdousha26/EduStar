@@ -87,6 +87,8 @@ async function initGraph() {
 
 function handleResize() {
   graphInstance.value?.resize()
+}
+
 const currentYear = computed(() => currentDate.value.getFullYear())
 const currentMonth = computed(() => currentDate.value.getMonth())
 const monthTitle = computed(() => `${currentYear.value} 年 ${currentMonth.value + 1} 月`)
