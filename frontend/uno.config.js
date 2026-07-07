@@ -28,7 +28,7 @@ export default defineConfig({
     presetIcons({
       scale: 1.2,
       collections: {
-        carbon: () => import('@iconify-json/carbon/icons.json').then(i => i.default),
+        carbon: () => import('@iconify-json/carbon/icons.json', { with: { type: 'json' } }).then(i => i.default),
       },
     }),
   ],
