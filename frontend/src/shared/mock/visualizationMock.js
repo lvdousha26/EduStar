@@ -106,6 +106,34 @@ export const dashboardMock = {
     fallbackSubtractSteps: [0, 4, 8],
   },
 
+  // 学习成绩
+  grades: {
+    subjects: [
+      { subject: '程序设计基础', score: 92, max: 100 },
+      { subject: '数据结构', score: 85, max: 100 },
+      { subject: '算法分析', score: 78, max: 100 },
+      { subject: '计算机网络', score: 88, max: 100 },
+      { subject: '操作系统', score: 73, max: 100 },
+      { subject: '数据库原理', score: 90, max: 100 },
+    ],
+    scoreDistribution: [
+      { range: '90-100', count: 8 },
+      { range: '80-89', count: 14 },
+      { range: '70-79', count: 10 },
+      { range: '60-69', count: 5 },
+      { range: '<60', count: 3 },
+    ],
+    monthlyAvg: [76, 78, 80, 79, 82, 85, 83, 87, 88, 86, 90, 89],
+    courseRanking: [
+      { course: '程序设计基础', rank: 3, total: 45 },
+      { course: '数据结构', rank: 8, total: 45 },
+      { course: '算法分析', rank: 12, total: 45 },
+      { course: '计算机网络', rank: 6, total: 45 },
+      { course: '操作系统', rank: 15, total: 45 },
+      { course: '数据库原理', rank: 4, total: 45 },
+    ],
+  },
+
   // 个人中心动态
   profile: {
     activities: [
