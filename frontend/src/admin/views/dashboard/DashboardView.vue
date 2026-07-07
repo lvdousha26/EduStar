@@ -654,7 +654,11 @@ onBeforeUnmount(() => {
 
 /* ========== 表格区域 ========== */
 .table-section {
-  /* spacing via parent gap */
+  margin-bottom: 24px;
+}
+
+.table-section:first-of-type {
+  margin-top: 24px;
 }
 
 .section-title {
