@@ -27,6 +27,9 @@ public class BannerFileStorageService {
     @Value("${file.upload-path:uploads}")
     private String uploadPath;
 
+    @Value("${app.file.public-base-url:/uploads}")
+    private String publicBaseUrl;
+
     public String storeBannerImage(MultipartFile file) {
         validateFile(file);
         String originalFilename = Objects.requireNonNullElse(file.getOriginalFilename(), "unknown");
@@ -44,7 +47,7 @@ public class BannerFileStorageService {
         try {
             Path target = targetDir.toPath().resolve(savedName);
             file.transferTo(target);
-            return "/uploads/banners/" + savedName;
+            return buildPublicUrl(savedName);
         } catch (IOException ex) {
             log.error("Banner图片上传失败", ex);
             throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED, "Banner图片上传失败");
@@ -106,7 +109,7 @@ public class BannerFileStorageService {
         if (imageUrl == null || imageUrl.isBlank()) {
             return null;
         }
-        String normalized = imageUrl.trim();
+        String normalized = extractPath(imageUrl.trim());
         if (!normalized.startsWith("/uploads/banners/")) {
             return null;
         }
@@ -116,5 +119,23 @@ public class BannerFileStorageService {
             return null;
         }
         return getBannerDir().toPath().resolve(fileName);
+    }
+
+    private String buildPublicUrl(String savedName) {
+        String base = publicBaseUrl.endsWith("/")
+                ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1)
+                : publicBaseUrl;
+        return base + "/banners/" + savedName;
+    }
+
+    private String extractPath(String imageUrl) {
+        try {
+            if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) {
+                return java.net.URI.create(imageUrl).getPath();
+            }
+        } catch (Exception ex) {
+            log.warn("解析Banner图片URL失败: {}", imageUrl, ex);
+        }
+        return imageUrl;
     }
 }
