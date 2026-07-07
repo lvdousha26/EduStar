@@ -7,6 +7,15 @@
           {{ aiCreateLoading ? '正在创建…' : 'AI 创建场景' }}
         </button>
         <button type="button" class="open-scene-btn" @click="openScenePicker">打开本地场景</button>
+        <button
+          v-if="currentSceneServerFileId && !aiCreateMode"
+          type="button"
+          class="ai-adapt-btn"
+          :disabled="aiCreateLoading"
+          @click="startAiAdapt"
+        >
+          {{ aiCreateLoading ? '正在创建…' : 'AI 改编' }}
+        </button>
         <input
           ref="sceneFileInputRef"
           type="file"
@@ -392,6 +401,11 @@ const currentScene = computed(() => {
   return getSceneById(currentSceneId.value)
 })
 
+const currentSceneServerFileId = computed(() => {
+  sceneReloadToken.value
+  return currentScene.value?.serverFileId ?? null
+})
+
 const canvasTitle = computed(() => currentScene.value?.name ?? APP_TITLE)
 
 const inputConfig = computed(() => {
@@ -652,11 +666,11 @@ function exitAiCreateMode() {
   resetAutoReportState()
 }
 
-async function startAiCreate() {
+async function startAiSceneSession(payload = {}) {
   if (!app || aiCreateLoading.value) return
   aiCreateLoading.value = true
   try {
-    const res = await request.post('/ai-scene/sessions', {})
+    const res = await request.post('/ai-scene/sessions', payload)
     const session = res.data
     aiSessionId.value = session.id
     aiSessionPublished.value = session.status === 1
@@ -664,6 +678,13 @@ async function startAiCreate() {
 
     const detail = await request.get(`/ai-scene/sessions/${session.id}`)
     aiSessionMessages.value = detail.data?.messages ?? []
+
+    const draftSize = detail.data?.draft?.fileSize ?? 0
+    if (payload.baseSceneFileId && draftSize < 500) {
+      ElMessage.error('底板场景未能正确复制到草稿，请重启后端后重试')
+      exitAiCreateMode()
+      return
+    }
 
     app.stopAnimation()
     await loadAiDraft(session.id, { silent: true })
@@ -673,6 +694,19 @@ async function startAiCreate() {
   } finally {
     aiCreateLoading.value = false
   }
+}
+
+async function startAiCreate() {
+  await startAiSceneSession({})
+}
+
+async function startAiAdapt() {
+  const baseSceneFileId = currentSceneServerFileId.value
+  if (!baseSceneFileId) {
+    ElMessage.warning('仅支持改编来自服务器的场景')
+    return
+  }
+  await startAiSceneSession({ baseSceneFileId })
 }
 
 async function onAiScenePublished() {
@@ -712,7 +746,14 @@ async function loadServerScenes() {
 
     for (const item of list) {
       const sceneId = item.sceneId || `server-${item.id}`
-      if (getSceneById(sceneId)) continue
+      const existing = getSceneById(sceneId)
+      if (existing) {
+        registerScene({
+          ...existing,
+          serverFileId: item.id,
+        })
+        continue
+      }
 
       try {
         const token = getAccessToken()
@@ -727,7 +768,10 @@ async function loadServerScenes() {
 
         const result = await loadUserSceneFromSource(source, item.fileName)
         if (result.ok) {
-          registerScene(result.scene)
+          registerScene({
+            ...result.scene,
+            serverFileId: item.id,
+          })
         } else {
           console.warn(`加载场景失败 [${item.fileName}]: ${result.error}`)
         }
@@ -851,6 +895,32 @@ onUnmounted(() => {
 }
 
 .ai-create-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ai-adapt-btn {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px 14px;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 8px;
+  background: rgba(139, 92, 246, 0.08);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #7c3aed;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.ai-adapt-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
+.ai-adapt-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }

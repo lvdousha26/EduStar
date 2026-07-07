@@ -122,6 +122,8 @@ export const TOOL_LABELS = {
   list_sdk_sources: '浏览 SDK 源码',
   read_sdk_source: '读取 SDK 源码',
   read_draft: '读取当前草稿',
+  read_base_scene: '读取底板场景',
+  patch_draft: '局部修改草稿',
   write_draft: '写入场景草稿',
 }
 

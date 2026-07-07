@@ -36,7 +36,8 @@ public class AiSceneController {
     public Result<AiSceneSession> createSession(@RequestBody(required = false) AiSceneCreateSessionRequest request) {
         Integer userId = CurrentUserInfoHolder.get().getUserId();
         String title = request == null ? null : request.getTitle();
-        return Result.success(sessionService.createSession(userId, title));
+        Long baseSceneFileId = request == null ? null : request.getBaseSceneFileId();
+        return Result.success(sessionService.createSession(userId, title, baseSceneFileId));
     }
 
     @GetMapping("/sessions")

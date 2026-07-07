@@ -1,5 +1,7 @@
 package com.cupk.module.aiscene.service;
 
+import com.cupk.module.aiscene.dto.AiSceneForkInfo;
+import com.cupk.module.scene.service.SceneFileService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -8,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -16,6 +19,7 @@ public class AiSceneToolExecutor {
 
     private final AiSceneReferenceService referenceService;
     private final AiSceneDraftService draftService;
+    private final SceneFileService sceneFileService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public record ToolResult(String content, boolean draftUpdated) {
@@ -34,6 +38,21 @@ public class AiSceneToolExecutor {
                 case "read_sdk_source" -> new ToolResult(
                         referenceService.readSdkSource(stringArg(args, "path")), false);
                 case "read_draft" -> new ToolResult(draftService.readDraft(sessionId), false);
+                case "read_base_scene" -> {
+                    Optional<AiSceneForkInfo> forkInfo = draftService.readForkInfo(sessionId);
+                    if (forkInfo.isEmpty() || forkInfo.get().getBaseSceneFileId() == null) {
+                        yield new ToolResult("当前会话没有底板场景", false);
+                    }
+                    Long baseId = forkInfo.get().getBaseSceneFileId();
+                    String baseContent = sceneFileService.getContent(baseId);
+                    yield new ToolResult(baseContent, false);
+                }
+                case "patch_draft" -> {
+                    String oldText = stringArg(args, "old_text");
+                    String newText = stringArg(args, "new_text");
+                    int size = draftService.patchDraft(sessionId, oldText, newText);
+                    yield new ToolResult("草稿已局部更新，当前共 " + size + " 字符", true);
+                }
                 case "write_draft" -> {
                     String content = stringArg(args, "content");
                     draftService.writeDraft(sessionId, content);
@@ -58,6 +77,12 @@ public class AiSceneToolExecutor {
                 tool("read_sdk_source", "读取 sdk-src-code 下指定 JS 源码文件",
                         Map.of("path", prop("string", "相对 sdk-src-code 的路径，如 prefabs/arrayList.js"))),
                 tool("read_draft", "读取当前会话的场景草稿完整内容", Map.of()),
+                tool("read_base_scene", "读取本会话底板场景的原始源码（基于已有场景改编时可用）", Map.of()),
+                tool("patch_draft", "局部替换草稿中的文本（old_text 须与草稿完全一致且仅出现一次）",
+                        Map.of(
+                                "old_text", prop("string", "要被替换的原文，须与草稿完全一致（含空格与换行）"),
+                                "new_text", prop("string", "替换后的新文本，可为空字符串表示删除")
+                        )),
                 tool("write_draft", "将完整场景 JS 源码写入当前会话草稿（必须包含 export const meta 与 createScene）",
                         Map.of("content", prop("string", "完整的 .scene.js 文件内容")))
         );

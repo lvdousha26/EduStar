@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.cupk.common.exception.BusinessException;
 import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.module.aiscene.dto.AiSceneDraftInfo;
+import com.cupk.module.aiscene.dto.AiSceneForkInfo;
 import com.cupk.module.aiscene.dto.AiSceneSessionDetailVO;
 import com.cupk.module.aiscene.entity.AiSceneMessage;
 import com.cupk.module.aiscene.entity.AiSceneSession;
@@ -13,6 +14,7 @@ import com.cupk.module.aiscene.mapper.AiSceneSessionMapper;
 import com.cupk.module.scene.entity.SceneFile;
 import com.cupk.module.scene.service.SceneFileService;
 import com.cupk.module.scene.util.SceneMetaParser;
+import com.cupk.module.aiscene.util.AiSceneContentHelper;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,12 +35,15 @@ public class AiSceneSessionService {
     private final SceneFileService sceneFileService;
 
     @Transactional
-    public AiSceneSession createSession(Integer userId, String title) {
+    public AiSceneSession createSession(Integer userId, String title, Long baseSceneFileId) {
+        SceneFile baseScene = null;
+        if (baseSceneFileId != null) {
+            baseScene = sceneFileService.getSceneById(baseSceneFileId);
+        }
+
         AiSceneSession session = new AiSceneSession();
         session.setUserId(userId);
-        session.setTitle(StringUtils.hasText(title)
-                ? title.trim()
-                : "场景创作 " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+        session.setTitle(resolveSessionTitle(title, baseScene));
         session.setStatus(0);
         session.setDraftVersion(1);
         session.setIsDeleted(0);
@@ -46,8 +51,63 @@ public class AiSceneSessionService {
         session.setUpdateTime(LocalDateTime.now());
         sessionMapper.insert(session);
 
-        draftService.initDraft(session.getId());
+        if (baseScene != null) {
+            String content = sceneFileService.getContent(baseSceneFileId);
+            validateBaseSceneContent(content);
+            content = AiSceneContentHelper.rewriteMetaForFork(content, session.getId(), baseScene);
+            draftService.initDraftFromBase(session.getId(), content);
+            draftService.saveForkInfo(session.getId(), AiSceneForkInfo.builder()
+                    .baseSceneFileId(baseSceneFileId)
+                    .baseSceneId(baseScene.getSceneId())
+                    .baseSceneName(StringUtils.hasText(baseScene.getSceneName())
+                            ? baseScene.getSceneName()
+                            : baseScene.getFileName())
+                    .forkedMetaId(AiSceneContentHelper.extractForkedMetaId(content))
+                    .build());
+            saveForkWelcomeMessage(session.getId(), baseScene, content.length());
+        } else {
+            draftService.initDraft(session.getId());
+        }
         return session;
+    }
+
+    private void validateBaseSceneContent(String content) {
+        if (!StringUtils.hasText(content)) {
+            throw new BusinessException(ErrorCode.AI_SCENE_INVALID_DRAFT, "底板场景内容为空");
+        }
+        if (content.length() < 200) {
+            throw new BusinessException(ErrorCode.AI_SCENE_INVALID_DRAFT, "底板场景内容过短，无法作为改编起点");
+        }
+        if (!content.contains("createScene") && !content.matches("(?s).*create\\w*Scene.*")) {
+            throw new BusinessException(ErrorCode.AI_SCENE_INVALID_DRAFT, "底板场景缺少 createScene 入口函数");
+        }
+    }
+
+    private void saveForkWelcomeMessage(Long sessionId, SceneFile baseScene, int contentLength) {
+        String baseName = StringUtils.hasText(baseScene.getSceneName())
+                ? baseScene.getSceneName()
+                : baseScene.getFileName();
+        AiSceneMessage message = new AiSceneMessage();
+        message.setSessionId(sessionId);
+        message.setRole("assistant");
+        message.setContent("已加载场景「" + baseName + "」作为底板（共 " + contentLength + " 字符）。"
+                + "请告诉我需要如何修改；我会优先在现有代码上做局部调整。");
+        message.setIsDeleted(0);
+        message.setCreateTime(LocalDateTime.now());
+        messageMapper.insert(message);
+    }
+
+    private String resolveSessionTitle(String title, SceneFile baseScene) {
+        if (StringUtils.hasText(title)) {
+            return title.trim();
+        }
+        if (baseScene != null) {
+            String baseName = StringUtils.hasText(baseScene.getSceneName())
+                    ? baseScene.getSceneName()
+                    : baseScene.getFileName();
+            return "基于「" + baseName + "」改编";
+        }
+        return "场景创作 " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
     }
 
     public List<AiSceneSession> listSessions(Integer userId) {

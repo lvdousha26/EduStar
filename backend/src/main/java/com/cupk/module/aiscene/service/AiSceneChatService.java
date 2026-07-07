@@ -1,5 +1,6 @@
 package com.cupk.module.aiscene.service;
 
+import com.cupk.module.aiscene.dto.AiSceneForkInfo;
 import com.cupk.module.aiscene.entity.AiSceneMessage;
 import com.cupk.module.aiscene.mapper.AiSceneMessageMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -27,22 +28,23 @@ import java.util.concurrent.Executor;
 public class AiSceneChatService {
 
     private static final int MAX_HISTORY_MESSAGES = 30;
-    private static final int MAX_TOOL_ROUNDS = 12;
 
     private static final String SYSTEM_PROMPT = """
             你是 EduStar 平台的算法场景创作助手，帮助学生编写可在实验室中运行的 .scene.js 动画场景文件。
 
             工作方式：
             1. 使用工具读取 SCENE-SDK.md、官方示例和 sdk-src-code 源码，确保 API 用法正确。
-            2. 编写或修改场景时，必须通过 write_draft 工具写入完整草稿（不是只在对话里贴代码）。
-            3. 每次 write_draft 必须输出完整可运行文件，包含 export const meta、createScene(engine, sdk)，推荐包含 cleanup。
-            4. 优先使用 createScene(engine, sdk) 并从 sdk 解构 API，不要 import 外部包。
-            5. 修改前先 read_draft 了解当前内容；不确定 API 时先 read_sdk_source 或 read_example。
-            6. 用中文与用户交流，说明做了什么、如何预览、还需要什么信息。
+            2. 修改场景时，优先用 patch_draft 做局部替换；仅从零创建或大规模重构时用 write_draft 写入完整草稿。
+            3. patch_draft 的 old_text 必须与草稿完全一致（含空格与换行），且只能唯一匹配一处；不确定时先 read_draft。
+            4. 每次 write_draft 必须输出完整可运行文件，包含 export const meta、createScene(engine, sdk)，推荐包含 cleanup。
+            5. 优先使用 createScene(engine, sdk) 并从 sdk 解构 API，不要 import 外部包。
+            6. 修改前先 read_draft 了解当前内容；不确定 API 时先 read_sdk_source 或 read_example。
+            7. 用中文与用户交流，说明做了什么、如何预览、还需要什么信息。
 
             场景契约要点：
             - 必须在 export const meta 中声明 meta.input，否则实验室右侧不会出现输入框
             - meta.input.type 只能是 numbers、heap-values、step、array2d、linkedlist、grid、matrix 之一
+            - meta.id 必须全局唯一；基于已有场景改编时，发布前须将临时 id 改为合适的新 id
             - 图遍历/BFS/DFS/Dijkstra 等需要起点时：meta.input 用 type:'numbers'，maxCount:1，min:0，max:顶点数-1，description 说明格式
             - run() 内校验失败必须 return {ok:false, error:'...'}，不要 throw；这类错误是用户输入问题，不是场景 bug
             - registerSceneApi 需提供 isBusy、stop、run；run({values}) 从 values 字符串解析；可用 sdk.parseNumberList 解析数字
@@ -50,7 +52,17 @@ public class AiSceneChatService {
             - 动画用 engine.startCoroutine 与 yield 等待
             """;
 
+    private static final String FORK_CONTEXT_TEMPLATE = """
+
+            底板场景说明（当前会话）：
+            - 草稿已从场景「%s」（原 id: %s）复制而来，已包含完整可运行代码（约 %d 字符）。
+            - meta.name 已标注「（副本）」，meta.id 已临时改为 %s；请根据用户意图在发布前修改为合适且唯一的新 id。
+            - 优先使用 patch_draft 做局部修改，不要从零重写；修改前务必 read_draft 了解现有实现。
+            - 若 read_draft 内容像空白模板（如 id 为 ai-draft），说明草稿未正确加载，请立即调用 read_base_scene 读取底板源码并用 write_draft 写入。
+            """;
+
     private final AiSceneSessionService sessionService;
+    private final AiSceneDraftService draftService;
     private final AiSceneMessageMapper messageMapper;
     private final AiSceneLlmClient llmClient;
     private final AiSceneToolExecutor toolExecutor;
@@ -82,8 +94,8 @@ public class AiSceneChatService {
                 List<Map<String, Object>> tools = AiSceneToolExecutor.toolDefinitions();
 
                 boolean draftUpdated = false;
-                boolean finished = false;
-                for (int round = 0; round < MAX_TOOL_ROUNDS; round++) {
+                int round = 0;
+                while (true) {
                     sendSse(emitter, "thinking", describeThinkingRound(round));
 
                     Map<String, Object> assistantMessage = llmClient.chatCompletionStream(
@@ -126,6 +138,7 @@ public class AiSceneChatService {
                                     "content", result.content()
                             ));
                         }
+                        round++;
                         continue;
                     }
 
@@ -140,14 +153,7 @@ public class AiSceneChatService {
                     }
                     // 有正文时 token 已在流式阶段以 thinking 事件推送，由前端在 onDone 时合并到 content
                     persistAssistantMessage(sessionId, content);
-                    finished = true;
                     break;
-                }
-
-                if (!finished) {
-                    String fallback = "场景修改轮次过多，请补充更具体的需求后重试。";
-                    streamTextChunks(emitter, "message", fallback);
-                    persistAssistantMessage(sessionId, fallback);
                 }
 
                 sendSse(emitter, "done", "[DONE]");
@@ -203,7 +209,9 @@ public class AiSceneChatService {
 
     private void persistToolMessage(Long sessionId, String toolCallId, String toolName, String content) {
         String stored = content;
-        if (stored != null && stored.length() > 12000) {
+        if (stored != null && stored.length() > 12000
+                && !"read_draft".equals(toolName)
+                && !"read_base_scene".equals(toolName)) {
             stored = stored.substring(0, 12000) + "\n...(内容已截断，完整结果仅在当轮工具调用中可用)";
         }
         AiSceneMessage message = new AiSceneMessage();
@@ -223,7 +231,7 @@ public class AiSceneChatService {
         List<AiSceneMessage> recent = history.subList(from, history.size());
 
         List<Map<String, Object>> messages = new ArrayList<>();
-        messages.add(Map.of("role", "system", "content", SYSTEM_PROMPT));
+        messages.add(Map.of("role", "system", "content", buildSystemPrompt(sessionId)));
 
         for (AiSceneMessage msg : recent) {
             switch (msg.getRole()) {
@@ -232,13 +240,45 @@ public class AiSceneChatService {
                 case "tool" -> messages.add(Map.of(
                         "role", "tool",
                         "tool_call_id", msg.getToolCallId(),
-                        "content", msg.getContent()
+                        "content", resolveToolMessageContent(sessionId, msg)
                 ));
                 default -> {
                 }
             }
         }
         return messages;
+    }
+
+    private String buildSystemPrompt(Long sessionId) {
+        StringBuilder prompt = new StringBuilder(SYSTEM_PROMPT);
+        draftService.readForkInfo(sessionId).ifPresent(fork -> prompt.append(formatForkContext(sessionId, fork)));
+        return prompt.toString();
+    }
+
+    private String formatForkContext(Long sessionId, AiSceneForkInfo fork) {
+        String baseName = fork.getBaseSceneName() == null ? "未知场景" : fork.getBaseSceneName();
+        String baseId = fork.getBaseSceneId() == null ? "unknown" : fork.getBaseSceneId();
+        String forkedId = fork.getForkedMetaId() == null ? "unknown" : fork.getForkedMetaId();
+        long draftSize = draftService.draftSize(sessionId);
+        return String.format(FORK_CONTEXT_TEMPLATE, baseName, baseId, draftSize, forkedId);
+    }
+
+    private String resolveToolMessageContent(Long sessionId, AiSceneMessage msg) {
+        if ("read_draft".equals(msg.getToolName())) {
+            try {
+                return draftService.readDraft(sessionId);
+            } catch (Exception e) {
+                log.warn("重建 read_draft 工具消息失败: sessionId={}", sessionId, e);
+            }
+        }
+        if ("read_base_scene".equals(msg.getToolName())) {
+            try {
+                return toolExecutor.execute("read_base_scene", "{}", sessionId).content();
+            } catch (Exception e) {
+                log.warn("重建 read_base_scene 工具消息失败: sessionId={}", sessionId, e);
+            }
+        }
+        return msg.getContent() == null ? "" : msg.getContent();
     }
 
     private Map<String, Object> buildAssistantMessage(AiSceneMessage msg) {
@@ -332,6 +372,8 @@ public class AiSceneChatService {
             case "list_sdk_sources" -> "浏览 SDK 源码目录" + prefixHint(arguments);
             case "read_sdk_source" -> "读取 SDK 源码：" + extractArgPreview(arguments, "path");
             case "read_draft" -> "读取当前场景草稿";
+            case "read_base_scene" -> "读取底板场景源码";
+            case "patch_draft" -> "局部修改场景草稿";
             case "write_draft" -> "写入场景草稿";
             default -> "执行工具 " + toolName;
         };
@@ -363,7 +405,7 @@ public class AiSceneChatService {
         if (!StringUtils.hasText(result)) {
             return "完成";
         }
-        if ("write_draft".equals(toolName)) {
+        if ("write_draft".equals(toolName) || "patch_draft".equals(toolName)) {
             return result;
         }
         int len = result.length();
