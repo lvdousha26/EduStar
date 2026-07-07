@@ -31,12 +31,6 @@ const routes = [
         meta: { title: '数据可视化' },
       },
       {
-        path: 'users',
-        name: 'AdminUsers',
-        component: () => import('@/admin/views/users/UsersView.vue'),
-        meta: { title: '用户管理' },
-      },
-      {
         path: 'classes',
         name: 'AdminClasses',
         component: () => import('@/admin/views/classes/ClassesView.vue'),

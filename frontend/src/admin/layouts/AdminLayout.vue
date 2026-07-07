@@ -12,7 +12,6 @@ const activeMenu = computed(() => route.path)
 
 const navItems = [
   { path: '/admin/dashboard', label: '数据面板' },
-  { path: '/admin/users', label: '用户管理' },
   { path: '/admin/classes', label: '班级管理' },
   { path: '/admin/courses', label: '课程管理' },
   { path: '/admin/questions', label: '题库管理' },

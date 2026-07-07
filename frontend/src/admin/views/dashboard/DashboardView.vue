@@ -474,7 +474,6 @@ onBeforeUnmount(() => {
         <h3 class="section-title">快捷入口</h3>
         <div class="links-grid">
           <div class="glass-card link-card" v-for="item in [
-            { label: '用户管理', desc: '管理学生和教师账号', path: '/admin/users', color: '#409eff' },
             { label: '班级管理', desc: '创建和管理班级', path: '/admin/classes', color: '#67c23a' },
             { label: '课程管理', desc: '编排课程内容', path: '/admin/courses', color: '#e6a23c' },
             { label: '题库管理', desc: '维护题目和选项', path: '/admin/questions', color: '#f56c6c' },
