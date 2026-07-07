@@ -3,6 +3,7 @@ package com.cupk.security;
 import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.common.infrastructure.Result;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -44,6 +45,9 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, accessDeniedException) ->
                                 writeError(response, ErrorCode.FORBIDDEN)))
                 .authorizeHttpRequests(auth -> auth
+                        // SSE 等异步 dispatch 不再携带 Authorization，需放行避免 Access Denied
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers(
                                 "/api/auth/captcha",
                                 "/api/auth/send-verify-code",

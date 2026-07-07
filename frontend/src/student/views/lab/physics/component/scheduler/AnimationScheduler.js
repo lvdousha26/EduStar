@@ -85,6 +85,7 @@ export class AnimationScheduler extends Component {
         }
       } catch (e) {
         console.error('[AnimationScheduler] coroutine threw:', e)
+        this._notifyRuntimeError(e, '协程执行')
         this._coroutines.splice(i, 1)
         continue
       }
@@ -109,6 +110,7 @@ export class AnimationScheduler extends Component {
           },
           (err) => {
             console.error('[AnimationScheduler] promise rejected:', err)
+            this._notifyRuntimeError(err, '动画 Promise')
             co.state = 'running'
           },
         )
@@ -124,5 +126,13 @@ export class AnimationScheduler extends Component {
   onDetach() {
     this._coroutines = []
     super.onDetach()
+  }
+
+  /** @param {unknown} error @param {string} [stage] */
+  _notifyRuntimeError(error, stage = '动画') {
+    const engine = this.gameObject?._engine
+    if (typeof engine?.onSceneRuntimeError === 'function') {
+      engine.onSceneRuntimeError(error, stage)
+    }
   }
 }

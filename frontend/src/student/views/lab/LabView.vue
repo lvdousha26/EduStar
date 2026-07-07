@@ -3,7 +3,19 @@
     <aside class="sidebar sidebar-left">
       <div class="sidebar-header">场景</div>
       <div class="open-scene-bar">
+        <button type="button" class="ai-create-btn" :disabled="aiCreateLoading" @click="startAiCreate">
+          {{ aiCreateLoading ? '正在创建…' : 'AI 创建场景' }}
+        </button>
         <button type="button" class="open-scene-btn" @click="openScenePicker">打开本地场景</button>
+        <button
+          v-if="currentSceneServerFileId && !aiCreateMode"
+          type="button"
+          class="ai-adapt-btn"
+          :disabled="aiCreateLoading"
+          @click="startAiAdapt"
+        >
+          {{ aiCreateLoading ? '正在创建…' : 'AI 改编' }}
+        </button>
         <input
           ref="sceneFileInputRef"
           type="file"
@@ -24,7 +36,7 @@
             :key="scene.id"
             type="button"
             class="scene-btn"
-            :class="{ active: scene.id === currentSceneId }"
+            :class="{ active: scene.id === currentSceneId && !aiCreateMode }"
             @click="selectScene(scene.id)"
           >
             {{ scene.name }}
@@ -125,6 +137,17 @@
         </div>
       </div>
       <div class="hint">{{ hint }}</div>
+      <LabAiSceneFloat
+        v-if="aiCreateMode && aiSessionId"
+        ref="aiFloatRef"
+        :key="aiSessionId"
+        :session-id="aiSessionId"
+        :published="aiSessionPublished"
+        :initial-messages="aiSessionMessages"
+        :default-scene-name="aiSessionDefaultSceneName"
+        @draft-updated="reloadAiDraft"
+        @published="onAiScenePublished"
+      />
     </main>
 
     <aside class="sidebar sidebar-right">
@@ -259,15 +282,19 @@
 </template>
 
 <script setup>
-import {computed, onMounted, onUnmounted, ref, watch} from 'vue'
+import {computed, nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
+import {ElMessage} from 'element-plus'
 import CodePanel from './components/CodePanel.vue'
+import LabAiSceneFloat from './components/LabAiSceneFloat.vue'
 import {initApp} from './app.js'
 import {APP_TITLE, formatDocumentTitle} from './appMeta.js'
 import {getSceneById, getScenes, registerScene} from './scenes/sceneRegistry.js'
 import {generateRandomSequence, getSceneInputConfig, randomSequenceCount} from './scenes/sceneInputConfig.js'
+import {isInputValidationError, validateRunInput} from './scenes/sceneRunValidation.js'
 import {loadUserSceneFromSource} from './scenes/userSceneLoader.js'
-import request from '@/shared/utils/request'
+import {formatSceneErrorReport, formatSidebarRawInput} from './utils/aiSceneAutoFix.js'
 import {getAccessToken} from '@/shared/utils/auth'
+import request from '@/shared/utils/request'
 
 const canvasRef = ref(null)
 const currentSceneId = ref(null)
@@ -284,11 +311,76 @@ const formM = ref(2)
 const formN = ref(3)
 const formP = ref(2)
 const formError = ref('')
+/** 最近一次传给 run() 的参数（用于错误上报） */
+const lastRunParams = ref(/** @type {Record<string, unknown>} */ ({}))
 const openSceneError = ref('')
 const serverLoading = ref(false)
 const serverError = ref('')
 /** @type {import('vue').Ref<HTMLInputElement|null>} */
 const sceneFileInputRef = ref(null)
+
+const aiCreateMode = ref(false)
+const aiCreateLoading = ref(false)
+const aiSessionId = ref(null)
+const aiSessionPublished = ref(false)
+const aiSessionMessages = ref([])
+const aiSessionDefaultSceneName = ref('')
+/** @type {import('vue').Ref<import('./components/LabAiSceneFloat.vue').default|null>} */
+const aiFloatRef = ref(null)
+/** 同 id 场景热更新时强制刷新右侧 input / 标题等 derived 状态 */
+const sceneReloadToken = ref(0)
+/** 避免同一错误重复自动上报 */
+let lastAutoReportKey = ''
+
+function bumpSceneReload() {
+  sceneReloadToken.value++
+}
+
+function resetAutoReportState() {
+  lastAutoReportKey = ''
+}
+
+function shouldAutoReportSceneError() {
+  return aiCreateMode.value
+    && aiSessionId.value
+    && String(currentSceneId.value ?? '').startsWith('ai-scene-')
+}
+
+function collectSidebarRawInput() {
+  return formatSidebarRawInput(inputConfig.value, {
+    formValues: formValues.value,
+    formRows: formRows.value,
+    formCols: formCols.value,
+    formM: formM.value,
+    formN: formN.value,
+    formP: formP.value,
+    lastRunParams: lastRunParams.value,
+  })
+}
+
+async function reportSceneErrorToAi(stage, error) {
+  if (!shouldAutoReportSceneError()) return
+
+  const message = error instanceof Error ? error.message : String(error ?? '未知错误')
+  const sidebarInput = collectSidebarRawInput()
+  const key = `${stage}:${message}:${sidebarInput}`
+  if (key === lastAutoReportKey) return
+
+  await nextTick()
+  const panel = aiFloatRef.value
+  if (!panel?.submitMessage) return
+
+  const text = formatSceneErrorReport(stage, error, {
+    sceneName: currentScene.value?.name,
+    sidebarInput,
+  })
+  const sent = panel.submitMessage(text, {auto: true})
+  if (sent) lastAutoReportKey = key
+}
+
+function aiSceneLiveId(sessionId) {
+  return `ai-scene-${sessionId}`
+}
 
 const sceneGroups = computed(() => {
   const order = []
@@ -305,11 +397,20 @@ const sceneGroups = computed(() => {
   return order.map(label => ({label, scenes: byLabel.get(label) ?? []}))
 })
 
-const currentScene = computed(() => getSceneById(currentSceneId.value))
+const currentScene = computed(() => {
+  sceneReloadToken.value
+  return getSceneById(currentSceneId.value)
+})
+
+const currentSceneServerFileId = computed(() => {
+  sceneReloadToken.value
+  return currentScene.value?.serverFileId ?? null
+})
 
 const canvasTitle = computed(() => currentScene.value?.name ?? APP_TITLE)
 
 const inputConfig = computed(() => {
+  sceneReloadToken.value
   const scene = currentScene.value
   return scene?.input ?? getSceneInputConfig(currentSceneId.value ?? '')
 })
@@ -465,9 +566,27 @@ function buildRunParams(action) {
 function runWithAction(action) {
   if (!app || isAnimating.value) return
   formError.value = ''
-  const result = app.runScene(buildRunParams(action))
-  if (!result.ok) {
-    formError.value = result.error
+  const params = buildRunParams(action)
+  lastRunParams.value = {...params}
+  const inputCheck = validateRunInput(inputConfig.value, params)
+  if (!inputCheck.ok) {
+    formError.value = inputCheck.error
+    return
+  }
+  try {
+    const result = app.runScene(params)
+    if (!result.ok) {
+      formError.value = result.error
+      // run() 返回的错误多为输入/ busy 校验，不是场景代码 bug
+      if (!isInputValidationError(result.error)) {
+        reportSceneErrorToAi('运行', new Error(result.error))
+      }
+      return
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    formError.value = msg
+    reportSceneErrorToAi('运行', e)
     return
   }
   syncAnimating()
@@ -479,6 +598,7 @@ function confirmRun() {
 
 function selectScene(id) {
   if (!app || id === currentSceneId.value) return
+  exitAiCreateMode()
   app.stopAnimation()
   const scene = app.switchScene(id)
   if (scene) {
@@ -494,12 +614,124 @@ function openScenePicker() {
   sceneFileInputRef.value?.click()
 }
 
+async function loadAiDraft(sessionId, { silent = false, onLoadError = false } = {}) {
+  if (!app || !sessionId) return false
+  try {
+    const token = getAccessToken()
+    const response = await fetch(`/api/ai-scene/sessions/${sessionId}/draft/content`, {
+      headers: token ? {Authorization: `Bearer ${token}`} : {},
+    })
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`)
+    }
+    const source = await response.text()
+    const result = await app.loadSceneFromSource(source, 'draft.scene.js', {
+      sceneId: aiSceneLiveId(sessionId),
+    })
+    if (!result.ok) {
+      throw new Error(result.error)
+    }
+    currentSceneId.value = result.scene.id
+    bumpSceneReload()
+    resetAutoReportState()
+    hint.value = result.scene.hint
+    resetFormForScene(result.scene.id)
+    refreshSceneNav()
+    syncAnimating()
+    if (!silent) {
+      ElMessage.success('已加载最新场景草稿')
+    }
+    return true
+  } catch (e) {
+    console.warn('加载 AI 草稿失败:', e)
+    const message = e instanceof Error ? e.message : '加载场景草稿失败'
+    if (onLoadError || !silent) {
+      ElMessage.error(onLoadError ? `场景草稿已更新但加载失败：${message}` : '加载场景草稿失败')
+    }
+    reportSceneErrorToAi('加载', e instanceof Error ? e : new Error(message))
+    return false
+  }
+}
+
+async function reloadAiDraft() {
+  if (!aiSessionId.value) return
+  app?.stopAnimation()
+  await loadAiDraft(aiSessionId.value, { silent: true, onLoadError: true })
+}
+
+function exitAiCreateMode() {
+  aiCreateMode.value = false
+  aiSessionId.value = null
+  aiSessionPublished.value = false
+  aiSessionMessages.value = []
+  aiSessionDefaultSceneName.value = ''
+  resetAutoReportState()
+}
+
+function suggestPublishSceneName(sessionTitle) {
+  if (!sessionTitle) return ''
+  const forkMatch = sessionTitle.match(/^基于「(.+)」改编$/)
+  if (forkMatch) return forkMatch[1]
+  return sessionTitle
+}
+
+async function startAiSceneSession(payload = {}) {
+  if (!app || aiCreateLoading.value) return
+  aiCreateLoading.value = true
+  try {
+    const res = await request.post('/ai-scene/sessions', payload)
+    const session = res.data
+    aiSessionId.value = session.id
+    aiSessionPublished.value = session.status === 1
+    aiSessionDefaultSceneName.value = suggestPublishSceneName(session.title)
+    aiCreateMode.value = true
+
+    const detail = await request.get(`/ai-scene/sessions/${session.id}`)
+    aiSessionMessages.value = detail.data?.messages ?? []
+
+    const draftSize = detail.data?.draft?.fileSize ?? 0
+    if (payload.baseSceneFileId && draftSize < 500) {
+      ElMessage.error('底板场景未能正确复制到草稿，请重启后端后重试')
+      exitAiCreateMode()
+      return
+    }
+
+    app.stopAnimation()
+    await loadAiDraft(session.id, { silent: true })
+  } catch (e) {
+    ElMessage.error(e.message || '创建 AI 场景会话失败')
+    exitAiCreateMode()
+  } finally {
+    aiCreateLoading.value = false
+  }
+}
+
+async function startAiCreate() {
+  await startAiSceneSession({})
+}
+
+async function startAiAdapt() {
+  const baseSceneFileId = currentSceneServerFileId.value
+  if (!baseSceneFileId) {
+    ElMessage.warning('仅支持改编来自服务器的场景')
+    return
+  }
+  await startAiSceneSession({ baseSceneFileId })
+}
+
+async function onAiScenePublished() {
+  aiSessionPublished.value = true
+  await loadServerScenes()
+  exitAiCreateMode()
+}
+
 async function onSceneFileSelected(e) {
   const input = /** @type {HTMLInputElement} */ (e.target)
   const file = input.files?.[0]
   input.value = ''
   if (!file || !app) return
 
+  exitAiCreateMode()
   openSceneError.value = ''
   app.stopAnimation()
   const result = await app.loadUserScene(file)
@@ -524,7 +756,14 @@ async function loadServerScenes() {
 
     for (const item of list) {
       const sceneId = item.sceneId || `server-${item.id}`
-      if (getSceneById(sceneId)) continue
+      const existing = getSceneById(sceneId)
+      if (existing) {
+        registerScene({
+          ...existing,
+          serverFileId: item.id,
+        })
+        continue
+      }
 
       try {
         const token = getAccessToken()
@@ -539,7 +778,10 @@ async function loadServerScenes() {
 
         const result = await loadUserSceneFromSource(source, item.fileName)
         if (result.ok) {
-          registerScene(result.scene)
+          registerScene({
+            ...result.scene,
+            serverFileId: item.id,
+          })
         } else {
           console.warn(`加载场景失败 [${item.fileName}]: ${result.error}`)
         }
@@ -563,9 +805,13 @@ onMounted(() => {
       onSceneChange(scene) {
         refreshSceneNav()
         currentSceneId.value = scene.id
+        bumpSceneReload()
         hint.value = scene.hint
         resetFormForScene(scene.id)
         syncAnimating()
+      },
+      onSceneRuntimeError(error, stage) {
+        reportSceneErrorToAi(stage || '动画', error)
       },
     })
     app.engine.showPointerLines = showPointerLines.value
@@ -611,6 +857,8 @@ onUnmounted(() => {
   background: #f8f9fb;
   border-left: 1px solid rgba(44, 62, 80, 0.12);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .sidebar-right-top {
@@ -633,6 +881,58 @@ onUnmounted(() => {
 
 .open-scene-bar {
   padding: 0 12px 16px;
+}
+
+.ai-create-btn {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 11px 14px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25);
+}
+
+.ai-create-btn:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.ai-create-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ai-adapt-btn {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px 14px;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 8px;
+  background: rgba(139, 92, 246, 0.08);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #7c3aed;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.ai-adapt-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
+.ai-adapt-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .open-scene-btn {
