@@ -41,7 +41,7 @@ const form = reactive({
 const formRules = {
   title: [{ required: true, message: '请输入作业标题', trigger: 'blur' }],
   content: [{ required: true, message: '请输入作业内容', trigger: 'blur' }],
-  // 班级模块尚未实现，班级选择改为可选
+  classId: [{ required: true, message: '请选择班级', trigger: 'change' }],
   deadline: [{ required: true, message: '请选择截止时间', trigger: 'change' }],
 }
 
@@ -57,7 +57,7 @@ async function fetchClasses() {
   try {
     const res = await request.get('/admin/classes')
     classOptions.value = res.data || []
-  } catch { /* 班级模块尚未完整实现，静默处理 */ }
+  } catch { ElMessage.error('加载班级列表失败') }
 }
 
 async function fetchItems() {
@@ -271,7 +271,7 @@ onMounted(() => {
           />
         </el-form-item>
         <el-form-item label="所属班级">
-          <el-select v-model="form.classId" placeholder="暂不选择（班级模块开发中）" clearable style="width: 100%">
+          <el-select v-model="form.classId" placeholder="请选择班级" style="width: 100%">
             <el-option
               v-for="c in classOptions"
               :key="c.id"
