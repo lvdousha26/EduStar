@@ -114,6 +114,13 @@ public enum ErrorCode {
     HOMEWORK_ALREADY_SUBMITTED(21003, "已提交过该作业"),
     SUBMISSION_NOT_FOUND(21004, "提交记录不存在"),
 
+    // ==================== 在线评测 (22001-22009) ====================
+    OJ_PROBLEM_NOT_FOUND(22001, "题目不存在"),
+    OJ_TEST_CASE_EMPTY(22002, "测试用例不能为空"),
+    OJ_COMPILE_ERROR(22003, "编译错误"),
+    OJ_JUDGE_ERROR(22004, "判题服务异常"),
+    OJ_PROBLEM_HAS_SUBMISSIONS(22005, "该题目已有提交记录，不可删除"),
+
     /** 服务器内部错误 */
     SERVER_INTERNAL_ERROR(501, "服务器内部出错");
 

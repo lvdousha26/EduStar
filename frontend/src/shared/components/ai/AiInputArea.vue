@@ -13,7 +13,7 @@ function send() {
   const text = inputText.value.trim()
   if (!text || store.isStreaming) return
 
-  if (store.inputContext === 'explain') {
+  if (store.inputContext === 'explain' || store.inputContext === 'challenge-hint') {
     store.sendMessage(text)
     store.inputContext = 'chat'
   } else {

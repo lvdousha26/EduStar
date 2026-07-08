@@ -16,10 +16,8 @@ import { dashboardMock } from '@/shared/mock/visualizationMock'
 
 const router = useRouter()
 const homeMock = dashboardMock.home
-const homeHeatmapNote = '数据来源：统一 mock 文件 / frontend/src/shared/mock/visualizationMock.js'
-const homeHeatmapValues = dashboardMock.heatmap.home
 
-onMounted(() => { fetchNotices(); fetchAssets(); fetchPendingLevels(); fetchRecommendCourses(); fetchTrendCourses() })
+onMounted(() => { fetchNotices(); fetchAssets(); fetchPendingLevels(); fetchRecommendCourses(); fetchTrendCourses(); fetchHeatmap() })
 
 // --- 区块2: 统计数据 ---
 const userAssets = ref(null)
@@ -144,16 +142,26 @@ function fmt(y, m, d) { return `${y}-${String(m + 1).padStart(2, '0')}-${String(
 const today = new Date()
 const thisYear = today.getFullYear()
 const thisMonth = today.getMonth()
-const HEAT_MOCK = [
-  3, 4, 2, 1, 0, 2, 3, 4, 3, 4,
-  1, 0, 2, 4, 3, 4, 0, 1, 3, 4,
-  2, 0, 4, 3, 2, 1, 0, 4, 3, 2,
-  0,
-]
-const heatValues = Array.from({ length: 31 }, (_, i) => ({
-  date: fmt(thisYear, thisMonth, i + 1),
-  count: HEAT_MOCK[i] ?? 0,
-}))
+const heatValues = ref([])
+const heatLoading = ref(false)
+
+async function fetchHeatmap() {
+  heatLoading.value = true
+  try {
+    const res = await request.get('/student/heatmap', {
+      params: { month: thisMonth + 1, year: thisYear },
+      silent: true,
+    })
+    heatValues.value = (res.data?.values || []).map(v => ({
+      date: v.date,
+      count: v.count ?? 0,
+    }))
+  } catch {
+    heatValues.value = []
+  } finally {
+    heatLoading.value = false
+  }
+}
 
 
 // --- 区块9: 最新公告 ---
@@ -314,8 +322,7 @@ async function fetchNotices() {
         <h3 class="section-title">{{ thisMonth + 1 }}月学习热力图</h3>
         <a class="link-more" @click="router.push('/student/heatmap')">查看完整热力图 →</a>
       </div>
-      <p class="mock-note">{{ homeHeatmapNote }}</p>
-      <LearningHeatmap :values="homeHeatmapValues" />
+      <LearningHeatmap :values="heatValues" v-loading="heatLoading" />
     </section>
 
     <!-- 区块9: 最新公告 -->
@@ -347,11 +354,6 @@ async function fetchNotices() {
 </template>
 
 <style scoped>
-.mock-note {
-  margin: 0 0 10px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
 .home-page {
   max-width: 1280px;
   margin: 0 auto;

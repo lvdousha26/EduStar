@@ -12,10 +12,9 @@ const activeMenu = computed(() => route.path)
 
 const navItems = [
   { path: '/admin/dashboard', label: '数据面板' },
-  { path: '/admin/users', label: '用户管理' },
   { path: '/admin/classes', label: '班级管理' },
   { path: '/admin/courses', label: '课程管理' },
-  { path: '/admin/questions', label: '题库管理' },
+  { path: '/admin/questions', label: 'OJ管理' },
   { path: '/admin/homeworks', label: '作业管理' },
   { path: '/admin/banners', label: 'Banner管理' },
   { path: '/admin/challenges', label: '闯关题库' },
@@ -140,8 +139,8 @@ onUnmounted(() => {
 
 .admin-header.is-scrolled .header-inner {
   height: 44px;
-  padding: 0 32px;
-  max-width: calc(100% - 48px);
+  padding: 0 100px;
+  max-width: calc(100% - 220px);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(20px) saturate(180%);
@@ -166,9 +165,6 @@ onUnmounted(() => {
   transition: font-size 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.admin-header.is-scrolled .header-logo {
-  font-size: 14px;
-}
 
 .header-nav {
   flex: 1;
@@ -210,11 +206,6 @@ onUnmounted(() => {
   border-bottom: none;
 }
 
-.admin-header.is-scrolled .header-nav :deep(.el-menu-item) {
-  height: 44px;
-  line-height: 44px;
-  font-size: 13px;
-}
 
 .header-right {
   display: flex;
@@ -232,9 +223,6 @@ onUnmounted(() => {
   transition: font-size 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.admin-header.is-scrolled .user-dropdown {
-  font-size: 13px;
-}
 
 .username {
   max-width: 120px;

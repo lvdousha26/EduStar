@@ -31,12 +31,6 @@ const routes = [
         meta: { title: '数据可视化' },
       },
       {
-        path: 'users',
-        name: 'AdminUsers',
-        component: () => import('@/admin/views/users/UsersView.vue'),
-        meta: { title: '用户管理' },
-      },
-      {
         path: 'classes',
         name: 'AdminClasses',
         component: () => import('@/admin/views/classes/ClassesView.vue'),
@@ -52,7 +46,7 @@ const routes = [
         path: 'questions',
         name: 'AdminQuestions',
         component: () => import('@/admin/views/questions/QuestionsView.vue'),
-        meta: { title: '题库管理' },
+        meta: { title: 'OJ管理' },
       },
       {
         path: 'homeworks',
@@ -148,6 +142,18 @@ const routes = [
         meta: { title: '算法演示' },
       },
       {
+        path: 'oj',
+        name: 'StudentOj',
+        component: () => import('@/student/views/oj/ProblemListView.vue'),
+        meta: { title: '在线评测' },
+      },
+      {
+        path: 'oj/:problemId',
+        name: 'StudentOjProblem',
+        component: () => import('@/student/views/oj/ProblemDetailView.vue'),
+        meta: { title: '在线评测' },
+      },
+      {
         path: 'messages',
         name: 'StudentMessages',
         component: () => import('@/student/views/messages/MessagesView.vue'),
@@ -158,12 +164,6 @@ const routes = [
         name: 'StudentHomeworks',
         component: () => import('@/student/views/homeworks/HomeworksView.vue'),
         meta: { title: '我的作业' },
-      },
-      {
-        path: 'grades',
-        name: 'StudentGrades',
-        component: () => import('@/student/views/grades/GradesView.vue'),
-        meta: { title: '我的成绩' },
       },
       {
         path: 'notices',

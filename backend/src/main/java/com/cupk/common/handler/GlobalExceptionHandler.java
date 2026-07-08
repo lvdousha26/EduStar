@@ -93,7 +93,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DuplicateKeyException.class)
     @ResponseStatus(HttpStatus.OK)
     public Result<Void> handleDuplicateKey(DuplicateKeyException ex) {
-        return Result.fail(ErrorCode.EMAIL_ALREADY_REGISTERED, ErrorCode.EMAIL_ALREADY_REGISTERED.getMessage());
+        String msg = ex.getMostSpecificCause().getMessage();
+        if (msg == null) {
+            return Result.fail(ErrorCode.ALREADY_EXISTS, "数据已存在");
+        }
+        if (msg.contains("email") || msg.contains("uk_email") || msg.contains("idx_email")) {
+            return Result.fail(ErrorCode.EMAIL_ALREADY_REGISTERED, ErrorCode.EMAIL_ALREADY_REGISTERED.getMessage());
+        }
+        if (msg.contains("username") || msg.contains("uk_username") || msg.contains("idx_username")) {
+            return Result.fail(ErrorCode.ALREADY_EXISTS, "用户名已存在");
+        }
+        return Result.fail(ErrorCode.ALREADY_EXISTS, "数据已存在，请勿重复操作");
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

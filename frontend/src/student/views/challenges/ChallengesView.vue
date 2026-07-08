@@ -3,12 +3,10 @@ import { ref, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Money, Clock, Medal, Star, Lock, VideoPlay, Folder } from '@element-plus/icons-vue'
-import { useAiStore } from '@/stores/ai'
 import request from '@/shared/utils/request'
 
 const router = useRouter()
 const route = useRoute()
-const aiStore = useAiStore()
 const loading = ref(false)
 const mapData = ref(null)
 const assets = ref(null)
@@ -61,12 +59,6 @@ function levelClass(node) {
     'unlocked': node.status === 'UNLOCKED',
     'locked': node.status === 'LOCKED',
   }
-}
-
-function handleAiHelp() {
-  aiStore.inputContext = 'explain'
-  aiStore.openPanel('chat', '')
-  aiStore.sendMessage('我在闯关答题中遇到了困难，请给我一些解题思路引导，不要直接给出答案。')
 }
 
 onMounted(async () => {
@@ -150,14 +142,6 @@ watch(selectedCourse, () => {
       </div>
     </div>
 
-    <!-- AI 求助按钮 -->
-    <div style="position: fixed; bottom: 100px; right: 24px; z-index: 99;">
-      <el-tooltip content="AI 求助">
-        <el-button type="warning" circle size="large" @click="handleAiHelp">
-          <el-icon :size="22"><ChatDotRound /></el-icon>
-        </el-button>
-      </el-tooltip>
-    </div>
   </div>
 </template>
 

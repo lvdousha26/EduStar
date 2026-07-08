@@ -54,7 +54,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (token != null) {
                 final CurrentUserInfo currentUserInfo;
                 if ("dev-mock-token".equals(token)) {
-                    currentUserInfo = new CurrentUserInfo(1, "devadmin", "开发管理员", 1, "TEACHER");
+                    currentUserInfo = new CurrentUserInfo(5, "devadmin", "开发管理员", 2, "TEACHER");
                 } else {
                     currentUserInfo = jwtTokenService.parseAccessToken(token);
                 }

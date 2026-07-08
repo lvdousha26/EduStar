@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import request from '@/shared/utils/request'
 import { createSSEStream } from '@/shared/utils/sse'
 import { ElMessage } from 'element-plus'
+import router from '@/router'
 
 export const useAiStore = defineStore('ai', () => {
   const panelState = ref('hidden') // 'hidden' | 'open' | 'minimized'
@@ -12,7 +13,8 @@ export const useAiStore = defineStore('ai', () => {
   const isStreaming = ref(false)
   const isUnlocked = ref(null) // null: 未检查, true: 已解锁, false: 未解锁
   const selectedText = ref('')
-  const inputContext = ref('chat') // 'chat' | 'explain'
+  const inputContext = ref('chat') // 'chat' | 'explain' | 'challenge-hint'
+  const challengeContext = ref({})  // { levelId, questionId }
   const isLoading = ref(false)
 
   const currentSession = computed(() =>
@@ -139,9 +141,21 @@ export const useAiStore = defineStore('ai', () => {
     activeStream = createSSEStream({
       url: getStreamUrl(),
       body: getStreamBody(text),
-      onMessage({ fullText }) {
+      onMessage({ type, path, fullText, ...rest }) {
+        if (type === 'navigate' && path) {
+          router.push(path)
+          return
+        }
+        if (type === 'tool_result') {
+          const msg = currentAiMsg()
+          if (msg) {
+            msg.toolResults = msg.toolResults || []
+            msg.toolResults.push({ type, ...rest })
+          }
+          return
+        }
         const msg = currentAiMsg()
-        if (msg) msg.content = fullText
+        if (msg && fullText !== undefined) msg.content = fullText
       },
       onDone() {
         const msg = currentAiMsg()
@@ -185,12 +199,20 @@ export const useAiStore = defineStore('ai', () => {
 
   function getStreamUrl() {
     if (inputContext.value === 'explain') return '/api/ai/chat/explain'
+    if (inputContext.value === 'challenge-hint') return '/api/ai/chat/challenge-hint'
     return '/api/ai/chat/send'
   }
 
   function getStreamBody(text) {
     if (inputContext.value === 'explain') {
-      return { selectedText: text }
+      return { text }
+    }
+    if (inputContext.value === 'challenge-hint') {
+      return {
+        levelId: challengeContext.value.levelId,
+        questionId: challengeContext.value.questionId,
+        description: text,
+      }
     }
     return { sessionId: currentSessionId.value, message: text }
   }
@@ -247,6 +269,7 @@ export const useAiStore = defineStore('ai', () => {
     isUnlocked,
     selectedText,
     inputContext,
+    challengeContext,
     isLoading,
     currentSession,
     checkUnlockStatus,

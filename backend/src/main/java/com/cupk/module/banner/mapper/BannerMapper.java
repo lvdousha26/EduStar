@@ -8,6 +8,9 @@ import java.util.List;
 @Mapper
 public interface BannerMapper {
 
+    @Select("SELECT COUNT(*) FROM banner")
+    long countAll();
+
     @Select("SELECT * FROM banner WHERE is_active = 1 ORDER BY sort_order ASC")
     List<Banner> findActive();
 

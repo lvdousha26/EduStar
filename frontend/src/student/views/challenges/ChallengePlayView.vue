@@ -3,10 +3,12 @@ import { ref, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Back, Right, Select, CloseBold, Star, WarningFilled, Money } from '@element-plus/icons-vue'
+import { useAiStore } from '@/stores/ai'
 import request from '@/shared/utils/request'
 
 const route = useRoute()
 const router = useRouter()
+const aiStore = useAiStore()
 
 // 从路由参数读取当前关卡
 function getLevelId() {
@@ -103,6 +105,18 @@ watch(() => route.params.levelId, (newId, oldId) => {
 
 // 初始化
 fetchQuestions()
+
+// 监听全局 AI 面板打开，注入当前题目上下文
+watch(() => aiStore.panelState, (state) => {
+  if (state === 'open' && currentQuestion.value) {
+    aiStore.challengeContext = {
+      levelId: getLevelId(),
+      questionId: currentQuestion.value.id,
+    }
+    aiStore.inputContext = 'challenge-hint'
+    aiStore.sendMessage('请帮我分析这道题')
+  }
+})
 
 // ========== 答题 ==========
 async function submitAnswer() {

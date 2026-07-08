@@ -5,7 +5,10 @@ import { marked } from 'marked'
 import { markedHighlight } from 'marked-highlight'
 import hljs from 'highlight.js'
 import DOMPurify from 'dompurify'
+import { useAuthStore } from '@/stores/auth'
 import aiAvatar from '@/assets/AI头像.gif'
+
+const authStore = useAuthStore()
 
 const props = defineProps({
   message: { type: Object, required: true },
@@ -37,11 +40,19 @@ const isUser = computed(() => props.message.role === 'user')
 <template>
   <div class="msg-bubble" :class="{ user: isUser, assistant: !isUser }">
     <div class="msg-avatar">
-      <el-avatar v-if="isUser" :size="32" :style="{ background: 'var(--color-primary)' }">我</el-avatar>
+      <el-avatar v-if="isUser" :size="32" :src="authStore.user?.avatarUrl" :style="{ background: 'var(--color-primary)' }">{{ authStore.user?.avatarUrl ? '' : '我' }}</el-avatar>
       <img v-else :src="aiAvatar" class="ai-avatar-img" alt="AI" />
     </div>
     <div class="msg-body">
       <div class="msg-role">{{ isUser ? '我' : 'AI 助手' }}</div>
+      <div v-if="message.toolResults?.length" class="tool-results">
+        <div v-for="(tr, i) in message.toolResults" :key="i" class="tool-card" :class="{ 'tool-error': tr.success === false }">
+          <el-tag :type="tr.success !== false ? 'success' : 'danger'" size="small" effect="plain">
+            {{ tr.toolName || '操作' }}
+          </el-tag>
+          <span class="tool-msg">{{ tr.message }}</span>
+        </div>
+      </div>
       <div class="msg-content" v-html="htmlContent" />
       <div v-if="message.streaming" class="streaming-dots">
         <span /><span /><span />
@@ -186,5 +197,32 @@ const isUser = computed(() => props.message.role === 'user')
 @keyframes dot-bounce {
   0%, 80%, 100% { transform: scale(0); }
   40% { transform: scale(1); }
+}
+
+.tool-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tool-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(64, 158, 255, 0.06);
+  border-radius: 8px;
+  border: 1px solid rgba(64, 158, 255, 0.15);
+}
+
+.tool-card.tool-error {
+  background: rgba(245, 108, 108, 0.06);
+  border-color: rgba(245, 108, 108, 0.15);
+}
+
+.tool-msg {
+  font-size: 13px;
+  color: var(--color-text-secondary);
 }
 </style>

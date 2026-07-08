@@ -42,6 +42,10 @@ const emit = defineEmits(['click'])
   flex-shrink: 0;
 }
 
+.course-card:hover {
+  background: #f5f5f5;
+}
+
 .course-card.compact {
   min-width: unset;
   flex: 1;

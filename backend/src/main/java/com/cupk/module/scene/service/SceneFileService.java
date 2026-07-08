@@ -8,9 +8,10 @@ import com.cupk.module.scene.entity.SceneFile;
 import com.cupk.module.scene.mapper.SceneFileMapper;
 import com.cupk.module.scene.util.SceneMetaParser;
 import com.fasterxml.jackson.databind.JsonNode;
-import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,13 +43,15 @@ public class SceneFileService extends ServiceImpl<SceneFileMapper, SceneFile> {
 
     /**
      * 应用启动后自动扫描 scenes 目录，将新文件同步到数据库。
+     * 使用 ApplicationReadyEvent 确保数据库连接已就绪。
      */
-    @PostConstruct
+    @EventListener(ApplicationReadyEvent.class)
     public void initSync() {
         try {
-            syncFromDirectory();
+            int added = syncFromDirectory();
+            log.info("场景文件自动同步完成，新增 {} 个", added);
         } catch (Exception e) {
-            log.warn("启动时同步场景文件失败（可能目录尚不存在）: {}", e.getMessage());
+            log.error("启动时同步场景文件失败: {}", e.getMessage(), e);
         }
     }
 

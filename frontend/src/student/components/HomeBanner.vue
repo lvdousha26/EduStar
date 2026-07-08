@@ -58,27 +58,28 @@ function stopTimer() {
 }
 
 function next() {
-  if (banners.value.length <= 1) return
+  if (banners.value.length <= 1 || isTransitioning.value) return
   direction.value = 1
   isTransitioning.value = true
   currentIndex.value++
 }
 
 function prev() {
-  if (banners.value.length <= 1) return
+  if (banners.value.length <= 1 || isTransitioning.value) return
   direction.value = -1
   isTransitioning.value = true
   currentIndex.value--
 }
 
 function goTo(index) {
-  if (banners.value.length <= 1) return
+  if (banners.value.length <= 1 || isTransitioning.value) return
   direction.value = index > realIndex.value ? 1 : -1
   isTransitioning.value = true
   currentIndex.value = index + 1 // +1 因为 visibleBanners 首部有克隆
 }
 
-function handleTransitionEnd() {
+function handleTransitionEnd(event) {
+  if (event.target !== event.currentTarget || event.propertyName !== 'transform') return
   isTransitioning.value = false
   // 到达克隆体时无缝跳回真实位置
   if (currentIndex.value === 0) {
