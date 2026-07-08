@@ -11,6 +11,7 @@ public class HomeworkSubmission {
     private Integer homeworkId;
     private Integer studentId;
     private String content;
+    private String fileUrl;
     private Integer score;
     private String comment;
     private LocalDateTime submitTime;

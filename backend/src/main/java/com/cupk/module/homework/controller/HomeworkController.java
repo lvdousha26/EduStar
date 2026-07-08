@@ -14,10 +14,15 @@ import com.cupk.module.classes.entity.UserClass;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @RestController
@@ -27,6 +32,9 @@ public class HomeworkController {
 
     private final HomeworkService homeworkService;
     private final UserClassMapper userClassMapper;
+
+    @Value("${file.upload-path:uploads}")
+    private String uploadPath;
 
     // ==================== 学生端接口 ====================
 
@@ -64,7 +72,8 @@ public class HomeworkController {
     public Result<HomeworkSubmission> studentSubmit(@PathVariable Integer id,
                                                      @RequestBody SubmissionRequest request) {
         CurrentUserInfo user = CurrentUserInfoHolder.get();
-        return Result.success(homeworkService.submit(id, user.getUserId(), request.getContent()));
+        return Result.success(homeworkService.submit(id, user.getUserId(),
+                request.getContent(), request.getFileUrl()));
     }
 
     @GetMapping("/student/homeworks/{id}/my-submission")
@@ -124,6 +133,30 @@ public class HomeworkController {
         return Result.success(homeworkService.grade(submissionId, request.getScore(), request.getComment()));
     }
 
+    @PostMapping("/student/homeworks/upload")
+    public Result<String> uploadFile(@RequestParam("file") MultipartFile file) {
+        if (file.isEmpty()) return Result.error(ErrorCode.FILE_UPLOAD_FAILED);
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || !originalFilename.contains(".")) {
+            return Result.error(ErrorCode.FILE_TYPE_NOT_ALLOWED);
+        }
+        String extension = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
+        if (!extension.matches("\\.(txt|pdf|doc|docx|zip|rar|7z)$")) {
+            return Result.error(ErrorCode.FILE_TYPE_NOT_ALLOWED);
+        }
+        String savedName = UUID.randomUUID().toString() + extension;
+        File baseDir = new File(uploadPath);
+        if (!baseDir.isAbsolute()) baseDir = new File(System.getProperty("user.dir"), uploadPath);
+        File dir = new File(baseDir, "homework");
+        if (!dir.exists()) dir.mkdirs();
+        try {
+            file.transferTo(new File(dir, savedName));
+            return Result.success("上传成功", "/uploads/homework/" + savedName);
+        } catch (IOException e) {
+            return Result.error(ErrorCode.FILE_UPLOAD_FAILED);
+        }
+    }
+
     // ==================== 内部辅助 ====================
 
     private List<Integer> getUserClassIds(Integer userId) {
@@ -143,6 +176,7 @@ public class HomeworkController {
     @lombok.Data
     static class SubmissionRequest {
         private String content;
+        private String fileUrl;
     }
 
     @lombok.Data

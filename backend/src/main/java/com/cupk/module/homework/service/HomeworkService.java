@@ -74,7 +74,7 @@ public class HomeworkService {
         return findHomeworkById(homeworkId);
     }
 
-    public HomeworkSubmission submit(Integer homeworkId, Integer studentId, String content) {
+    public HomeworkSubmission submit(Integer homeworkId, Integer studentId, String content, String fileUrl) {
         Homework homework = findHomeworkById(homeworkId);
 
         if (LocalDateTime.now().isAfter(homework.getDeadline())) {
@@ -83,13 +83,25 @@ public class HomeworkService {
 
         HomeworkSubmission existing = submissionMapper.findByStudentAndHomework(homeworkId, studentId);
         if (existing != null) {
-            throw new BusinessException(ErrorCode.HOMEWORK_ALREADY_SUBMITTED);
+            if (existing.getScore() != null) {
+                throw new BusinessException(ErrorCode.HOMEWORK_ALREADY_SUBMITTED, "作业已批改，无法重新提交");
+            }
+            // 允许重做：更新已有提交
+            existing.setContent(content);
+            existing.setFileUrl(fileUrl);
+            existing.setScore(null);
+            existing.setComment(null);
+            existing.setGradeTime(null);
+            existing.setSubmitTime(LocalDateTime.now());
+            submissionMapper.update(existing);
+            return submissionMapper.findById(existing.getId());
         }
 
         HomeworkSubmission submission = new HomeworkSubmission();
         submission.setHomeworkId(homeworkId);
         submission.setStudentId(studentId);
         submission.setContent(content);
+        submission.setFileUrl(fileUrl);
         submissionMapper.insert(submission);
         return submissionMapper.findById(submission.getId());
     }

@@ -49,7 +49,8 @@ public interface CourseMapper {
             "WHERE c.status = 1 AND c.tags LIKE CONCAT('%', #{tag}, '%') ORDER BY c.create_time DESC LIMIT #{pageSize}")
     List<Course> findByTagOrderByCreateTime(@Param("tag") String tag, @Param("pageSize") int pageSize);
 
-    @Select("SELECT * FROM course ORDER BY id ASC")
+    @Select("SELECT c.*, u.real_name FROM course c " +
+            "LEFT JOIN user u ON c.teacher_id = u.id ORDER BY c.id ASC")
     List<Course> findAll();
 
     @Select("SELECT c.*, u.real_name FROM course c " +
@@ -58,11 +59,12 @@ public interface CourseMapper {
     Course findById(@Param("id") Integer id);
 
     @Select("<script>" +
-            "SELECT * FROM course WHERE 1=1" +
-            "<if test='name != null and name != \"\"'> AND name LIKE CONCAT('%', #{name}, '%')</if>" +
-            "<if test='teacherId != null'> AND teacher_id = #{teacherId}</if>" +
-            "<if test='status != null'> AND status = #{status}</if>" +
-            "ORDER BY id ASC" +
+            "SELECT c.*, u.real_name FROM course c " +
+            "LEFT JOIN user u ON c.teacher_id = u.id WHERE 1=1" +
+            "<if test='name != null and name != \"\"'> AND c.name LIKE CONCAT('%', #{name}, '%')</if>" +
+            "<if test='teacherId != null'> AND c.teacher_id = #{teacherId}</if>" +
+            "<if test='status != null'> AND c.status = #{status}</if>" +
+            "ORDER BY c.id ASC" +
             "</script>")
     List<Course> findByCondition(@Param("name") String name,
                                  @Param("teacherId") Integer teacherId,

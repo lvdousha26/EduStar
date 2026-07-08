@@ -3,7 +3,9 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh, Edit, Delete, View } from '@element-plus/icons-vue'
 import request from '@/shared/utils/request'
+import { useAuthStore } from '@/stores/auth'
 
+const auth = useAuthStore()
 const loading = ref(false)
 const items = ref([])
 
@@ -28,6 +30,17 @@ const submissionsLoading = ref(false)
 // 评分弹窗
 const gradeFormVisible = ref(false)
 const gradeForm = reactive({ submissionId: null, score: null, comment: '' })
+
+// 内容预览
+const contentPreviewVisible = ref(false)
+const previewContent = ref('')
+const previewStudent = ref('')
+
+function showContent(row) {
+  previewStudent.value = row.studentName
+  previewContent.value = row.content || ''
+  contentPreviewVisible.value = true
+}
 const gradeSubmitting = ref(false)
 const gradeFormRef = ref(null)
 
@@ -56,7 +69,8 @@ const statusText = computed(() => {
 async function fetchClasses() {
   try {
     const res = await request.get('/admin/classes')
-    classOptions.value = res.data || []
+    const teacherId = auth.user?.userId
+    classOptions.value = (res.data || []).filter(c => !teacherId || c.teacherId === teacherId)
   } catch { ElMessage.error('加载班级列表失败') }
 }
 
@@ -301,13 +315,28 @@ onMounted(() => {
     <el-dialog
       v-model="gradeVisible"
       title="查看提交"
-      width="700px"
+      width="900px"
       :close-on-click-modal="false"
     >
-      <el-table :data="submissions" v-loading="submissionsLoading" stripe style="width: 100%">
-        <el-table-column prop="studentName" label="学生" width="100" />
-        <el-table-column prop="content" label="提交内容" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="submitTime" label="提交时间" width="160">
+      <el-table :data="submissions" v-loading="submissionsLoading" stripe style="width: 100%" :scrollbar-always-on="false">
+        <el-table-column prop="studentName" label="学生" width="80" />
+        <el-table-column label="提交内容" min-width="200">
+          <template #default="{ row }">
+            <span style="cursor: pointer; color: var(--color-primary);" @click="showContent(row)">
+              {{ (row.content || '').substring(0, 30) }}{{ (row.content || '').length > 30 ? '...' : '' }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="附件" min-width="120">
+          <template #default="{ row }">
+            <a v-if="row.fileUrl" :href="row.fileUrl" target="_blank"
+              style="color: var(--color-primary); font-size: 13px;">
+              {{ row.fileUrl.split('/').pop() }}
+            </a>
+            <span v-else style="color: var(--color-text-secondary); font-size: 13px;">无</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="submitTime" label="提交时间" width="150">
           <template #default="{ row }">{{ formatTime(row.submitTime) }}</template>
         </el-table-column>
         <el-table-column prop="score" label="评分" width="80">
@@ -356,6 +385,13 @@ onMounted(() => {
           提交批改
         </el-button>
       </template>
+    </el-dialog>
+
+    <!-- 内容预览弹窗 -->
+    <el-dialog v-model="contentPreviewVisible" :title="previewStudent + ' 的提交内容'" width="600px">
+      <div style="white-space: pre-wrap; line-height: 1.8; font-size: 14px; max-height: 400px; overflow-y: auto;">
+        {{ previewContent || '（无文字内容）' }}
+      </div>
     </el-dialog>
   </div>
 </template>
