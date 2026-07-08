@@ -14,7 +14,32 @@ INSERT IGNORE INTO user (id, username, password, real_name, phone, email, avatar
 (7,  'student_zhao',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '赵同学',       '13800000007', 'zhao@edustar.com',       NULL, 1, '2026-01-13 11:20:00', '2025-12-07 15:00:00', '2026-01-13 11:20:00'),
 (8,  'student_qian',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '钱同学',       '13800000008', 'qian@edustar.com',       NULL, 1, '2026-01-12 09:00:00', '2025-12-08 16:00:00', '2026-01-12 09:00:00'),
 (9,  'student_sun',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '孙同学',       '13800000009', 'sun@edustar.com',        NULL, 0, NULL,                    '2025-12-09 10:00:00', '2025-12-09 10:00:00'),
-(10, 'student_zhou',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '周同学',       '13800000010', 'zhou@edustar.com',       NULL, 1, '2026-01-10 15:30:00', '2025-12-10 09:00:00', '2026-01-10 15:30:00');
+(10, 'student_zhou',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '周同学',       '13800000010', 'zhou@edustar.com',       NULL, 1, '2026-01-10 15:30:00', '2025-12-10 09:00:00', '2026-01-10 15:30:00'),
+(11, 'student_wu',      '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '吴同学',       '13800000011', 'wu@edustar.com',         NULL, 1, '2026-07-07 09:00:00', '2025-12-11 10:00:00', '2026-07-07 09:00:00'),
+(12, 'student_zheng',   '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '郑同学',       '13800000012', 'zheng@edustar.com',      NULL, 1, '2026-07-06 10:00:00', '2025-12-12 11:00:00', '2026-07-06 10:00:00'),
+(13, 'student_feng',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '冯同学',       '13800000013', 'feng@edustar.com',       NULL, 1, '2026-07-05 14:00:00', '2026-01-05 09:00:00', '2026-07-05 14:00:00'),
+(14, 'student_chu',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '褚同学',       '13800000014', 'chu@edustar.com',        NULL, 1, '2026-07-04 11:00:00', '2026-01-10 10:00:00', '2026-07-04 11:00:00'),
+(15, 'student_wei',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '卫同学',       '13800000015', 'wei@edustar.com',        NULL, 1, '2026-07-03 15:00:00', '2026-01-15 14:00:00', '2026-07-03 15:00:00'),
+(16, 'student_jiang',   '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '蒋同学',       '13800000016', 'jiang@edustar.com',      NULL, 1, '2026-07-02 09:00:00', '2026-02-01 08:00:00', '2026-07-02 09:00:00'),
+(17, 'student_shen',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '沈同学',       '13800000017', 'shen@edustar.com',       NULL, 1, '2026-06-28 16:00:00', '2026-02-10 15:00:00', '2026-06-28 16:00:00'),
+(18, 'student_han',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '韩同学',       '13800000018', 'han@edustar.com',        NULL, 1, '2026-06-25 10:00:00', '2026-02-15 09:00:00', '2026-06-25 10:00:00'),
+(19, 'student_yang',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '杨同学',       '13800000019', 'yang@edustar.com',       NULL, 1, '2026-06-20 14:00:00', '2026-03-01 10:00:00', '2026-06-20 14:00:00'),
+(20, 'student_zhu',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '朱同学',       '13800000020', 'zhu@edustar.com',        NULL, 1, '2026-06-15 11:00:00', '2026-03-10 16:00:00', '2026-06-15 11:00:00'),
+(21, 'student_qin',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '秦同学',       '13800000021', 'qin@edustar.com',        NULL, 1, '2026-06-10 09:00:00', '2026-03-15 08:00:00', '2026-06-10 09:00:00'),
+(22, 'student_you',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '尤同学',       '13800000022', 'you@edustar.com',        NULL, 1, '2026-06-05 15:00:00', '2026-04-01 14:00:00', '2026-06-05 15:00:00'),
+(23, 'student_xu',      '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '许同学',       '13800000023', 'xu@edustar.com',         NULL, 1, '2026-05-28 10:00:00', '2026-04-10 09:00:00', '2026-05-28 10:00:00'),
+(24, 'student_he',      '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '何同学',       '13800000024', 'he@edustar.com',         NULL, 1, '2026-05-20 14:00:00', '2026-04-15 11:00:00', '2026-05-20 14:00:00'),
+(25, 'student_lv',      '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '吕同学',       '13800000025', 'lv@edustar.com',         NULL, 1, '2026-05-15 09:00:00', '2026-05-01 10:00:00', '2026-05-15 09:00:00'),
+(26, 'student_shi',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '施同学',       '13800000026', 'shi@edustar.com',        NULL, 1, '2026-05-10 16:00:00', '2026-05-05 08:00:00', '2026-05-10 16:00:00'),
+(27, 'student_zhang2',  '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '张同学',       '13800000027', 'zhang2@edustar.com',     NULL, 1, '2026-04-28 11:00:00', '2026-05-10 15:00:00', '2026-04-28 11:00:00'),
+(28, 'student_cao',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '曹同学',       '13800000028', 'cao@edustar.com',        NULL, 1, '2026-04-20 10:00:00', '2026-06-01 09:00:00', '2026-04-20 10:00:00'),
+(29, 'student_yan',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '严同学',       '13800000029', 'yan@edustar.com',        NULL, 1, '2026-04-10 14:00:00', '2026-06-10 14:00:00', '2026-04-10 14:00:00'),
+(30, 'student_hua',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '华同学',       '13800000030', 'hua@edustar.com',        NULL, 1, '2026-07-01 09:00:00', '2026-06-15 10:00:00', '2026-07-01 09:00:00'),
+(31, 'student_jin',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '金同学',       '13800000031', 'jin@edustar.com',        NULL, 1, '2026-07-08 08:00:00', '2026-07-01 08:00:00', '2026-07-08 08:00:00'),
+(32, 'student_wei2',    '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '魏同学',       '13800000032', 'wei2@edustar.com',       NULL, 1, '2026-07-08 09:00:00', '2026-07-02 09:00:00', '2026-07-08 09:00:00'),
+(33, 'student_tao',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '陶同学',       '13800000033', 'tao@edustar.com',        NULL, 1, '2026-07-08 10:00:00', '2026-07-03 10:00:00', '2026-07-08 10:00:00'),
+(34, 'student_jiang2',  '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '姜同学',       '13800000034', 'jiang2@edustar.com',     NULL, 1, '2026-07-08 11:00:00', '2026-07-05 11:00:00', '2026-07-08 11:00:00'),
+(35, 'student_xie',     '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '谢同学',       '13800000035', 'xie@edustar.com',        NULL, 1, '2026-07-08 12:00:00', '2026-07-07 12:00:00', '2026-07-08 12:00:00');
 
 INSERT IGNORE INTO user_role (id, user_id, role_id) VALUES
 (1,  1,  1),   -- teacher_admin → TEACHER
@@ -26,7 +51,12 @@ INSERT IGNORE INTO user_role (id, user_id, role_id) VALUES
 (7,  7,  2),   -- student_zhao  → STUDENT
 (8,  8,  2),   -- student_qian  → STUDENT
 (9,  9,  2),   -- student_sun   → STUDENT（禁用）
-(10, 10, 2);   -- student_zhou  → STUDENT
+(10, 10, 2),   -- student_zhou  → STUDENT
+(11, 11, 2), (12, 12, 2), (13, 13, 2), (14, 14, 2), (15, 15, 2),
+(16, 16, 2), (17, 17, 2), (18, 18, 2), (19, 19, 2), (20, 20, 2),
+(21, 21, 2), (22, 22, 2), (23, 23, 2), (24, 24, 2), (25, 25, 2),
+(26, 26, 2), (27, 27, 2), (28, 28, 2), (29, 29, 2), (30, 30, 2),
+(31, 31, 2), (32, 32, 2), (33, 33, 2), (34, 34, 2), (35, 35, 2);
 
 INSERT IGNORE INTO announcement (id, title, content, publisher_id, scope, class_id, status, create_time, update_time) VALUES
 (1, '关于期末考试安排的通知', '各位同学：\n\n本学期期末考试将于2026年1月20日至1月25日进行，请同学们提前做好复习准备。\n\n具体考试安排如下：\n- 1月20日：数据结构\n- 1月22日：操作系统\n- 1月25日：计算机网络\n\n请携带学生证准时参加考试。\n\n教务处\n2026年1月10日', 2, 'ALL', NULL, 1, '2026-01-10 09:00:00', '2026-01-10 09:00:00'),
@@ -126,7 +156,11 @@ INSERT IGNORE INTO class (id, course_id, teacher_id, class_name, invite_code) VA
 INSERT IGNORE INTO user_class (user_id, class_id) VALUES
 (5, 1), (6, 1), (7, 1),
 (8, 2), (10, 2),
-(5, 3), (8, 3);
+(5, 3), (8, 3),
+-- 新学生分配到班级
+(11, 1), (12, 1), (13, 1), (14, 1), (15, 1), (16, 1), (17, 1), (18, 1),
+(19, 2), (20, 2), (21, 2), (22, 2), (23, 2), (24, 2), (25, 2), (26, 2),
+(27, 3), (28, 3), (29, 3), (30, 3), (31, 3), (32, 3), (33, 3), (34, 3), (35, 3);
 
 -- ============================================================
 -- Banner
@@ -150,4 +184,133 @@ INSERT IGNORE INTO oj_problem (id, title, description, input_description, output
 INSERT IGNORE INTO homework (id, title, content, class_id, teacher_id, deadline) VALUES
 (1, '线性表编程练习', '1. 实现一个顺序表的基本操作（插入、删除、查找）\n2. 实现一个单链表的逆置操作\n3. 比较两种实现的时间复杂度\n\n提交格式: 提交 .c 源代码文件', 1, 2, '2026-07-30 23:59:59'),
 (2, 'C语言循环编程练习', '1. 使用 for 循环输出乘法口诀表\n2. 使用 while 循环判断一个数是否为素数\n3. 使用循环嵌套打印图案\n\n提交说明: 每个题目一个 .c 源文件', 2, 3, '2026-07-25 23:59:59');
+
+-- ============================================================
+-- 活动数据（确保Dashboard DAU可展示）
+-- ============================================================
+
+-- AI会话
+INSERT IGNORE INTO ai_chat_session (id, user_id, title, is_deleted, create_time, update_time) VALUES
+(1, 5, '二叉树遍历问题', 0, '2026-07-07 09:00:00', '2026-07-07 09:30:00'),
+(2, 6, 'C语言指针求助', 0, '2026-07-06 14:00:00', '2026-07-06 14:20:00'),
+(3, 7, '网络协议疑问', 0, '2026-07-05 10:00:00', '2026-07-05 10:15:00'),
+(4, 8, '排序算法比较', 0, '2026-07-08 08:00:00', '2026-07-08 08:45:00');
+
+INSERT IGNORE INTO ai_chat_message (id, session_id, role, content, is_deleted, create_time) VALUES
+(1, 1, 'user', '二叉树的非递归遍历怎么理解？', 0, '2026-07-07 09:00:00'),
+(2, 1, 'assistant', '非递归遍历就是用栈模拟递归调用栈的过程...', 0, '2026-07-07 09:00:05'),
+(3, 2, 'user', '指针数组和数组指针有什么区别？', 0, '2026-07-06 14:00:00'),
+(4, 2, 'assistant', '指针数组是数组元素为指针，数组指针是指向数组的指针...', 0, '2026-07-06 14:00:08'),
+(5, 3, 'user', 'TCP三次握手为什么要三次？', 0, '2026-07-05 10:00:00'),
+(6, 3, 'assistant', '三次握手是为了确保双方收发能力都正常...', 0, '2026-07-05 10:00:06'),
+(7, 4, 'user', '快速排序的最坏情况是什么？', 0, '2026-07-08 08:00:00'),
+(8, 4, 'assistant', '当数组已经有序时，快速排序退化为O(n²)...', 0, '2026-07-08 08:00:04');
+
+-- 闯关进度
+INSERT IGNORE INTO user_level_progress (id, user_id, level_id, stars, is_completed, attempt_count, completion_time, create_time) VALUES
+(1, 5, 1, 3, 1, 1, '2026-07-07 10:00:00', '2026-07-07 09:50:00'),
+(2, 5, 2, 2, 1, 2, '2026-07-04 15:00:00', '2026-07-04 14:30:00'),
+(3, 6, 8, 3, 1, 1, '2026-07-06 11:00:00', '2026-07-06 10:45:00'),
+(4, 7, 12, 2, 1, 3, '2026-07-03 16:00:00', '2026-07-03 15:30:00'),
+(5, 8, 1, 1, 0, 1, NULL, '2026-07-08 09:00:00'),
+(6, 6, 9, 3, 1, 1, '2026-07-02 14:00:00', '2026-07-02 13:45:00');
+
+-- OJ提交
+INSERT IGNORE INTO oj_submission (id, problem_id, student_id, source_code, language, status, time_used_ms, memory_used_kb, score, submit_time, judge_time) VALUES
+(1, 1, 5, '#include <stdio.h>\nint main() { int a,b; scanf("%d%d",&a,&b); printf("%d",a+b); return 0; }', 'C', 'AC', 15, 1024, 100, '2026-07-07 16:00:00', '2026-07-07 16:00:01'),
+(2, 2, 6, '#include <stdio.h>\nint main() { int y; scanf("%d",&y); if(y%400==0||(y%4==0&&y%100!=0)) printf("YES"); else printf("NO"); return 0; }', 'C', 'AC', 12, 1024, 100, '2026-07-06 10:00:00', '2026-07-06 10:00:01'),
+(3, 1, 7, '#include <stdio.h>\nint main() { int a,b; printf("%d",a+b); return 0; }', 'C', 'WA', 10, 1024, 0, '2026-07-05 14:00:00', '2026-07-05 14:00:01'),
+(4, 3, 5, '#include <stdio.h>\nint fib(int n) { return n<=2?1:fib(n-1)+fib(n-2); }\nint main() { int n; scanf("%d",&n); printf("%d",fib(n)); return 0; }', 'C', 'AC', 18, 1280, 100, '2026-07-08 10:00:00', '2026-07-08 10:00:01'),
+(5, 2, 8, '#include <stdio.h>\nint main() { int y; scanf("%d",&y); if(y%4==0) printf("YES"); else printf("NO"); return 0; }', 'C', 'WA', 8, 1024, 30, '2026-07-04 09:00:00', '2026-07-04 09:00:01');
+
+-- 作业提交
+INSERT IGNORE INTO homework_submission (id, homework_id, student_id, content, score, comment, submit_time, grade_time) VALUES
+(1, 1, 5, '顺序表插入实现代码...', 85, '基本正确，边界处理可以优化', '2026-07-07 18:00:00', '2026-07-07 20:00:00'),
+(2, 1, 6, '顺序表操作实现...', 90, '实现完整，代码规范', '2026-07-06 17:00:00', '2026-07-06 19:00:00'),
+(3, 2, 8, '乘法口诀表代码...', 95, '非常好', '2026-07-05 16:00:00', '2026-07-05 18:00:00'),
+(4, 2, 5, '循环编程练习...', 78, '素数判断有误', '2026-07-04 15:00:00', '2026-07-04 17:00:00'),
+(5, 1, 7, '链表逆置实现...', NULL, NULL, '2026-07-08 11:00:00', NULL);
+
+-- ============================================================
+-- 热力图丰富数据（user_id=5 每日多点活动，让热力图有层次感）
+-- ============================================================
+
+INSERT IGNORE INTO ai_chat_session (id, user_id, title, is_deleted, create_time, update_time) VALUES
+(10, 5, '链表反转的三种方法', 0, '2026-07-01 10:00:00', '2026-07-01 10:20:00'),
+(11, 5, 'Python爬虫入门', 0, '2026-07-02 14:00:00', '2026-07-02 14:30:00'),
+(12, 5, '动态规划解题思路', 0, '2026-07-03 09:00:00', '2026-07-03 09:45:00'),
+(13, 5, 'SQL优化技巧', 0, '2026-07-04 16:00:00', '2026-07-04 16:25:00'),
+(14, 5, '前端路由原理', 0, '2026-07-05 11:00:00', '2026-07-05 11:35:00'),
+(15, 5, 'Git分支管理策略', 0, '2026-07-06 15:00:00', '2026-07-06 15:20:00'),
+(16, 5, 'RESTful API设计', 0, '2026-07-07 14:00:00', '2026-07-07 14:40:00'),
+(17, 5, 'Redis缓存实战', 0, '2026-07-08 09:00:00', '2026-07-08 09:30:00');
+
+INSERT IGNORE INTO ai_chat_message (id, session_id, role, content, is_deleted, create_time) VALUES
+(10, 10, 'user', '迭代法和递归法哪个效率更高？', 0, '2026-07-01 10:00:00'),
+(11, 10, 'assistant', '迭代法通常更高效，因为没有函数调用开销...', 0, '2026-07-01 10:00:08'),
+(12, 11, 'user', 'BeautifulSoup和Scrapy应该怎么选？', 0, '2026-07-02 14:00:00'),
+(13, 11, 'assistant', 'BeautifulSoup适合小规模简单爬取，Scrapy适合大型项目...', 0, '2026-07-02 14:00:10'),
+(14, 12, 'user', '动态规划和贪心算法的区别是什么？', 0, '2026-07-03 09:00:00'),
+(15, 12, 'assistant', '动态规划需要记录子问题解，贪心每步选局部最优...', 0, '2026-07-03 09:00:15'),
+(16, 13, 'user', 'EXPLAIN命令怎么看？', 0, '2026-07-04 16:00:00'),
+(17, 13, 'assistant', 'EXPLAIN主要看type、key、rows、Extra字段...', 0, '2026-07-04 16:00:12'),
+(18, 14, 'user', 'hash模式和history模式有什么区别？', 0, '2026-07-05 11:00:00'),
+(19, 14, 'assistant', 'hash模式URL带#号兼容性好，history模式URL干净但需要服务端配置...', 0, '2026-07-05 11:00:10'),
+(20, 15, 'user', 'Git Flow和GitHub Flow应该选哪个？', 0, '2026-07-06 15:00:00'),
+(21, 15, 'assistant', 'Git Flow适合有版本发布周期的项目，GitHub Flow更轻量...', 0, '2026-07-06 15:00:09'),
+(22, 16, 'user', 'API版本号放在URL里还是Header里？', 0, '2026-07-07 14:00:00'),
+(23, 16, 'assistant', '两种方式各有优劣，URL版本号更直观，Header版本号更RESTful...', 0, '2026-07-07 14:00:11'),
+(24, 17, 'user', '缓存穿透和缓存雪崩怎么解决？', 0, '2026-07-08 09:00:00'),
+(25, 17, 'assistant', '缓存穿透用布隆过滤器或空值缓存，缓存雪崩设置随机过期时间...', 0, '2026-07-08 09:00:15');
+
+INSERT IGNORE INTO user_level_progress (id, user_id, level_id, stars, is_completed, attempt_count, completion_time, create_time) VALUES
+(10, 5, 3, 3, 1, 2, '2026-07-01 11:00:00', '2026-07-01 10:30:00'),
+(11, 5, 4, 2, 1, 1, '2026-07-02 15:00:00', '2026-07-02 14:45:00'),
+(12, 5, 5, 3, 1, 3, '2026-07-03 10:00:00', '2026-07-03 09:30:00'),
+(13, 5, 6, 1, 1, 1, '2026-07-05 15:00:00', '2026-07-05 14:40:00'),
+(14, 5, 7, 3, 1, 2, '2026-07-06 16:00:00', '2026-07-06 15:45:00'),
+(15, 5, 8, 2, 1, 1, '2026-07-08 10:00:00', '2026-07-08 09:45:00');
+
+INSERT IGNORE INTO oj_submission (id, problem_id, student_id, source_code, language, status, time_used_ms, memory_used_kb, score, submit_time, judge_time) VALUES
+(10, 1, 5, '#include <stdio.h>\nint main(){int a,b;scanf("%d%d",&a,&b);printf("%d",a+b);return 0;}', 'C', 'AC', 12, 1024, 100, '2026-07-01 14:00:00', '2026-07-01 14:00:01'),
+(11, 2, 5, '#include <stdio.h>\nint main(){int y;scanf("%d",&y);printf(y%400==0||(y%4==0&&y%100!=0)?"YES":"NO");return 0;}', 'C', 'AC', 10, 1024, 100, '2026-07-02 10:00:00', '2026-07-02 10:00:01'),
+(12, 1, 5, '#include <stdio.h>\nint main(){int a,b;scanf("%d%d",&a,&b);printf("%d",a+b);}', 'C', 'WA', 8, 1024, 0, '2026-07-03 15:00:00', '2026-07-03 15:00:01'),
+(13, 3, 5, '#include <stdio.h>\nint main(){int n,a=1,b=1;scanf("%d",&n);for(int i=3;i<=n;i++){int t=a+b;a=b;b=t;}printf("%d",b);return 0;}', 'C', 'AC', 15, 1280, 100, '2026-07-04 11:00:00', '2026-07-04 11:00:01'),
+(14, 2, 5, '#include <stdio.h>\nint main(){int y;scanf("%d",&y);if(y%4==0)printf("YES");else printf("NO");}', 'C', 'WA', 7, 1024, 30, '2026-07-05 14:00:00', '2026-07-05 14:00:01'),
+(15, 2, 5, '#include <stdio.h>\nint main(){int y;scanf("%d",&y);printf((y%400==0||(y%4==0&&y%100!=0))?"YES":"NO");return 0;}', 'C', 'AC', 9, 1024, 100, '2026-07-06 10:00:00', '2026-07-06 10:00:01'),
+(16, 4, 5, '#include <stdio.h>\nint main(){int n;scanf("%d",&n);for(int i=2;i*i<=n;i++)if(n%i==0){printf("NO");return 0;}printf("YES");return 0;}', 'C', 'AC', 11, 1280, 100, '2026-07-07 15:00:00', '2026-07-07 15:00:01'),
+(17, 4, 5, '#include <stdio.h>\nint main(){int n;scanf("%d",&n);if(n<2){printf("NO");return 0;}for(int i=2;i*i<=n;i++)if(n%i==0){printf("NO");return 0;}printf("YES");}', 'C', 'WA', 3, 1024, 60, '2026-07-08 14:00:00', '2026-07-08 14:00:01');
+
+INSERT IGNORE INTO homework_submission (id, homework_id, student_id, content, score, comment, submit_time, grade_time) VALUES
+(10, 1, 5, '堆栈实现括号匹配算法...', 92, '思路清晰，代码规范', '2026-07-01 17:00:00', '2026-07-01 19:00:00'),
+(11, 2, 5, '冒泡排序和选择排序对比...', 88, '分析到位，建议补充复杂度分析', '2026-07-02 16:00:00', '2026-07-02 18:00:00'),
+(12, 1, 5, '队列实现广度优先搜索...', 95, '优秀，BFS实现完整', '2026-07-03 18:00:00', '2026-07-03 20:00:00'),
+(13, 2, 5, '递归实现全排列...', 80, '基本正确，建议用回溯优化', '2026-07-05 17:00:00', '2026-07-05 19:00:00'),
+(14, 1, 5, '并查集实现及应用...', 91, '实现完整，代码可读性好', '2026-07-06 18:00:00', '2026-07-06 20:00:00'),
+(15, 2, 5, '二分查找变种实现...', 87, '边界处理可以更严谨', '2026-07-07 17:00:00', '2026-07-07 19:00:00'),
+(16, 1, 5, '哈希表实现词频统计...', 93, '实现优秀', '2026-07-08 16:00:00', '2026-07-08 18:00:00');
+
+-- ============================================================
+-- 私信消息种子数据
+-- ============================================================
+
+INSERT IGNORE INTO private_message (id, sender_id, receiver_id, content, is_read, create_time) VALUES
+-- 学生向老师提问
+(1, 5, 2, '张教授您好，请问数据结构的课后作业有什么参考资料推荐吗？', 1, '2026-07-06 09:00:00'),
+(2, 2, 5, '推荐《数据结构与算法分析》这本书，另外平台上的课程资料也可以下载，好好复习！', 1, '2026-07-06 09:30:00'),
+(3, 5, 2, '好的，谢谢张教授！', 1, '2026-07-06 09:35:00'),
+(4, 6, 3, '陈老师，计算机网络实验报告什么时候截止？', 1, '2026-07-05 14:00:00'),
+(5, 3, 6, '下周五之前提交即可，有问题随时问我。', 1, '2026-07-05 14:20:00'),
+(6, 7, 2, '张教授，这次作业的第二题我不太理解，能再讲一下吗？', 0, '2026-07-08 08:00:00'),
+-- 学生之间交流
+(7, 5, 6, '王同学，昨天的课堂笔记能分享一份吗？', 1, '2026-07-04 16:00:00'),
+(8, 6, 5, '没问题，我整理好发给你！', 1, '2026-07-04 16:15:00'),
+(9, 5, 6, '太感谢了！', 1, '2026-07-04 16:20:00'),
+(10, 7, 8, '钱同学，下周的小组项目我们约个时间讨论一下吧', 0, '2026-07-07 18:00:00'),
+(11, 8, 7, '好的，周五下午我有空', 0, '2026-07-07 18:30:00'),
+(12, 6, 5, '李同学，OJ上面的第一题你有思路了吗？我一直过不了', 0, '2026-07-08 10:00:00'),
+-- 老师通知学生
+(13, 3, 5, '你的作业我已经批改完了，分数在系统里可以查看，有疑问的话找我。', 1, '2026-07-04 20:00:00'),
+(14, 3, 6, '你的作业我已经批改完了，分数在系统里可以查看，有疑问的话找我。', 0, '2026-07-04 20:05:00'),
+(15, 2, 8, '钱同学，你的实验报告写得不错，继续保持！', 0, '2026-07-08 07:30:00');
 
