@@ -956,11 +956,7 @@ onUnmounted(() => {
 }
 
 .scene-file-input {
-  position: absolute;
-  width: 0.1px;
-  height: 0.1px;
-  opacity: 0;
-  overflow: hidden;
+  display: none;
 }
 
 .open-scene-error {
