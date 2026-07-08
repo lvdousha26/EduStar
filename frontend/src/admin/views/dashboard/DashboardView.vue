@@ -6,7 +6,6 @@ import {
 import * as echarts from 'echarts'
 import StatCard from '@/shared/components/StatCard.vue'
 import request from '@/shared/utils/request'
-import { dashboardMock } from '@/shared/mock/visualizationMock'
 
 const stats = ref([
   { icon: User, label: '学生总数', value: 0, color: '#409eff' },
@@ -20,19 +19,14 @@ const stats = ref([
 const isLoading = ref(true)
 const recentOrders = ref([])
 const weeklyStats = ref([])
-
-const dashboardData = dashboardMock.dashboard
-
-const vizMonthlyUsers = dashboardData.monthlyUsers
-const vizDailyActive = dashboardData.dailyActive
-const vizPaidVsFree = dashboardData.paidVsFree
-const vizClassDistribution = dashboardData.classDistribution
-
-const vizPaidRate = Math.round(
-    (vizPaidVsFree[0].value / vizPaidVsFree.reduce((sum, item) => sum + item.value, 0)) * 100
-)
-
-const weeklyStatsMock = dashboardData.weeklyStats
+const chartData = ref({
+  monthlyNewUsers: [],
+  dailyActiveUsers: [],
+  aiPaidRatio: 0,
+  paidOrderCount: 0,
+  unpaidOrderCount: 0,
+  classDistribution: [],
+})
 
 const monthlyUsersChartRef = ref(null)
 const dailyActiveChartRef = ref(null)
@@ -82,7 +76,7 @@ const initCharts = async () => {
     series: [
       {
         type: 'bar',
-        data: vizMonthlyUsers,
+        data: chartData.value.monthlyNewUsers,
         barWidth: 14,
         barGap: '-100%',
         z: 1,
@@ -94,7 +88,7 @@ const initCharts = async () => {
       },
       {
         type: 'bar',
-        data: vizMonthlyUsers,
+        data: chartData.value.monthlyNewUsers,
         barWidth: 14,
         z: 2,
         itemStyle: {
@@ -124,7 +118,7 @@ const initCharts = async () => {
       },
       {
         type: 'line',
-        data: vizMonthlyUsers,
+        data: chartData.value.monthlyNewUsers,
         smooth: true,
         symbol: 'circle',
         symbolSize: 7,
@@ -159,7 +153,7 @@ const initCharts = async () => {
     xAxis: {
       type: 'category',
       boundaryGap: false,
-      data: Array.from({ length: vizDailyActive.length }, (_, index) => `${index + 1}`),
+      data: Array.from({ length: chartData.value.dailyActiveUsers.length }, (_, index) => `${index + 1}`),
       axisLine: { lineStyle: { color: 'rgba(148,163,184,0.22)' } },
       axisTick: { show: false },
       axisLabel: { color: '#94a3b8', fontSize: 11 },
@@ -172,7 +166,7 @@ const initCharts = async () => {
     series: [{
       type: 'line',
       smooth: true,
-      data: vizDailyActive,
+      data: chartData.value.dailyActiveUsers,
       symbol: 'circle',
       symbolSize: 7,
       showSymbol: false,
@@ -232,7 +226,7 @@ const initCharts = async () => {
         hoverOffset: 2,
         data: [
           {
-            value: vizPaidRate,
+            value: chartData.value.aiPaidRatio,
             name: '已付费',
             itemStyle: {
               color: new echarts.graphic.LinearGradient(0, 0, 1, 1, [
@@ -242,7 +236,7 @@ const initCharts = async () => {
             },
           },
           {
-            value: 100 - vizPaidRate,
+            value: 100 - chartData.value.aiPaidRatio,
             name: '未付费',
             itemStyle: { color: 'rgba(148,163,184,0.18)' },
           },
@@ -257,7 +251,7 @@ const initCharts = async () => {
         {
           type: 'text',
           style: {
-            text: `${vizPaidRate}%`,
+            text: `${chartData.value.aiPaidRatio}%`,
             fontSize: 32,
             fontWeight: 700,
             fill: '#111827',
@@ -297,7 +291,7 @@ const initCharts = async () => {
     },
     yAxis: {
       type: 'category',
-      data: vizClassDistribution.map(item => item.name),
+      data: chartData.value.classDistribution.map(item => item.name),
       axisLabel: { color: '#94a3b8', fontSize: 12 },
       axisTick: { show: false },
       axisLine: { show: false },
@@ -305,7 +299,7 @@ const initCharts = async () => {
     series: [
       {
         type: 'bar',
-        data: vizClassDistribution.map(() => 100),
+        data: chartData.value.classDistribution.map(() => 100),
         barWidth: 12,
         silent: true,
         itemStyle: {
@@ -315,7 +309,7 @@ const initCharts = async () => {
       },
       {
         type: 'bar',
-        data: vizClassDistribution.map(item => item.value),
+        data: chartData.value.classDistribution.map(item => item.value),
         barWidth: 12,
         itemStyle: {
           borderRadius: [0, 999, 999, 0],
@@ -345,29 +339,34 @@ const handleResize = () => {
 
 onMounted(async () => {
   try {
-    const [usersRes, ordersRes, announcementsRes, bannersRes, postsRes, statsRes] = await Promise.allSettled([
-      request.get('/admin/users?page=1&pageSize=1', { silent: true }),
-      request.get('/admin/ai/orders?page=1&pageSize=10', { silent: true }),
-      request.get('/admin/announcements?page=1&pageSize=1', { silent: true }),
-      request.get('/admin/banners?page=1&pageSize=1', { silent: true }),
-      request.get('/admin/forum/posts?page=1&pageSize=1', { silent: true }),
-      request.get('/admin/dashboard/stats', { silent: true }),
-    ])
+    const res = await request.get('/admin/dashboard/stats', { silent: true })
+    const d = res.data
 
-    if (usersRes.status === 'fulfilled') stats.value[0].value = usersRes.value.data?.total ?? 0
-    if (ordersRes.status === 'fulfilled') {
-      const od = ordersRes.value.data
-      stats.value[2].value = od?.total ?? 0
-      recentOrders.value = (od?.records || od?.list || []).slice(0, 10)
-    }
-    if (announcementsRes.status === 'fulfilled') stats.value[3].value = announcementsRes.value.data?.total ?? 0
-    if (bannersRes.status === 'fulfilled') stats.value[5].value = bannersRes.value.data?.total ?? 0
-    if (postsRes.status === 'fulfilled') stats.value[4].value = postsRes.value.data?.total ?? 0
-    if (statsRes.status === 'fulfilled' && statsRes.value.data?.weeklyStats) {
-      const items = statsRes.value.data.weeklyStats
+    // 6张统计卡片
+    stats.value[0].value = d.totalStudents ?? 0
+    stats.value[1].value = d.totalLevels ?? 0
+    stats.value[2].value = d.totalAiOrders ?? 0
+    stats.value[3].value = d.totalAnnouncements ?? 0
+    stats.value[4].value = d.totalForumPosts ?? 0
+    stats.value[5].value = d.totalBanners ?? 0
+
+    // 本周新增趋势
+    if (d.weeklyStats) {
+      const items = d.weeklyStats
       const max = Math.max(...items.map(i => i.value), 1)
       weeklyStats.value = items.map(i => ({ ...i, percent: Math.round((i.value / max) * 100) }))
     }
+
+    // 图表数据
+    chartData.value.monthlyNewUsers = d.monthlyNewUsers ?? []
+    chartData.value.dailyActiveUsers = d.dailyActiveUsers ?? []
+    chartData.value.aiPaidRatio = d.aiPaidRatio ?? 0
+    chartData.value.paidOrderCount = d.paidOrderCount ?? 0
+    chartData.value.unpaidOrderCount = d.unpaidOrderCount ?? 0
+    chartData.value.classDistribution = d.classDistribution ?? []
+
+    // 最近订单
+    recentOrders.value = d.recentOrders ?? []
   } catch (e) {
     // 接口未实现时展示空状态
   } finally {
@@ -454,8 +453,8 @@ onBeforeUnmount(() => {
             </el-table-column>
             <el-table-column prop="status" label="状态" width="100">
               <template #default="{ row }">
-                <el-tag :type="row.status === 'PAID' ? 'success' : 'info'" size="small">
-                  {{ row.status === 'PAID' ? '已支付' : row.status ?? '-' }}
+                <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
+                  {{ row.status === 1 ? '已支付' : '未支付' }}
                 </el-tag>
               </template>
             </el-table-column>
