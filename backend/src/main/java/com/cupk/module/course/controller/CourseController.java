@@ -45,11 +45,17 @@ public class CourseController {
 
     @GetMapping("/courses")
     public Result<List<Course>> listCourses(
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String tag,
+            @RequestParam(required = false, defaultValue = "id") String sort,
+            @RequestParam(required = false, defaultValue = "50") int pageSize) {
         if (keyword != null && !keyword.isEmpty()) {
             return Result.success(courseService.searchCourses(keyword));
         }
-        return Result.success(courseService.findActive());
+        if (tag != null && !tag.isEmpty()) {
+            return Result.success(courseService.findByTag(tag, sort, pageSize));
+        }
+        return Result.success(courseService.findActive(sort, pageSize));
     }
 
     @GetMapping("/courses/{id}")
@@ -73,7 +79,7 @@ public class CourseController {
 
     @GetMapping("/courses/with-challenges")
     public Result<List<Course>> coursesWithChallenges() {
-        List<Course> all = courseService.findActive();
+        List<Course> all = courseService.findActive("id", 100);
         List<Course> result = new java.util.ArrayList<>();
         for (Course c : all) {
             if (chapterService.hasLevels(c.getId())) {

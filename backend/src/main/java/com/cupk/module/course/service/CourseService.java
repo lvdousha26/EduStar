@@ -15,8 +15,30 @@ public class CourseService {
 
     // ============ 学生端 ============
 
-    public List<Course> findActive() {
-        return courseMapper.findActiveWithTeacher();
+    public List<Course> findByTag(String tag, String sort, int pageSize) {
+        switch (sort) {
+            case "popular":
+                return courseMapper.findByTagOrderByStudentCount(tag, pageSize);
+            case "rating":
+                return courseMapper.findByTagOrderByRating(tag, pageSize);
+            case "newest":
+                return courseMapper.findByTagOrderByCreateTime(tag, pageSize);
+            default:
+                return courseMapper.findByTag(tag);
+        }
+    }
+
+    public List<Course> findActive(String sort, int pageSize) {
+        switch (sort) {
+            case "popular":
+                return courseMapper.findActiveOrderByStudentCount(pageSize);
+            case "rating":
+                return courseMapper.findActiveOrderByRating(pageSize);
+            case "newest":
+                return courseMapper.findActiveOrderByCreateTime(pageSize);
+            default:
+                return courseMapper.findActiveWithTeacher();
+        }
     }
 
     public List<Course> searchCourses(String keyword) {
