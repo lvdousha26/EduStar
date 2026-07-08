@@ -5,6 +5,7 @@ import com.cupk.module.ai.dto.ToolResult;
 import com.cupk.module.announcement.service.AnnouncementService;
 import com.cupk.module.banner.service.BannerService;
 import com.cupk.module.classes.service.ClassService;
+import com.cupk.module.course.entity.Course;
 import com.cupk.module.course.service.CourseService;
 import com.cupk.module.forum.service.ForumService;
 import com.cupk.module.homework.service.HomeworkService;
@@ -90,6 +91,11 @@ public class AiToolExecutor {
             case "list_users" -> listUsers(args);
             case "create_user" -> createUser(args);
             case "delete_user" -> deleteUser(args);
+            case "list_courses" -> listCourses(args);
+            case "create_course" -> createCourse(args);
+            case "update_course" -> updateCourse(args);
+            case "delete_course" -> deleteCourse(args);
+            case "toggle_course" -> toggleCourse(args);
             default -> ToolResult.error(toolName, "工具 " + toolName + " 尚未实现");
         };
     }
@@ -219,6 +225,109 @@ public class AiToolExecutor {
         } catch (Exception e) {
             log.error("delete_user failed", e);
             return ToolResult.error("delete_user", e.getMessage());
+        }
+    }
+
+    // ==================== Course Management ====================
+
+    private ToolResult listCourses(Map<String, Object> args) {
+        try {
+            String keyword = (String) args.get("keyword");
+            String statusStr = args.get("status") != null ? args.get("status").toString() : null;
+
+            List<Course> courses;
+            if (StringUtils.hasText(keyword) || statusStr != null) {
+                Integer status = statusStr != null ? Integer.valueOf(statusStr) : null;
+                courses = courseService.findByCondition(
+                        StringUtils.hasText(keyword) ? keyword : null, null, status);
+            } else {
+                courses = courseService.findAll();
+            }
+
+            List<Map<String, Object>> list = courses.stream().limit(20).map(c -> {
+                String statusText = c.getStatus() != null && c.getStatus() == 1 ? "已上架" : "已下架";
+                return Map.<String, Object>of(
+                        "id", c.getId() != null ? c.getId() : 0,
+                        "name", c.getName() != null ? c.getName() : "",
+                        "description", c.getDescription() != null ? c.getDescription() : "",
+                        "credits", c.getCredits() != null ? c.getCredits() : 0,
+                        "hours", c.getHours() != null ? c.getHours() : 0,
+                        "studentCount", c.getStudentCount() != null ? c.getStudentCount() : 0,
+                        "status", statusText,
+                        "teacherName", c.getTeacherName() != null ? c.getTeacherName() : ""
+                );
+            }).collect(Collectors.toList());
+
+            return ToolResult.success("list_courses", "list",
+                    "共查询到 " + courses.size() + " 门课程" + (courses.size() > 20 ? "（仅显示前20条）" : ""),
+                    list);
+        } catch (Exception e) {
+            log.error("list_courses failed", e);
+            return ToolResult.error("list_courses", e.getMessage());
+        }
+    }
+
+    private ToolResult createCourse(Map<String, Object> args) {
+        try {
+            Course course = new Course();
+            course.setName((String) args.get("name"));
+            course.setDescription((String) args.get("description"));
+            if (args.get("credits") != null) course.setCredits((Integer) args.get("credits"));
+            if (args.get("hours") != null) course.setHours((Integer) args.get("hours"));
+
+            Course created = courseService.create(course);
+            Map<String, Object> data = Map.of(
+                    "id", created.getId(), "name", created.getName());
+            return ToolResult.success("create_course", "create",
+                    "课程 " + created.getName() + " 创建成功", data);
+        } catch (Exception e) {
+            log.error("create_course failed", e);
+            return ToolResult.error("create_course", e.getMessage());
+        }
+    }
+
+    private ToolResult updateCourse(Map<String, Object> args) {
+        try {
+            Integer courseId = (Integer) args.get("courseId");
+            Course existing = courseService.findById(courseId);
+            if (args.containsKey("name")) existing.setName((String) args.get("name"));
+            if (args.containsKey("description")) existing.setDescription((String) args.get("description"));
+            if (args.containsKey("credits")) existing.setCredits((Integer) args.get("credits"));
+            if (args.containsKey("hours")) existing.setHours((Integer) args.get("hours"));
+
+            Course updated = courseService.update(courseId, existing);
+            return ToolResult.success("update_course", "update",
+                    "课程 " + updated.getName() + " 信息已更新", Map.of("id", courseId));
+        } catch (Exception e) {
+            log.error("update_course failed", e);
+            return ToolResult.error("update_course", e.getMessage());
+        }
+    }
+
+    private ToolResult deleteCourse(Map<String, Object> args) {
+        try {
+            Integer courseId = (Integer) args.get("courseId");
+            Course course = courseService.findById(courseId);
+            courseService.delete(courseId);
+            return ToolResult.success("delete_course", "delete",
+                    "课程 " + course.getName() + " 已删除", Map.of("id", courseId));
+        } catch (Exception e) {
+            log.error("delete_course failed", e);
+            return ToolResult.error("delete_course", e.getMessage());
+        }
+    }
+
+    private ToolResult toggleCourse(Map<String, Object> args) {
+        try {
+            Integer courseId = (Integer) args.get("courseId");
+            Course course = courseService.findById(courseId);
+            Course updated = courseService.toggleStatus(courseId);
+            String newStatus = updated.getStatus() == 1 ? "已上架" : "已下架";
+            return ToolResult.success("toggle_course", "toggle",
+                    "课程 " + updated.getName() + " 已" + newStatus, Map.of("id", courseId, "status", newStatus));
+        } catch (Exception e) {
+            log.error("toggle_course failed", e);
+            return ToolResult.error("toggle_course", e.getMessage());
         }
     }
 }

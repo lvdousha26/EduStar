@@ -96,6 +96,96 @@ public final class AiToolDefinitions {
               }
             }""";
 
+    // ==================== Course Management (admin) ====================
+
+    public static final String LIST_COURSES = """
+            {
+              "type": "function",
+              "function": {
+                "name": "list_courses",
+                "description": "查询课程列表，可选按名称或状态筛选。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "keyword": {"type": "string", "description": "按课程名称模糊搜索"},
+                    "status": {"type": "integer", "description": "状态筛选：1=已上架，0=已下架"}
+                  },
+                  "required": []
+                }
+              }
+            }""";
+
+    public static final String CREATE_COURSE = """
+            {
+              "type": "function",
+              "function": {
+                "name": "create_course",
+                "description": "创建新课程。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "name": {"type": "string", "description": "课程名称"},
+                    "description": {"type": "string", "description": "课程简介"},
+                    "credits": {"type": "integer", "description": "学分，默认0"},
+                    "hours": {"type": "integer", "description": "学时，默认0"}
+                  },
+                  "required": ["name"]
+                }
+              }
+            }""";
+
+    public static final String UPDATE_COURSE = """
+            {
+              "type": "function",
+              "function": {
+                "name": "update_course",
+                "description": "编辑已有课程的信息。只需提供要修改的字段。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "courseId": {"type": "integer", "description": "课程ID"},
+                    "name": {"type": "string", "description": "新的课程名称"},
+                    "description": {"type": "string", "description": "新的课程简介"},
+                    "credits": {"type": "integer", "description": "学分"},
+                    "hours": {"type": "integer", "description": "学时"}
+                  },
+                  "required": ["courseId"]
+                }
+              }
+            }""";
+
+    public static final String DELETE_COURSE = """
+            {
+              "type": "function",
+              "function": {
+                "name": "delete_course",
+                "description": "删除指定课程。请谨慎操作。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "courseId": {"type": "integer", "description": "要删除的课程ID"}
+                  },
+                  "required": ["courseId"]
+                }
+              }
+            }""";
+
+    public static final String TOGGLE_COURSE = """
+            {
+              "type": "function",
+              "function": {
+                "name": "toggle_course",
+                "description": "上架或下架课程（切换课程状态）。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "courseId": {"type": "integer", "description": "课程ID"}
+                  },
+                  "required": ["courseId"]
+                }
+              }
+            }""";
+
     // ==================== Student Tools ====================
 
 
@@ -109,6 +199,11 @@ public final class AiToolDefinitions {
         REGISTRY.put("list_users", LIST_USERS);
         REGISTRY.put("create_user", CREATE_USER);
         REGISTRY.put("delete_user", DELETE_USER);
+        REGISTRY.put("list_courses", LIST_COURSES);
+        REGISTRY.put("create_course", CREATE_COURSE);
+        REGISTRY.put("update_course", UPDATE_COURSE);
+        REGISTRY.put("delete_course", DELETE_COURSE);
+        REGISTRY.put("toggle_course", TOGGLE_COURSE);
     }
 
     public static String getJson(String toolName) {
@@ -121,5 +216,7 @@ public final class AiToolDefinitions {
 
     // Tool name lists — populated as tools are added
     public static final List<String> STUDENT_TOOL_NAMES = new ArrayList<>(List.of("navigate"));
-    public static final List<String> ADMIN_TOOL_NAMES = new ArrayList<>(List.of("navigate", "list_users", "create_user", "delete_user"));
+    public static final List<String> ADMIN_TOOL_NAMES = new ArrayList<>(List.of(
+            "navigate", "list_users", "create_user", "delete_user",
+            "list_courses", "create_course", "update_course", "delete_course", "toggle_course"));
 }
