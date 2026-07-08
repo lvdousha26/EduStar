@@ -141,9 +141,17 @@ export const useAiStore = defineStore('ai', () => {
     activeStream = createSSEStream({
       url: getStreamUrl(),
       body: getStreamBody(text),
-      onMessage({ type, path, fullText }) {
+      onMessage({ type, path, fullText, ...rest }) {
         if (type === 'navigate' && path) {
           router.push(path)
+          return
+        }
+        if (type === 'tool_result') {
+          const msg = currentAiMsg()
+          if (msg) {
+            msg.toolResults = msg.toolResults || []
+            msg.toolResults.push({ type, ...rest })
+          }
           return
         }
         const msg = currentAiMsg()
