@@ -9,8 +9,6 @@ import {
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import request from '@/shared/utils/request'
 import { useAuthStore } from '@/stores/auth'
-import { dashboardMock } from '@/shared/mock/visualizationMock'
-
 const auth = useAuthStore()
 import { MusicPlayer } from 'vue3-music-player'
 import 'vue3-music-player/index.css'
@@ -53,11 +51,8 @@ const nicknameDraft = ref('')
 const signatureDraft = ref('')
 const nicknameSaving = ref(false)
 const signatureSaving = ref(false)
-const profileMock = dashboardMock.profile
-
-const activities = ref([...profileMock.activities])
-const heatmapValues = ref(dashboardMock.heatmap.student)
-const heatmapNote = '数据来源：统一 mock 文件 / frontend/src/shared/mock/visualizationMock.js'
+const activities = ref([])
+const heatmapValues = ref([])
 
 const activeTab = ref('home')
 const tabs = [
@@ -83,6 +78,15 @@ async function fetchProfile() {
   try {
     const res = await request.get('/user-center/profile')
     profile.value = res.data
+    const stats = res.data.learningStats || {}
+    activities.value = [
+      { content: `完成 ${stats.passedLevels} 个闯关关卡`, time: '' },
+      { content: `提交 ${stats.completedHomeworks} 份作业`, time: '' },
+      { content: `发布 ${stats.forumPosts} 篇论坛帖子`, time: '' },
+      { content: `累计获得 ${stats.totalCoins} 金币`, time: '' },
+      { content: `AI 助手${stats.aiUnlocked ? '已' : '未'}解锁`, time: '' },
+    ].filter(a => !a.content.startsWith('完成 0') && !a.content.startsWith('提交 0') && !a.content.startsWith('发布 0'))
+    heatmapValues.value = stats.heatmapData || []
   } finally {
     loading.value = false
   }
@@ -423,7 +427,6 @@ const playlist = [
         </div>
 
         <div class="right-column">
-          <p class="mock-note">{{ heatmapNote }}</p>
           <LearningHeatmap :values="heatmapValues" title="学习热力图（本月）" />
 
           <div class="glass-card activity-card">
@@ -502,11 +505,6 @@ const playlist = [
 
 <style scoped>
 /* 视觉隐藏但保持可交互，避免 hidden 属性（display:none）导致的文件选择器无法弹出 */
-.mock-note {
-  margin: 0 0 10px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
 .visually-hidden {
   position: absolute;
   width: 1px;

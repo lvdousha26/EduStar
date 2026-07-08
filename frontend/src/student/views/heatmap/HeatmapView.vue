@@ -4,8 +4,6 @@ import { ArrowLeft, ArrowRight, Calendar, DataAnalysis } from '@element-plus/ico
 import * as echarts from 'echarts'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import request from '@/shared/utils/request'
-import { dashboardMock } from '@/shared/mock/visualizationMock'
-
 const loading = ref(false)
 const currentDate = ref(new Date())
 const heatmapValues = ref([])
@@ -13,8 +11,24 @@ const sourceLabel = ref('')
 
 const graphRef = ref(null)
 const graphInstance = ref(null)
-const graphNodes = dashboardMock.visualization.graphNodes
-const graphLinks = dashboardMock.visualization.graphLinks
+
+const graphNodes = [
+  { name: '数组', value: 10, category: 0 },
+  { name: '链表', value: 20, category: 1 },
+  { name: '栈/队列', value: 28, category: 1 },
+  { name: '二叉树', value: 45, category: 2 },
+  { name: '图论', value: 70, category: 2 },
+  { name: '排序', value: 18, category: 0 },
+]
+
+const graphLinks = [
+  { source: '数组', target: '链表', value: '前置依赖' },
+  { source: '数组', target: '栈/队列', value: '前置依赖' },
+  { source: '链表', target: '二叉树', value: '延伸关联' },
+  { source: '栈/队列', target: '二叉树', value: '延伸关联' },
+  { source: '二叉树', target: '图论', value: '前置依赖' },
+  { source: '数组', target: '排序', value: '并列关联' },
+]
 
 function getGraphOption() {
   return {
@@ -98,7 +112,9 @@ function pad(num) {
   return String(num).padStart(2, '0')
 }
 
-const heatmapMock = dashboardMock.heatmap
+const fallbackCycleBase = [0, 18, 35, 58, 82, 110, 132]
+const fallbackAddSteps = [0, 6, 12, 18, 24]
+const fallbackSubtractSteps = [0, 4, 8]
 
 function buildFallbackValues(date) {
   const year = date.getFullYear()
@@ -108,12 +124,12 @@ function buildFallbackValues(date) {
   return Array.from({ length: days }, (_, index) => {
     const day = index + 1
     const cycle = index % 7
-    const base = heatmapMock.fallbackCycleBase[cycle]
+    const base = fallbackCycleBase[cycle]
     const count = Math.max(
         0,
         base
-        + heatmapMock.fallbackAddSteps[index % heatmapMock.fallbackAddSteps.length]
-        - heatmapMock.fallbackSubtractSteps[index % heatmapMock.fallbackSubtractSteps.length]
+        + fallbackAddSteps[index % fallbackAddSteps.length]
+        - fallbackSubtractSteps[index % fallbackSubtractSteps.length]
     )
     return {
       date: `${year}-${pad(month + 1)}-${pad(day)}`,
@@ -161,12 +177,8 @@ async function loadHeatmap() {
     heatmapValues.value = normalizeValues(values, currentDate.value)
     sourceLabel.value = '接口数据'
   } catch {
-    const fallback = currentMonth.value === new Date().getMonth()
-        ? heatmapMock.student
-        : buildFallbackValues(currentDate.value)
-
-    heatmapValues.value = normalizeValues(fallback, currentDate.value)
-    sourceLabel.value = '统一 mock 文件 / frontend/src/shared/mock/visualizationMock.js'
+    heatmapValues.value = buildFallbackValues(currentDate.value)
+    sourceLabel.value = '本地生成'
   } finally {
     loading.value = false
   }
