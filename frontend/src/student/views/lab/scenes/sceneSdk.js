@@ -4,6 +4,7 @@
 export * from '../physics/index.js'
 export {registerSceneApi, unregisterSceneApi} from './sceneApi.js'
 export {codeStep, resetCodeStep, setCodePanel, clearCodePanel} from './sceneCodePanel.js'
+export {parseNumberList, validateRunInput, isInputValidationError} from './sceneRunValidation.js'
 export {
   ScenePointerBag,
   POINTER_Y,

@@ -12,6 +12,8 @@ DROP TABLE IF EXISTS oj_problem;
 DROP TABLE IF EXISTS forum_comment;
 DROP TABLE IF EXISTS forum_post;
 DROP TABLE IF EXISTS user_like_record;
+DROP TABLE IF EXISTS ai_scene_message;
+DROP TABLE IF EXISTS ai_scene_session;
 DROP TABLE IF EXISTS ai_chat_message;
 DROP TABLE IF EXISTS ai_chat_session;
 DROP TABLE IF EXISTS ai_payment_order;
@@ -44,21 +46,6 @@ CREATE TABLE sys_role (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统角色表';
 
 CREATE TABLE user (
-<<<<<<< HEAD
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    username VARCHAR(64) NOT NULL,
-    password VARCHAR(64) NOT NULL,
-    real_name VARCHAR(64),
-    phone VARCHAR(64),
-    email VARCHAR(64) UNIQUE,
-    major VARCHAR(64),
-    subject VARCHAR(64),
-    avatar_url VARCHAR(256),
-    signature VARCHAR(200) COMMENT '个性签名',
-    cover_image VARCHAR(500) COMMENT '个人主页背景图URL',
-    status INT,
-	ai_unlocked INT DEFAULT 0 COMMENT 'AI解锁状态',
-=======
     id              INT          AUTO_INCREMENT PRIMARY KEY,
     username        VARCHAR(64)  NOT NULL,
     password        VARCHAR(64)  NOT NULL,
@@ -72,7 +59,6 @@ CREATE TABLE user (
     cover_image     VARCHAR(500) COMMENT '个人主页背景图URL',
     ai_unlocked     TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'AI功能是否已解锁：0=未解锁，1=已解锁',
     status          INT,
->>>>>>> origin/develop
     last_login_time DATETIME,
     create_time     DATETIME,
     update_time     DATETIME
@@ -245,7 +231,6 @@ CREATE TABLE course (
     id            INT           AUTO_INCREMENT PRIMARY KEY COMMENT '课程ID',
     name          VARCHAR(128)  NOT NULL COMMENT '课程名称',
     teacher_id    INT           NOT NULL COMMENT '授课教师ID',
-    class_id      INT           DEFAULT NULL COMMENT '关联班级ID',
     description   TEXT          DEFAULT NULL COMMENT '课程介绍',
     credits       INT           DEFAULT 0 COMMENT '学分',
     hours         INT           DEFAULT 0 COMMENT '课时',
@@ -271,6 +256,8 @@ CREATE TABLE course_chapter (
     course_id INT NOT NULL COMMENT '所属课程ID',
     chapter_name VARCHAR(100) NOT NULL COMMENT '章节名称',
     sort_order INT DEFAULT 0,
+    content TEXT DEFAULT NULL COMMENT '章节文字内容',
+    video_url VARCHAR(500) DEFAULT NULL COMMENT '章节视频URL',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_course (course_id)
@@ -376,6 +363,39 @@ CREATE TABLE scene_file (
     INDEX idx_status (status),
     INDEX idx_deleted (deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='算法场景 JS 文件表';
+
+-- ============================================================
+-- AI 场景创作（独立于通用 AI 聊天）
+-- ============================================================
+
+CREATE TABLE ai_scene_session (
+    id                      BIGINT       AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    user_id                 INT          NOT NULL COMMENT '所属用户ID',
+    title                   VARCHAR(128) NOT NULL COMMENT '会话标题',
+    status                  TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0=编辑中 1=已发布',
+    draft_version           INT          NOT NULL DEFAULT 1 COMMENT '草稿版本号（每次 write_draft 递增）',
+    published_scene_file_id BIGINT       DEFAULT NULL COMMENT '发布后关联 scene_file.id',
+    is_deleted              TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除：0=正常 1=已删除',
+    create_time             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX idx_user_id (user_id),
+    INDEX idx_status (status),
+    INDEX idx_deleted (is_deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI场景创作会话表';
+
+CREATE TABLE ai_scene_message (
+    id              BIGINT       AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    session_id      BIGINT       NOT NULL COMMENT '所属会话ID',
+    role            VARCHAR(16)  NOT NULL COMMENT '角色：user/assistant/tool',
+    content         MEDIUMTEXT   NOT NULL COMMENT '消息内容',
+    tool_call_id    VARCHAR(64)  DEFAULT NULL COMMENT 'tool 角色对应的 call id',
+    tool_name       VARCHAR(64)  DEFAULT NULL COMMENT 'tool 名称（便于展示）',
+    tool_calls_json TEXT         DEFAULT NULL COMMENT 'assistant 发起的 tool_calls JSON',
+    is_deleted      TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除：0=正常 1=已删除',
+    create_time     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    INDEX idx_session_id (session_id),
+    INDEX idx_deleted (is_deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI场景创作消息表';
 
 -- ============================================================
 -- 作业管理模块
@@ -487,7 +507,7 @@ CREATE TABLE class (
     update_time DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     CONSTRAINT fk_class_course FOREIGN KEY (course_id) REFERENCES course (id),
     CONSTRAINT fk_class_teacher FOREIGN KEY (teacher_id) REFERENCES user (id),
-    INDEX idx_class_course (course_id),
+    UNIQUE KEY uk_class_course (course_id),
     INDEX idx_class_invite_code (invite_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='班级表';
 

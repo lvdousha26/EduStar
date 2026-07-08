@@ -8,6 +8,8 @@ import com.cupk.module.classes.mapper.ClassMapper;
 import com.cupk.module.classes.mapper.UserClassMapper;
 import com.cupk.module.course.entity.Course;
 import com.cupk.module.course.mapper.CourseMapper;
+import com.cupk.module.role.service.RoleService;
+import com.cupk.module.role.entity.SysRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +24,7 @@ public class ClassService {
     private final ClassMapper classMapper;
     private final UserClassMapper userClassMapper;
     private final CourseMapper courseMapper;
+    private final RoleService roleService;
 
     // ==================== 班级 CRUD ====================
 
@@ -76,6 +79,10 @@ public class ClassService {
     }
 
     public void addStudent(Integer classId, Integer userId) {
+        SysRole role = roleService.getRoleByUserId(userId);
+        if (role == null || !RoleService.isStudent(role.getRoleName())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "只能将学生添加到班级中");
+        }
         if (userClassMapper.exists(userId, classId) > 0) {
             throw new BusinessException(ErrorCode.ALREADY_EXISTS, "该学生已在此班级中");
         }

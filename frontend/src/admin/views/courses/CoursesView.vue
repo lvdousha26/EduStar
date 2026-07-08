@@ -23,7 +23,7 @@ const editId = ref(null)
 const submitting = ref(false)
 const formRef = ref(null)
 const form = reactive({
-  name: '', teacherId: null, classId: null, description: '',
+  name: '', teacherId: null, description: '',
   credits: 0, hours: 0, tags: '', coverImage: '', status: 1
 })
 const formRules = {
@@ -38,7 +38,9 @@ const chapterEditing = ref(false)
 const chapterEditId = ref(null)
 const chapterSubmitting = ref(false)
 const chapterFormRef = ref(null)
-const chapterForm = reactive({ chapterName: '', sortOrder: 0 })
+const chapterForm = reactive({ chapterName: '', sortOrder: 0, content: '', videoUrl: '' })
+const videoUploading = ref(false)
+const videoFileName = ref('')
 
 // ==================== 数据获取 ====================
 async function fetchCourses() {
@@ -88,13 +90,13 @@ function openCreateDialog() {
 }
 function openEditDialog(row) {
   isEditing.value = true; editId.value = row.id; dialogTitle.value = '编辑课程'
-  form.name = row.name; form.teacherId = row.teacherId; form.classId = row.classId || null
+  form.name = row.name; form.teacherId = row.teacherId
   form.description = row.description || ''; form.credits = row.credits || 0; form.hours = row.hours || 0
   form.tags = row.tags || ''; form.coverImage = row.coverImage || ''; form.status = row.status
   dialogVisible.value = true
 }
 function resetForm() {
-  form.name = ''; form.teacherId = null; form.classId = null; form.description = ''
+  form.name = ''; form.teacherId = null; form.description = ''
   form.credits = 0; form.hours = 0; form.tags = ''; form.coverImage = ''; form.status = 1
 }
 
@@ -139,18 +141,42 @@ async function handleDelete(row) {
 function openChapterCreate(courseId) {
   chapterEditing.value = false; chapterEditId.value = null
   chapterTitle.value = '新增章节'
-  chapterForm.chapterName = ''; chapterForm.sortOrder = getNextSort(courseId)
+  chapterForm.chapterName = ''; chapterForm.sortOrder = getNextSort(courseId); chapterForm.content = ''; chapterForm.videoUrl = ''; videoFileName.value = ''
   chapterDialog.value = true
 }
 function openChapterEdit(courseId, ch) {
   chapterEditing.value = true; chapterEditId.value = ch.id
   chapterTitle.value = '编辑章节'
   chapterForm.chapterName = ch.chapterName; chapterForm.sortOrder = ch.sortOrder ?? 0
+  chapterForm.content = ch.content || ''; chapterForm.videoUrl = ch.videoUrl || ''
+  videoFileName.value = ch.videoUrl ? ch.videoUrl.split('/').pop() : ''
   chapterDialog.value = true
 }
 function getNextSort(courseId) {
   const chs = chaptersMap[courseId] || []
   return chs.length + 1
+}
+
+async function handleVideoUpload(file) {
+  videoUploading.value = true
+  videoFileName.value = file.name
+  try {
+    const formData = new FormData()
+    formData.append('file', file.raw)
+    const res = await request.post('/admin/chapters/upload-video', formData)
+    chapterForm.videoUrl = res.data
+    ElMessage.success('视频上传成功: ' + file.name)
+  } catch (e) {
+    videoFileName.value = ''
+    ElMessage.error('上传失败: ' + (e?.response?.data?.message || '请检查文件大小是否超过限制'))
+  }
+  finally { videoUploading.value = false }
+}
+
+function removeVideo() {
+  chapterForm.videoUrl = ''
+  videoFileName.value = ''
+  ElMessage.success('视频已移除，保存后生效')
 }
 
 async function handleChapterSubmit() {
@@ -161,12 +187,14 @@ async function handleChapterSubmit() {
     const courseId = expandedCourse.value
     if (chapterEditing.value) {
       await request.put(`/admin/chapters/${chapterEditId.value}`, {
-        chapterName: chapterForm.chapterName, courseId, sortOrder: chapterForm.sortOrder
+        chapterName: chapterForm.chapterName, courseId, sortOrder: chapterForm.sortOrder,
+        content: chapterForm.content, videoUrl: chapterForm.videoUrl
       })
       ElMessage.success('章节更新成功')
     } else {
       await request.post('/admin/chapters', {
-        chapterName: chapterForm.chapterName, courseId, sortOrder: chapterForm.sortOrder
+        chapterName: chapterForm.chapterName, courseId, sortOrder: chapterForm.sortOrder,
+        content: chapterForm.content, videoUrl: chapterForm.videoUrl
       })
       ElMessage.success('章节创建成功')
     }
@@ -312,8 +340,35 @@ onMounted(() => { fetchCourses(); fetchTeachers() })
         <el-form-item label="章节名称" prop="chapterName">
           <el-input v-model="chapterForm.chapterName" placeholder="如：第一章：基础语法" maxlength="100" />
         </el-form-item>
+        <el-form-item label="文字内容">
+          <el-input v-model="chapterForm.content" type="textarea" :rows="4" placeholder="章节文字说明（可选）" maxlength="2000" show-word-limit />
+        </el-form-item>
         <el-form-item label="排序">
           <el-input-number v-model="chapterForm.sortOrder" :min="0" :max="99" />
+        </el-form-item>
+        <el-form-item label="视频">
+          <div style="width: 100%">
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <el-upload :auto-upload="false" :show-file-list="false" accept="video/*"
+                :on-change="handleVideoUpload" :disabled="videoUploading">
+                <el-button :loading="videoUploading" size="small">
+                  {{ videoUploading ? '上传中...' : chapterForm.videoUrl ? '更换视频' : '上传视频' }}
+                </el-button>
+              </el-upload>
+              <el-button v-if="chapterForm.videoUrl" size="small" type="danger" plain @click="removeVideo">
+                删除视频
+              </el-button>
+            </div>
+            <div v-if="chapterForm.videoUrl" style="margin-top: 8px; padding: 8px; background: #f6fcf4; border-radius: 6px; font-size: 12px;">
+              <div style="color: #67c23a; font-weight: 500;">已上传视频</div>
+              <div v-if="videoFileName" style="color: var(--color-text-secondary);">
+                文件名：{{ videoFileName }}
+              </div>
+              <div style="color: var(--color-text-secondary); word-break: break-all;">
+                地址：{{ chapterForm.videoUrl }}
+              </div>
+            </div>
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>

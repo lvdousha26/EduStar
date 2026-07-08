@@ -3,6 +3,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh, Edit, Delete, Upload, Picture } from '@element-plus/icons-vue'
 import request from '@/shared/utils/request'
+import { getAccessToken } from '@/shared/utils/auth'
 
 // ==================== 状态 ====================
 const loading = ref(false)
@@ -37,7 +38,10 @@ const formRules = {
 
 // 图片上传
 const uploadRef = ref(null)
-const uploadHeaders = {}
+const uploadHeaders = computed(() => {
+  const token = getAccessToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+})
 
 // ==================== 数据获取 ====================
 async function fetchBanners() {
@@ -83,7 +87,7 @@ function openEditDialog(row) {
   form.subtitle = row.subtitle || ''
   form.buttonText = row.buttonText || ''
   form.buttonLink = row.buttonLink || ''
-  form.imageUrl = row.imageUrl || ''
+  form.imageUrl = normalizeImageUrl(row.imageUrl || '')
   form.bgColor = row.bgColor || '#667eea'
   form.sortOrder = row.sortOrder ?? 0
   form.isActive = row.isActive === true || row.isActive === 1
@@ -173,7 +177,7 @@ async function handleDelete(row) {
 // ==================== 图片上传处理 ====================
 function handleUploadSuccess(response) {
   if (response.code === 200) {
-    form.imageUrl = response.data
+    form.imageUrl = normalizeImageUrl(response.data || response.message || '')
     ElMessage.success('图片上传成功')
   } else {
     ElMessage.error(response.message || '上传失败')
@@ -204,6 +208,16 @@ function getStatusTag(row) {
 function formatDate(dateStr) {
   if (!dateStr) return '-'
   return dateStr.replace('T', ' ')
+}
+
+function normalizeImageUrl(imageUrl) {
+  if (!imageUrl) return ''
+  if (/^https?:\/\//i.test(imageUrl)) return imageUrl
+  try {
+    return new URL(imageUrl, window.location.origin).href
+  } catch {
+    return imageUrl
+  }
 }
 
 // ==================== 生命周期 ====================
@@ -259,8 +273,8 @@ onMounted(() => {
           <template #default="{ row }">
             <el-image
               v-if="row.imageUrl"
-              :src="row.imageUrl"
-              :preview-src-list="[row.imageUrl]"
+              :src="normalizeImageUrl(row.imageUrl)"
+              :preview-src-list="[normalizeImageUrl(row.imageUrl)]"
               fit="cover"
               style="width: 70px; height: 40px; border-radius: 6px"
               :preview-teleported="true"
@@ -368,7 +382,7 @@ onMounted(() => {
               accept="image/*"
             >
               <div v-if="form.imageUrl" class="upload-preview">
-                <el-image :src="form.imageUrl" fit="cover" class="upload-img" />
+                <el-image :src="normalizeImageUrl(form.imageUrl)" fit="cover" class="upload-img" />
                 <div class="upload-mask">
                   <el-icon><Edit /></el-icon>
                   <span>更换图片</span>

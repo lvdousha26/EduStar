@@ -101,6 +101,13 @@ public enum ErrorCode {
     // ==================== 场景 JS 管理 (50001-50009) ====================
     SCENE_NOT_FOUND(50001, "场景文件不存在"),
 
+    // ==================== AI 场景创作 (75001-75009) ====================
+    AI_SCENE_SESSION_NOT_FOUND(75001, "场景创作会话不存在"),
+    AI_SCENE_DRAFT_NOT_FOUND(75002, "场景草稿不存在"),
+    AI_SCENE_ALREADY_PUBLISHED(75003, "场景已发布，无法继续编辑"),
+    AI_SCENE_INVALID_DRAFT(75004, "场景草稿格式无效"),
+    AI_SCENE_REFERENCE_NOT_FOUND(75005, "参考资料不存在"),
+
     // ==================== 作业管理 (21001-21009) ====================
     HOMEWORK_NOT_FOUND(21001, "作业不存在"),
     HOMEWORK_DEADLINE_PASSED(21002, "已超过截止时间，无法提交"),

@@ -8,6 +8,7 @@
  *   create: (engine: import('../physics/Engine.js').Engine) => void,
  *   cleanupKey: string,
  *   input?: SceneInputConfig,
+ *   serverFileId?: number,
  * }} SceneDef */
 
 /** @type {Map<string, SceneDef>} */

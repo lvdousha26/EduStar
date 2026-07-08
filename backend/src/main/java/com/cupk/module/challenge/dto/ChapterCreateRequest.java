@@ -11,4 +11,6 @@ public class ChapterCreateRequest {
     @NotBlank
     private String chapterName;
     private Integer sortOrder;
+    private String content;
+    private String videoUrl;
 }

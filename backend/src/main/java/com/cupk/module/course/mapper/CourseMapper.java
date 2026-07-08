@@ -32,14 +32,14 @@ public interface CourseMapper {
                                  @Param("teacherId") Integer teacherId,
                                  @Param("status") Integer status);
 
-    @Insert("INSERT INTO course (name, teacher_id, class_id, description, credits, hours, " +
+    @Insert("INSERT INTO course (name, teacher_id, description, credits, hours, " +
             "tags, cover_image, status, create_time, update_time) " +
-            "VALUES (#{name}, #{teacherId}, #{classId}, #{description}, #{credits}, #{hours}, " +
+            "VALUES (#{name}, #{teacherId}, #{description}, #{credits}, #{hours}, " +
             "#{tags}, #{coverImage}, #{status}, NOW(), NOW())")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Course course);
 
-    @Update("UPDATE course SET name=#{name}, teacher_id=#{teacherId}, class_id=#{classId}, " +
+    @Update("UPDATE course SET name=#{name}, teacher_id=#{teacherId}, " +
             "description=#{description}, credits=#{credits}, hours=#{hours}, " +
             "tags=#{tags}, cover_image=#{coverImage}, status=#{status}, update_time=NOW() " +
             "WHERE id=#{id}")

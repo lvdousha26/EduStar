@@ -1,5 +1,6 @@
 package com.cupk.module.challenge.controller;
 
+import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.common.infrastructure.Result;
 import com.cupk.module.challenge.dto.*;
 import com.cupk.module.challenge.entity.Chapter;
@@ -12,9 +13,14 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @RestController
@@ -25,6 +31,9 @@ public class AdminChallengeController {
     private final ChapterService chapterService;
     private final LevelService levelService;
     private final QuestionService questionService;
+
+    @Value("${file.upload-path:uploads}")
+    private String uploadPath;
 
     // ==================== 章节管理 ====================
 
@@ -52,6 +61,31 @@ public class AdminChallengeController {
     public Result<?> deleteChapter(@PathVariable Integer id) {
         chapterService.delete(id);
         return Result.success("删除成功");
+    }
+
+    @PostMapping("/chapters/upload-video")
+    public Result<String> uploadVideo(@RequestParam("file") MultipartFile file) {
+        if (file.isEmpty()) return Result.error(ErrorCode.FILE_UPLOAD_FAILED);
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || !originalFilename.contains(".")) {
+            return Result.error(ErrorCode.FILE_TYPE_NOT_ALLOWED);
+        }
+        String extension = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
+        if (!extension.matches("\\.(mp4|webm|ogg|mov|avi)$")) {
+            return Result.error(ErrorCode.FILE_TYPE_NOT_ALLOWED);
+        }
+        String savedName = UUID.randomUUID().toString() + extension;
+        File baseDir = new File(uploadPath);
+        if (!baseDir.isAbsolute()) baseDir = new File(System.getProperty("user.dir"), uploadPath);
+        File dir = new File(baseDir, "videos");
+        if (!dir.exists()) dir.mkdirs();
+        try {
+            file.transferTo(new File(dir, savedName));
+            String url = "/uploads/videos/" + savedName;
+            return Result.success("上传成功", url);
+        } catch (IOException e) {
+            return Result.error(ErrorCode.FILE_UPLOAD_FAILED);
+        }
     }
 
     // ==================== 关卡管理 ====================
