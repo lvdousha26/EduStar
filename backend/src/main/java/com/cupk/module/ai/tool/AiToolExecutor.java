@@ -16,6 +16,8 @@ import com.cupk.module.forum.service.ForumService;
 import com.cupk.module.homework.entity.Homework;
 import com.cupk.module.homework.service.HomeworkService;
 import com.cupk.module.oj.dto.ProblemCreateRequest;
+import com.cupk.module.message.entity.PrivateMessage;
+import com.cupk.module.message.mapper.PrivateMessageMapper;
 import com.cupk.module.message.service.MessageService;
 import com.cupk.module.oj.service.OjService;
 import com.cupk.module.role.entity.SysRole;
@@ -32,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -52,6 +55,7 @@ public class AiToolExecutor {
     private final OjService ojService;
     private final ForumService forumService;
     private final MessageService messageService;
+    private final PrivateMessageMapper privateMessageMapper;
     private final UserCenterService userCenterService;
     private final JdbcTemplate jdbcTemplate;
 
@@ -67,6 +71,7 @@ public class AiToolExecutor {
                           OjService ojService,
                           ForumService forumService,
                           MessageService messageService,
+                          PrivateMessageMapper privateMessageMapper,
                           UserCenterService userCenterService,
                           JdbcTemplate jdbcTemplate) {
         this.userMapper = userMapper;
@@ -81,6 +86,7 @@ public class AiToolExecutor {
         this.ojService = ojService;
         this.forumService = forumService;
         this.messageService = messageService;
+        this.privateMessageMapper = privateMessageMapper;
         this.userCenterService = userCenterService;
         this.jdbcTemplate = jdbcTemplate;
     }
@@ -130,6 +136,9 @@ public class AiToolExecutor {
             case "list_forum_posts" -> listForumPosts(args);
             case "delete_forum_post" -> deleteForumPost(args);
             case "toggle_forum_pin" -> toggleForumPin(args);
+            case "join_class" -> joinClass(args);
+            case "send_message" -> sendMessage(args);
+            case "analyze_learning" -> analyzeLearning(args);
             default -> ToolResult.error(toolName, "工具 " + toolName + " 尚未实现");
         };
     }
@@ -772,6 +781,115 @@ public class AiToolExecutor {
         } catch (Exception e) {
             log.error("toggle_forum_pin failed", e);
             return ToolResult.error("toggle_forum_pin", e.getMessage());
+        }
+    }
+
+    // ==================== Student Tools ====================
+
+    private ToolResult joinClass(Map<String, Object> args) {
+        try {
+            String inviteCode = (String) args.get("inviteCode");
+            Class joined = classService.joinByInviteCode(currentUserId, inviteCode);
+            return ToolResult.success("join_class", "create",
+                    "已成功加入班级 " + joined.getClassName() + "，授课教师：" + joined.getTeacherName(),
+                    Map.of("classId", joined.getId(), "className", joined.getClassName()));
+        } catch (Exception e) {
+            log.error("join_class failed", e);
+            return ToolResult.error("join_class", e.getMessage());
+        }
+    }
+
+    private ToolResult sendMessage(Map<String, Object> args) {
+        try {
+            Integer receiverId = (Integer) args.get("receiverId");
+            String content = (String) args.get("content");
+
+            User receiver = userMapper.selectById(receiverId);
+            if (receiver == null) {
+                return ToolResult.error("send_message", "接收者用户不存在");
+            }
+
+            PrivateMessage msg = new PrivateMessage();
+            msg.setSenderId(currentUserId);
+            msg.setReceiverId(receiverId);
+            msg.setContent(content);
+            msg.setIsRead(0);
+            msg.setCreateTime(LocalDateTime.now());
+            privateMessageMapper.insert(msg);
+
+            return ToolResult.success("send_message", "create",
+                    "已向 " + receiver.getRealName() + " 发送私信", Map.of("receiverId", receiverId));
+        } catch (Exception e) {
+            log.error("send_message failed", e);
+            return ToolResult.error("send_message", e.getMessage());
+        }
+    }
+
+    private ToolResult analyzeLearning(Map<String, Object> args) {
+        try {
+            Map<String, Object> data = new HashMap<>();
+
+            // Learning stats
+            Integer passedLevels = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM user_level_progress WHERE user_id = ? AND is_completed = 1",
+                    Integer.class, currentUserId);
+            Integer completedHomeworks = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM homework_submission WHERE student_id = ?",
+                    Integer.class, currentUserId);
+            Integer forumPosts = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM forum_post WHERE author_id = ? AND is_deleted = 0",
+                    Integer.class, currentUserId);
+            Integer ojSubmissions = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM oj_submission WHERE student_id = ?",
+                    Integer.class, currentUserId);
+            Integer aiMessages = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM ai_chat_message m JOIN ai_chat_session s ON m.session_id = s.id WHERE s.user_id = ? AND m.role = 'user'",
+                    Integer.class, currentUserId);
+
+            data.put("passedLevels", passedLevels != null ? passedLevels : 0);
+            data.put("completedHomeworks", completedHomeworks != null ? completedHomeworks : 0);
+            data.put("forumPosts", forumPosts != null ? forumPosts : 0);
+            data.put("ojSubmissions", ojSubmissions != null ? ojSubmissions : 0);
+            data.put("aiConversations", aiMessages != null ? aiMessages : 0);
+
+            // Recent 7-day activity from heatmap
+            List<Map<String, Object>> recentActivity = jdbcTemplate.query(
+                    "SELECT activity_date, SUM(daily_minutes) as minutes FROM (" +
+                    " SELECT DATE(m.create_time) as activity_date, COUNT(*) * 15 as daily_minutes" +
+                    " FROM ai_chat_message m JOIN ai_chat_session s ON m.session_id = s.id" +
+                    " WHERE s.user_id = ? AND m.role = 'user' AND m.create_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)" +
+                    " GROUP BY DATE(m.create_time)" +
+                    " UNION ALL" +
+                    " SELECT DATE(completion_time), COUNT(*) * 30" +
+                    " FROM user_level_progress WHERE user_id = ? AND is_completed = 1 AND completion_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)" +
+                    " GROUP BY DATE(completion_time)" +
+                    " UNION ALL" +
+                    " SELECT DATE(submit_time), COUNT(*) * 20" +
+                    " FROM oj_submission WHERE student_id = ? AND submit_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)" +
+                    " GROUP BY DATE(submit_time)" +
+                    " UNION ALL" +
+                    " SELECT DATE(submit_time), COUNT(*) * 25" +
+                    " FROM homework_submission WHERE student_id = ? AND submit_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)" +
+                    " GROUP BY DATE(submit_time)" +
+                    ") t GROUP BY activity_date ORDER BY activity_date",
+                    new Object[]{currentUserId, currentUserId, currentUserId, currentUserId},
+                    (rs, rowNum) -> Map.<String, Object>of(
+                            "date", rs.getDate("activity_date").toString(),
+                            "minutes", rs.getInt("minutes")
+                    )
+            );
+            data.put("recentActivity", recentActivity);
+
+            int totalMinutes = recentActivity.stream()
+                    .mapToInt(m -> ((Number) m.get("minutes")).intValue()).sum();
+            data.put("totalMinutes7Days", totalMinutes);
+            data.put("avgMinutesPerDay", recentActivity.isEmpty() ? 0 : totalMinutes / recentActivity.size());
+
+            return ToolResult.success("analyze_learning", "info",
+                    "学习数据已生成。请AI根据这些数据给出分析和建议。", data);
+        } catch (Exception e) {
+            log.error("analyze_learning failed", e);
+            return ToolResult.error("analyze_learning", e.getMessage());
         }
     }
 }

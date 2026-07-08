@@ -586,7 +586,52 @@ public final class AiToolDefinitions {
 
     // ==================== Student Tools ====================
 
+    public static final String JOIN_CLASS = """
+            {
+              "type": "function",
+              "function": {
+                "name": "join_class",
+                "description": "使用邀请码加入班级。当学生提供邀请码并要求加入班级时调用。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "inviteCode": {"type": "string", "description": "6位班级邀请码"}
+                  },
+                  "required": ["inviteCode"]
+                }
+              }
+            }""";
 
+    public static final String SEND_MESSAGE = """
+            {
+              "type": "function",
+              "function": {
+                "name": "send_message",
+                "description": "发送私信给其他用户。当学生要求给某人发消息时调用。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "receiverId": {"type": "integer", "description": "接收者用户ID"},
+                    "content": {"type": "string", "description": "消息内容"}
+                  },
+                  "required": ["receiverId", "content"]
+                }
+              }
+            }""";
+
+    public static final String ANALYZE_LEARNING = """
+            {
+              "type": "function",
+              "function": {
+                "name": "analyze_learning",
+                "description": "分析学生的学习数据，包括学习时长、闯关进度、作业完成情况等，并提供个性化的学习建议。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {},
+                  "required": []
+                }
+              }
+            }""";
 
     // ==================== Registry ====================
 
@@ -625,6 +670,9 @@ public final class AiToolDefinitions {
         REGISTRY.put("list_forum_posts", LIST_FORUM_POSTS);
         REGISTRY.put("delete_forum_post", DELETE_FORUM_POST);
         REGISTRY.put("toggle_forum_pin", TOGGLE_FORUM_PIN);
+        REGISTRY.put("join_class", JOIN_CLASS);
+        REGISTRY.put("send_message", SEND_MESSAGE);
+        REGISTRY.put("analyze_learning", ANALYZE_LEARNING);
     }
 
     public static String getJson(String toolName) {
@@ -636,7 +684,8 @@ public final class AiToolDefinitions {
     }
 
     // Tool name lists — populated as tools are added
-    public static final List<String> STUDENT_TOOL_NAMES = new ArrayList<>(List.of("navigate"));
+    public static final List<String> STUDENT_TOOL_NAMES = new ArrayList<>(List.of(
+            "navigate", "join_class", "send_message", "analyze_learning"));
     public static final List<String> ADMIN_TOOL_NAMES = new ArrayList<>(List.of(
             "navigate", "list_users", "create_user", "delete_user",
             "list_courses", "create_course", "update_course", "delete_course", "toggle_course",
