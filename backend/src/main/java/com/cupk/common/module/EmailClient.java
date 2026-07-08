@@ -4,6 +4,7 @@ import com.cupk.module.auth.dto.EmailRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -18,6 +19,7 @@ public class EmailClient {
         this.mailFrom = mailFrom;
     }
 
+    @Async
     public void sendEmail(String code, EmailRequest emailRequest) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("EduStar <" + mailFrom + ">");
