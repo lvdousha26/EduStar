@@ -507,7 +507,6 @@ CREATE TABLE class (
     update_time DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     CONSTRAINT fk_class_course FOREIGN KEY (course_id) REFERENCES course (id),
     CONSTRAINT fk_class_teacher FOREIGN KEY (teacher_id) REFERENCES user (id),
-    UNIQUE KEY uk_class_course (course_id),
     INDEX idx_class_invite_code (invite_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='班级表';
 
