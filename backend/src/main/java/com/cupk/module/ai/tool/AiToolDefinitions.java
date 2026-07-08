@@ -269,6 +269,97 @@ public final class AiToolDefinitions {
               }
             }""";
 
+    // ==================== Banner Management (admin) ====================
+
+    public static final String LIST_BANNERS = """
+            {
+              "type": "function",
+              "function": {
+                "name": "list_banners",
+                "description": "查询所有Banner列表。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {},
+                  "required": []
+                }
+              }
+            }""";
+
+    public static final String CREATE_BANNER = """
+            {
+              "type": "function",
+              "function": {
+                "name": "create_banner",
+                "description": "创建新Banner。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "title": {"type": "string", "description": "Banner标题"},
+                    "subtitle": {"type": "string", "description": "副标题"},
+                    "imageUrl": {"type": "string", "description": "图片URL"},
+                    "buttonText": {"type": "string", "description": "按钮文字"},
+                    "buttonLink": {"type": "string", "description": "按钮跳转链接"},
+                    "bgColor": {"type": "string", "description": "背景颜色，如#FF5733"}
+                  },
+                  "required": ["title", "imageUrl"]
+                }
+              }
+            }""";
+
+    public static final String UPDATE_BANNER = """
+            {
+              "type": "function",
+              "function": {
+                "name": "update_banner",
+                "description": "编辑已有Banner的信息。只需提供要修改的字段。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "bannerId": {"type": "integer", "description": "Banner ID"},
+                    "title": {"type": "string", "description": "新标题"},
+                    "subtitle": {"type": "string", "description": "新副标题"},
+                    "imageUrl": {"type": "string", "description": "新图片URL"},
+                    "buttonText": {"type": "string", "description": "新按钮文字"},
+                    "buttonLink": {"type": "string", "description": "新按钮链接"},
+                    "bgColor": {"type": "string", "description": "新背景颜色"}
+                  },
+                  "required": ["bannerId"]
+                }
+              }
+            }""";
+
+    public static final String DELETE_BANNER = """
+            {
+              "type": "function",
+              "function": {
+                "name": "delete_banner",
+                "description": "删除指定Banner。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "bannerId": {"type": "integer", "description": "要删除的Banner ID"}
+                  },
+                  "required": ["bannerId"]
+                }
+              }
+            }""";
+
+    public static final String TOGGLE_BANNER = """
+            {
+              "type": "function",
+              "function": {
+                "name": "toggle_banner",
+                "description": "启用或禁用指定Banner。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "bannerId": {"type": "integer", "description": "Banner ID"}
+                  },
+                  "required": ["bannerId"]
+                }
+              }
+            }""";
+
     // ==================== Student Tools ====================
 
 
@@ -292,6 +383,11 @@ public final class AiToolDefinitions {
         REGISTRY.put("delete_class", DELETE_CLASS);
         REGISTRY.put("add_student_to_class", ADD_STUDENT_TO_CLASS);
         REGISTRY.put("remove_student_from_class", REMOVE_STUDENT_FROM_CLASS);
+        REGISTRY.put("list_banners", LIST_BANNERS);
+        REGISTRY.put("create_banner", CREATE_BANNER);
+        REGISTRY.put("update_banner", UPDATE_BANNER);
+        REGISTRY.put("delete_banner", DELETE_BANNER);
+        REGISTRY.put("toggle_banner", TOGGLE_BANNER);
     }
 
     public static String getJson(String toolName) {
@@ -308,5 +404,6 @@ public final class AiToolDefinitions {
             "navigate", "list_users", "create_user", "delete_user",
             "list_courses", "create_course", "update_course", "delete_course", "toggle_course",
             "list_classes", "create_class", "delete_class",
-            "add_student_to_class", "remove_student_from_class"));
+            "add_student_to_class", "remove_student_from_class",
+            "list_banners", "create_banner", "update_banner", "delete_banner", "toggle_banner"));
 }

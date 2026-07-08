@@ -3,6 +3,7 @@ package com.cupk.module.ai.tool;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cupk.module.ai.dto.ToolResult;
 import com.cupk.module.announcement.service.AnnouncementService;
+import com.cupk.module.banner.entity.Banner;
 import com.cupk.module.banner.service.BannerService;
 import com.cupk.module.classes.entity.Class;
 import com.cupk.module.classes.service.ClassService;
@@ -102,6 +103,11 @@ public class AiToolExecutor {
             case "delete_class" -> deleteClass(args);
             case "add_student_to_class" -> addStudentToClass(args);
             case "remove_student_from_class" -> removeStudentFromClass(args);
+            case "list_banners" -> listBanners(args);
+            case "create_banner" -> createBanner(args);
+            case "update_banner" -> updateBanner(args);
+            case "delete_banner" -> deleteBanner(args);
+            case "toggle_banner" -> toggleBanner(args);
             default -> ToolResult.error(toolName, "工具 " + toolName + " 尚未实现");
         };
     }
@@ -428,6 +434,96 @@ public class AiToolExecutor {
         } catch (Exception e) {
             log.error("remove_student_from_class failed", e);
             return ToolResult.error("remove_student_from_class", e.getMessage());
+        }
+    }
+
+    // ==================== Banner Management ====================
+
+    private ToolResult listBanners(Map<String, Object> args) {
+        try {
+            List<Banner> banners = bannerService.findAll();
+            List<Map<String, Object>> list = banners.stream().map(b ->
+                    Map.<String, Object>of(
+                            "id", b.getId() != null ? b.getId() : 0,
+                            "title", b.getTitle() != null ? b.getTitle() : "",
+                            "subtitle", b.getSubtitle() != null ? b.getSubtitle() : "",
+                            "isActive", b.getIsActive() != null ? b.getIsActive() : false,
+                            "sortOrder", b.getSortOrder() != null ? b.getSortOrder() : 0,
+                            "buttonText", b.getButtonText() != null ? b.getButtonText() : ""
+                    )
+            ).collect(Collectors.toList());
+
+            return ToolResult.success("list_banners", "list",
+                    "共查询到 " + banners.size() + " 个Banner", list);
+        } catch (Exception e) {
+            log.error("list_banners failed", e);
+            return ToolResult.error("list_banners", e.getMessage());
+        }
+    }
+
+    private ToolResult createBanner(Map<String, Object> args) {
+        try {
+            Banner banner = new Banner();
+            banner.setTitle((String) args.get("title"));
+            banner.setImageUrl((String) args.get("imageUrl"));
+            if (args.get("subtitle") != null) banner.setSubtitle((String) args.get("subtitle"));
+            if (args.get("buttonText") != null) banner.setButtonText((String) args.get("buttonText"));
+            if (args.get("buttonLink") != null) banner.setButtonLink((String) args.get("buttonLink"));
+            if (args.get("bgColor") != null) banner.setBgColor((String) args.get("bgColor"));
+
+            Banner created = bannerService.create(banner);
+            return ToolResult.success("create_banner", "create",
+                    "Banner " + created.getTitle() + " 创建成功", Map.of("id", created.getId()));
+        } catch (Exception e) {
+            log.error("create_banner failed", e);
+            return ToolResult.error("create_banner", e.getMessage());
+        }
+    }
+
+    private ToolResult updateBanner(Map<String, Object> args) {
+        try {
+            Integer bannerId = (Integer) args.get("bannerId");
+            Banner existing = bannerService.findById(bannerId);
+            if (args.containsKey("title")) existing.setTitle((String) args.get("title"));
+            if (args.containsKey("subtitle")) existing.setSubtitle((String) args.get("subtitle"));
+            if (args.containsKey("imageUrl")) existing.setImageUrl((String) args.get("imageUrl"));
+            if (args.containsKey("buttonText")) existing.setButtonText((String) args.get("buttonText"));
+            if (args.containsKey("buttonLink")) existing.setButtonLink((String) args.get("buttonLink"));
+            if (args.containsKey("bgColor")) existing.setBgColor((String) args.get("bgColor"));
+
+            Banner updated = bannerService.update(bannerId, existing);
+            return ToolResult.success("update_banner", "update",
+                    "Banner " + updated.getTitle() + " 已更新", Map.of("id", bannerId));
+        } catch (Exception e) {
+            log.error("update_banner failed", e);
+            return ToolResult.error("update_banner", e.getMessage());
+        }
+    }
+
+    private ToolResult deleteBanner(Map<String, Object> args) {
+        try {
+            Integer bannerId = (Integer) args.get("bannerId");
+            Banner banner = bannerService.findById(bannerId);
+            bannerService.delete(bannerId);
+            return ToolResult.success("delete_banner", "delete",
+                    "Banner " + banner.getTitle() + " 已删除", Map.of("id", bannerId));
+        } catch (Exception e) {
+            log.error("delete_banner failed", e);
+            return ToolResult.error("delete_banner", e.getMessage());
+        }
+    }
+
+    private ToolResult toggleBanner(Map<String, Object> args) {
+        try {
+            Integer bannerId = (Integer) args.get("bannerId");
+            Banner updated = bannerService.toggleStatus(bannerId);
+            String statusText = Boolean.TRUE.equals(updated.getIsActive()) ? "已启用" : "已禁用";
+            return ToolResult.success("toggle_banner", "toggle",
+                    "Banner " + updated.getTitle() + " " + statusText,
+                    Map.of("id", bannerId, "isActive", updated.getIsActive()));
+        } catch (Exception e) {
+            log.error("toggle_banner failed", e);
+            return ToolResult.error("toggle_banner", e.getMessage());
         }
     }
 }
