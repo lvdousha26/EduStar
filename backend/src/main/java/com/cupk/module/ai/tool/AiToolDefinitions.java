@@ -186,6 +186,89 @@ public final class AiToolDefinitions {
               }
             }""";
 
+    // ==================== Class Management (admin) ====================
+
+    public static final String LIST_CLASSES = """
+            {
+              "type": "function",
+              "function": {
+                "name": "list_classes",
+                "description": "查询所有班级列表，包含班级人数和课程信息。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {},
+                  "required": []
+                }
+              }
+            }""";
+
+    public static final String CREATE_CLASS = """
+            {
+              "type": "function",
+              "function": {
+                "name": "create_class",
+                "description": "创建新班级。需要指定所属课程和班级名称。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "courseId": {"type": "integer", "description": "所属课程ID"},
+                    "className": {"type": "string", "description": "班级名称，如'计科2101班'"}
+                  },
+                  "required": ["courseId", "className"]
+                }
+              }
+            }""";
+
+    public static final String DELETE_CLASS = """
+            {
+              "type": "function",
+              "function": {
+                "name": "delete_class",
+                "description": "删除指定班级。该班级下的所有学生关联也将被移除。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "classId": {"type": "integer", "description": "要删除的班级ID"}
+                  },
+                  "required": ["classId"]
+                }
+              }
+            }""";
+
+    public static final String ADD_STUDENT_TO_CLASS = """
+            {
+              "type": "function",
+              "function": {
+                "name": "add_student_to_class",
+                "description": "将学生添加到指定班级。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "classId": {"type": "integer", "description": "班级ID"},
+                    "userId": {"type": "integer", "description": "学生用户ID"}
+                  },
+                  "required": ["classId", "userId"]
+                }
+              }
+            }""";
+
+    public static final String REMOVE_STUDENT_FROM_CLASS = """
+            {
+              "type": "function",
+              "function": {
+                "name": "remove_student_from_class",
+                "description": "将学生从指定班级移除。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "classId": {"type": "integer", "description": "班级ID"},
+                    "userId": {"type": "integer", "description": "学生用户ID"}
+                  },
+                  "required": ["classId", "userId"]
+                }
+              }
+            }""";
+
     // ==================== Student Tools ====================
 
 
@@ -204,6 +287,11 @@ public final class AiToolDefinitions {
         REGISTRY.put("update_course", UPDATE_COURSE);
         REGISTRY.put("delete_course", DELETE_COURSE);
         REGISTRY.put("toggle_course", TOGGLE_COURSE);
+        REGISTRY.put("list_classes", LIST_CLASSES);
+        REGISTRY.put("create_class", CREATE_CLASS);
+        REGISTRY.put("delete_class", DELETE_CLASS);
+        REGISTRY.put("add_student_to_class", ADD_STUDENT_TO_CLASS);
+        REGISTRY.put("remove_student_from_class", REMOVE_STUDENT_FROM_CLASS);
     }
 
     public static String getJson(String toolName) {
@@ -218,5 +306,7 @@ public final class AiToolDefinitions {
     public static final List<String> STUDENT_TOOL_NAMES = new ArrayList<>(List.of("navigate"));
     public static final List<String> ADMIN_TOOL_NAMES = new ArrayList<>(List.of(
             "navigate", "list_users", "create_user", "delete_user",
-            "list_courses", "create_course", "update_course", "delete_course", "toggle_course"));
+            "list_courses", "create_course", "update_course", "delete_course", "toggle_course",
+            "list_classes", "create_class", "delete_class",
+            "add_student_to_class", "remove_student_from_class"));
 }

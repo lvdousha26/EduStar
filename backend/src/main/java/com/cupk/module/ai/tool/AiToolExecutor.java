@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cupk.module.ai.dto.ToolResult;
 import com.cupk.module.announcement.service.AnnouncementService;
 import com.cupk.module.banner.service.BannerService;
+import com.cupk.module.classes.entity.Class;
 import com.cupk.module.classes.service.ClassService;
 import com.cupk.module.course.entity.Course;
 import com.cupk.module.course.service.CourseService;
@@ -96,6 +97,11 @@ public class AiToolExecutor {
             case "update_course" -> updateCourse(args);
             case "delete_course" -> deleteCourse(args);
             case "toggle_course" -> toggleCourse(args);
+            case "list_classes" -> listClasses(args);
+            case "create_class" -> createClass(args);
+            case "delete_class" -> deleteClass(args);
+            case "add_student_to_class" -> addStudentToClass(args);
+            case "remove_student_from_class" -> removeStudentFromClass(args);
             default -> ToolResult.error(toolName, "工具 " + toolName + " 尚未实现");
         };
     }
@@ -328,6 +334,100 @@ public class AiToolExecutor {
         } catch (Exception e) {
             log.error("toggle_course failed", e);
             return ToolResult.error("toggle_course", e.getMessage());
+        }
+    }
+
+    // ==================== Class Management ====================
+
+    private ToolResult listClasses(Map<String, Object> args) {
+        try {
+            List<Class> classes = classService.listAll();
+            List<Map<String, Object>> list = classes.stream().limit(20).map(c ->
+                    Map.<String, Object>of(
+                            "id", c.getId() != null ? c.getId() : 0,
+                            "className", c.getClassName() != null ? c.getClassName() : "",
+                            "courseName", c.getCourseName() != null ? c.getCourseName() : "",
+                            "teacherName", c.getTeacherName() != null ? c.getTeacherName() : "",
+                            "studentCount", c.getStudentCount() != null ? c.getStudentCount() : 0,
+                            "inviteCode", c.getInviteCode() != null ? c.getInviteCode() : ""
+                    )
+            ).collect(Collectors.toList());
+
+            return ToolResult.success("list_classes", "list",
+                    "共查询到 " + classes.size() + " 个班级", list);
+        } catch (Exception e) {
+            log.error("list_classes failed", e);
+            return ToolResult.error("list_classes", e.getMessage());
+        }
+    }
+
+    private ToolResult createClass(Map<String, Object> args) {
+        try {
+            Integer courseId = (Integer) args.get("courseId");
+            String className = (String) args.get("className");
+
+            Class c = new Class();
+            c.setCourseId(courseId);
+            c.setClassName(className);
+
+            Class created = classService.create(c);
+            Map<String, Object> data = Map.of(
+                    "id", created.getId(),
+                    "className", created.getClassName(),
+                    "inviteCode", created.getInviteCode()
+            );
+            return ToolResult.success("create_class", "create",
+                    "班级 " + created.getClassName() + " 创建成功，邀请码：" + created.getInviteCode(), data);
+        } catch (Exception e) {
+            log.error("create_class failed", e);
+            return ToolResult.error("create_class", e.getMessage());
+        }
+    }
+
+    private ToolResult deleteClass(Map<String, Object> args) {
+        try {
+            Integer classId = (Integer) args.get("classId");
+            Class c = classService.detail(classId);
+            classService.delete(classId);
+            return ToolResult.success("delete_class", "delete",
+                    "班级 " + c.getClassName() + " 已删除", Map.of("id", classId));
+        } catch (Exception e) {
+            log.error("delete_class failed", e);
+            return ToolResult.error("delete_class", e.getMessage());
+        }
+    }
+
+    private ToolResult addStudentToClass(Map<String, Object> args) {
+        try {
+            Integer classId = (Integer) args.get("classId");
+            Integer studentId = (Integer) args.get("userId");
+
+            classService.detail(classId);
+            Class c = classService.detail(classId);
+            classService.addStudent(classId, studentId);
+
+            return ToolResult.success("add_student_to_class", "create",
+                    "已将学生(ID=" + studentId + ") 添加到班级 " + c.getClassName(), Map.of("classId", classId, "userId", studentId));
+        } catch (Exception e) {
+            log.error("add_student_to_class failed", e);
+            return ToolResult.error("add_student_to_class", e.getMessage());
+        }
+    }
+
+    private ToolResult removeStudentFromClass(Map<String, Object> args) {
+        try {
+            Integer classId = (Integer) args.get("classId");
+            Integer studentId = (Integer) args.get("userId");
+
+            Class c = classService.detail(classId);
+            classService.removeStudent(classId, studentId);
+
+            return ToolResult.success("remove_student_from_class", "delete",
+                    "已将学生(ID=" + studentId + ") 从班级 " + c.getClassName() + " 移除",
+                    Map.of("classId", classId, "userId", studentId));
+        } catch (Exception e) {
+            log.error("remove_student_from_class failed", e);
+            return ToolResult.error("remove_student_from_class", e.getMessage());
         }
     }
 }
