@@ -9,6 +9,7 @@ import {
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import request from '@/shared/utils/request'
 import { useAuthStore } from '@/stores/auth'
+import { dashboardMock } from '@/shared/mock/visualizationMock'
 
 const auth = useAuthStore()
 import { MusicPlayer } from 'vue3-music-player'
@@ -52,6 +53,11 @@ const nicknameDraft = ref('')
 const signatureDraft = ref('')
 const nicknameSaving = ref(false)
 const signatureSaving = ref(false)
+const profileMock = dashboardMock.profile
+
+const activities = ref([...profileMock.activities])
+const heatmapValues = ref(dashboardMock.heatmap.student)
+const heatmapNote = '数据来源：统一 mock 文件 / frontend/src/shared/mock/visualizationMock.js'
 
 const activeTab = ref('home')
 const tabs = [
@@ -235,9 +241,6 @@ const statsCards = computed(() => {
   ]
 })
 
-const activities = ref([])
-const heatmapValues = ref([])
-
 const feedText = ref('')
 const feedSubmitting = ref(false)
 const feeds = ref([])
@@ -420,6 +423,7 @@ const playlist = [
         </div>
 
         <div class="right-column">
+          <p class="mock-note">{{ heatmapNote }}</p>
           <LearningHeatmap :values="heatmapValues" title="学习热力图（本月）" />
 
           <div class="glass-card activity-card">
@@ -498,6 +502,11 @@ const playlist = [
 
 <style scoped>
 /* 视觉隐藏但保持可交互，避免 hidden 属性（display:none）导致的文件选择器无法弹出 */
+.mock-note {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
 .visually-hidden {
   position: absolute;
   width: 1px;
