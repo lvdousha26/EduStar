@@ -2,7 +2,7 @@
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft, ChatDotSquare, View } from '@element-plus/icons-vue'
+import { ArrowLeft, ChatDotSquare, View, Star } from '@element-plus/icons-vue'
 import { marked } from 'marked'
 import hljs from 'highlight.js'
 import DOMPurify from 'dompurify'
@@ -53,6 +53,8 @@ const commentForm = reactive({
 
 const replyTarget = ref(null)
 const submittingComment = ref(false)
+const isFavorited = ref(false)
+const favToggling = ref(false)
 
 function startReply(comment) {
   commentForm.parentId = comment ? comment.id : null
@@ -79,6 +81,15 @@ async function fetchPost() {
     const res = await request.get(`/forum/posts/${id}`)
     post.value = res.data
     request.post(`/forum/posts/${id}/view`, null, { silent: true })
+    // 记录浏览历史
+    request.post('/user-center/history/record', {
+      targetType: 'forum_post',
+      targetId: Number(id),
+    }, { silent: true }).catch(() => {})
+    // 查询收藏状态
+    request.get('/user-center/favorites/check', {
+      params: { targetType: 'forum_post', targetId: id },
+    }).then(res => { isFavorited.value = res.data?.favorited || false }).catch(() => {})
   } finally {
     loading.value = false
   }
@@ -93,6 +104,19 @@ async function handleLike() {
     post.value.liked = res.data
     post.value.likeCount += res.data ? 1 : -1
   } catch { /* 静默 */ }
+}
+
+async function toggleFavorite() {
+  if (favToggling.value) return
+  favToggling.value = true
+  try {
+    const res = await request.post('/user-center/favorites/toggle', {
+      targetType: 'forum_post',
+      targetId: Number(route.params.id),
+    })
+    isFavorited.value = res.data?.favorited || false
+  } catch { /* 静默 */ }
+  finally { favToggling.value = false }
 }
 
 async function handleCommentLike(comment) {
@@ -201,6 +225,13 @@ onMounted(() => {
             <span class="action-btn" @click="startReply(null)">
               <el-icon :size="15"><ChatDotSquare /></el-icon>
               回复
+            </span>
+            <span
+              :class="['action-btn', 'fav-action', { favorited: isFavorited }]"
+              @click="toggleFavorite"
+            >
+              <el-icon :size="15"><Star /></el-icon>
+              {{ isFavorited ? '已收藏' : '收藏' }}
             </span>
           </div>
         </div>
@@ -411,6 +442,10 @@ onMounted(() => {
 
 .like-btn.liked {
   color: var(--color-danger);
+}
+
+.fav-action.favorited {
+  color: #e6a23c;
 }
 
 .like-icon {

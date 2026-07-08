@@ -84,6 +84,12 @@ const routes = [
         component: () => import('@/admin/views/forums/ForumsView.vue'),
         meta: { title: '论坛管理' },
       },
+      {
+        path: 'messages',
+        name: 'AdminMessages',
+        component: () => import('@/admin/views/messages/MessagesView.vue'),
+        meta: { title: '消息中心' },
+      },
     ],
   },
   {

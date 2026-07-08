@@ -8,6 +8,7 @@ import com.cupk.module.usercenter.dto.ProfileResponse;
 import com.cupk.module.usercenter.dto.UpdateProfileRequest;
 import com.cupk.module.usercenter.service.UserCenterService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -85,6 +86,24 @@ public class UserCenterController {
     @GetMapping("/roles")
     public Result<List<ProfileResponse.RoleInfo>> getRoles() {
         return Result.success(userCenterService.getRoles());
+    }
+
+    /**
+     * 重置头像为默认
+     */
+    @DeleteMapping("/avatar")
+    public Result<Void> resetAvatar() {
+        userCenterService.resetAvatar();
+        return Result.success("已恢复默认头像");
+    }
+
+    /**
+     * 重置背景图为默认
+     */
+    @DeleteMapping("/cover-image")
+    public Result<Void> resetCoverImage() {
+        userCenterService.resetCoverImage();
+        return Result.success("已恢复默认背景");
     }
 
     /**

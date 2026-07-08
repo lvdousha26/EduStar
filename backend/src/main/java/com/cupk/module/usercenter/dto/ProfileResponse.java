@@ -3,6 +3,7 @@ package com.cupk.module.usercenter.dto;
 import lombok.Data;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 个人资料响应
@@ -58,6 +59,8 @@ public class ProfileResponse {
         private int completedHomeworks;
         private boolean aiUnlocked;
         private int forumPosts;
+        private int favoriteCount;
+        private List<Map<String, Object>> heatmapData;
     }
 
     @Data
