@@ -1,20 +1,23 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { Search, Refresh, Clock, Star } from '@element-plus/icons-vue'
 import request from '@/shared/utils/request'
 
 const router = useRouter()
+const route = useRoute()
 
 const loading = ref(false)
 const courses = ref([])
 const keyword = ref('')
+const activeTag = ref('')
 
 async function fetchCourses() {
   loading.value = true
   try {
     const params = {}
     if (keyword.value) params.keyword = keyword.value
+    if (activeTag.value) params.tag = activeTag.value
     const res = await request.get('/courses', { params })
     courses.value = res.data || []
   } catch {
@@ -53,7 +56,14 @@ function getCoverColor(id) {
   return colorPool[id % colorPool.length]
 }
 
-onMounted(fetchCourses)
+onMounted(() => {
+  const tagParam = route.query.tag
+  if (tagParam) {
+    activeTag.value = tagParam
+    keyword.value = tagParam
+  }
+  fetchCourses()
+})
 </script>
 
 <template>

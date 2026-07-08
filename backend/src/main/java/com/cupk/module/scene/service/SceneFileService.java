@@ -96,7 +96,7 @@ public class SceneFileService extends ServiceImpl<SceneFileMapper, SceneFile> {
     }
 
     /**
-     * 扫描 scenes 目录，将 .scene.js 文件同步到数据库。
+     * 扫描 scenes 目录，将 .js 文件同步到数据库。
      * 以 stored_name 为唯一键，已存在则跳过，不存在则新增。
      *
      * @return 本次同步新增的文件数量
@@ -116,7 +116,7 @@ public class SceneFileService extends ServiceImpl<SceneFileMapper, SceneFile> {
 
         int added = 0;
 
-        try (DirectoryStream<Path> stream = Files.newDirectoryStream(scenesDir, "*.scene.js")) {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(scenesDir, "*.js")) {
             for (Path filePath : stream) {
                 try {
                     if (Files.isDirectory(filePath)) continue;
@@ -182,13 +182,7 @@ public class SceneFileService extends ServiceImpl<SceneFileMapper, SceneFile> {
      */
     @Transactional
     public SceneFile uploadSceneFile(String originalName, byte[] content) {
-        String extension = ".scene.js";
-        if (originalName.contains(".")) {
-            int idx = originalName.lastIndexOf('.');
-            extension = originalName.substring(idx);
-        }
-
-        String storedName = UUID.randomUUID().toString().replace("-", "") + extension;
+        String storedName = UUID.randomUUID().toString().replace("-", "") + ".scene.js";
 
         try {
             Files.createDirectories(scenesDir);

@@ -55,7 +55,7 @@ function handleUnlock() {
 </script>
 
 <template>
-  <template v-if="authStore.isStudent">
+  <template v-if="authStore.isStudent || authStore.isTeacher">
     <!-- 触发按钮（隐藏状态） -->
     <div
       v-if="store.panelState === 'hidden'"

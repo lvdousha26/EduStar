@@ -680,17 +680,13 @@ const playlist = [
 </template>
 
 <style scoped>
-/* 视觉隐藏但保持可交互，避免 hidden 属性（display:none）导致的文件选择器无法弹出 */
+/* 视觉隐藏但保持可交互，使用 opacity+position 方案避免浏览器阻止文件选择器 */
 .visually-hidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
+  width: 0.1px;
+  height: 0.1px;
+  opacity: 0;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 .profile-page {

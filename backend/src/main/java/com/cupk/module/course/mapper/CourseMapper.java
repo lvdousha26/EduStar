@@ -13,6 +13,42 @@ public interface CourseMapper {
             "WHERE c.status = 1 ORDER BY c.id ASC")
     List<Course> findActiveWithTeacher();
 
+    @Select("SELECT c.*, u.real_name FROM course c " +
+            "LEFT JOIN user u ON c.teacher_id = u.id " +
+            "WHERE c.status = 1 ORDER BY c.student_count DESC LIMIT #{pageSize}")
+    List<Course> findActiveOrderByStudentCount(@Param("pageSize") int pageSize);
+
+    @Select("SELECT c.*, u.real_name FROM course c " +
+            "LEFT JOIN user u ON c.teacher_id = u.id " +
+            "WHERE c.status = 1 ORDER BY c.rating DESC LIMIT #{pageSize}")
+    List<Course> findActiveOrderByRating(@Param("pageSize") int pageSize);
+
+    @Select("SELECT c.*, u.real_name FROM course c " +
+            "LEFT JOIN user u ON c.teacher_id = u.id " +
+            "WHERE c.status = 1 ORDER BY c.create_time DESC LIMIT #{pageSize}")
+    List<Course> findActiveOrderByCreateTime(@Param("pageSize") int pageSize);
+
+    // Tag filtering
+    @Select("SELECT c.*, u.real_name FROM course c " +
+            "LEFT JOIN user u ON c.teacher_id = u.id " +
+            "WHERE c.status = 1 AND c.tags LIKE CONCAT('%', #{tag}, '%') ORDER BY c.id ASC")
+    List<Course> findByTag(@Param("tag") String tag);
+
+    @Select("SELECT c.*, u.real_name FROM course c " +
+            "LEFT JOIN user u ON c.teacher_id = u.id " +
+            "WHERE c.status = 1 AND c.tags LIKE CONCAT('%', #{tag}, '%') ORDER BY c.student_count DESC LIMIT #{pageSize}")
+    List<Course> findByTagOrderByStudentCount(@Param("tag") String tag, @Param("pageSize") int pageSize);
+
+    @Select("SELECT c.*, u.real_name FROM course c " +
+            "LEFT JOIN user u ON c.teacher_id = u.id " +
+            "WHERE c.status = 1 AND c.tags LIKE CONCAT('%', #{tag}, '%') ORDER BY c.rating DESC LIMIT #{pageSize}")
+    List<Course> findByTagOrderByRating(@Param("tag") String tag, @Param("pageSize") int pageSize);
+
+    @Select("SELECT c.*, u.real_name FROM course c " +
+            "LEFT JOIN user u ON c.teacher_id = u.id " +
+            "WHERE c.status = 1 AND c.tags LIKE CONCAT('%', #{tag}, '%') ORDER BY c.create_time DESC LIMIT #{pageSize}")
+    List<Course> findByTagOrderByCreateTime(@Param("tag") String tag, @Param("pageSize") int pageSize);
+
     @Select("SELECT * FROM course ORDER BY id ASC")
     List<Course> findAll();
 

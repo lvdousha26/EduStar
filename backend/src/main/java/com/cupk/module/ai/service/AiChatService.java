@@ -258,7 +258,7 @@ public class AiChatService {
         boolean hasTools = runStreamCall(messages, emitter, userId, roleName);
 
         if (!hasTools) {
-            // No tool calls — return empty, content already streamed
+            try { emitter.send(SseEmitter.event().name("done").data("[DONE]")); } catch (IOException ignored) {}
             return extractTextContent(messages);
         }
 
@@ -280,7 +280,7 @@ public class AiChatService {
         List<String> toolNames = new ArrayList<>();
         List<PendingToolCall> pendingToolCalls = new ArrayList<>();
 
-        String result = callDeepSeekStream(messages, emitter, true, pendingToolCalls);
+        String result = callDeepSeekStream(messages, emitter, true, pendingToolCalls, false, roleName);
 
         if (pendingToolCalls.isEmpty()) {
             // Add the assistant text response to messages
@@ -344,14 +344,26 @@ public class AiChatService {
 
     private String callDeepSeekStream(List<Map<String, Object>> messages, SseEmitter emitter,
                                        boolean withTools) {
-        return callDeepSeekStream(messages, emitter, withTools, null);
+        return callDeepSeekStream(messages, emitter, withTools, null, true, null);
+    }
+
+    private String callDeepSeekStream(List<Map<String, Object>> messages, SseEmitter emitter,
+                                       boolean withTools, boolean sendDone) {
+        return callDeepSeekStream(messages, emitter, withTools, null, sendDone, null);
     }
 
     /**
      * @param pendingToolCalls if non-null, captures tool call info instead of executing inline
      */
     private String callDeepSeekStream(List<Map<String, Object>> messages, SseEmitter emitter,
-                                       boolean withTools, List<PendingToolCall> pendingToolCalls) {
+                                       boolean withTools, List<PendingToolCall> pendingToolCalls,
+                                       String roleName) {
+        return callDeepSeekStream(messages, emitter, withTools, pendingToolCalls, true, roleName);
+    }
+
+    private String callDeepSeekStream(List<Map<String, Object>> messages, SseEmitter emitter,
+                                       boolean withTools, List<PendingToolCall> pendingToolCalls,
+                                       boolean sendDone, String roleName) {
         try {
             java.net.URL url = new java.net.URL(deepSeekProperties.getApiUrl());
             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
@@ -369,7 +381,7 @@ public class AiChatService {
             reqBody.put("stream", true);
 
             if (withTools) {
-                reqBody.put("tools", buildToolsList());
+                reqBody.put("tools", buildToolsForRole(roleName));
             }
 
             String jsonBody = objectMapper.writeValueAsString(reqBody);
@@ -458,7 +470,9 @@ public class AiChatService {
                 }
             }
 
-            emitter.send(SseEmitter.event().name("done").data("[DONE]"));
+            if (sendDone) {
+                emitter.send(SseEmitter.event().name("done").data("[DONE]"));
+            }
             return fullContent.toString();
         } catch (IOException e) {
             log.error("DeepSeek API call failed", e);
@@ -482,18 +496,14 @@ public class AiChatService {
         return content instanceof String ? (String) content : "";
     }
 
-    private List<Map<String, Object>> buildToolsList() {
-        // Build all available tools; role filtering happens via getToolsForRole
+    private List<Map<String, Object>> buildToolsForRole(String roleName) {
+        boolean isTeacher = "TEACHER".equals(roleName);
+        List<String> allowedNames = isTeacher
+                ? AiToolDefinitions.ADMIN_TOOL_NAMES
+                : AiToolDefinitions.STUDENT_TOOL_NAMES;
+
         List<Map<String, Object>> tools = new ArrayList<>();
-        for (String name : AiToolDefinitions.ADMIN_TOOL_NAMES) {
-            try {
-                tools.add(objectMapper.readValue(AiToolDefinitions.getJson(name), Map.class));
-            } catch (Exception e) {
-                log.warn("Failed to parse tool JSON for: {}", name, e);
-            }
-        }
-        for (String name : AiToolDefinitions.STUDENT_TOOL_NAMES) {
-            if (AiToolDefinitions.ADMIN_TOOL_NAMES.contains(name)) continue; // avoid duplicate
+        for (String name : allowedNames) {
             try {
                 tools.add(objectMapper.readValue(AiToolDefinitions.getJson(name), Map.class));
             } catch (Exception e) {
