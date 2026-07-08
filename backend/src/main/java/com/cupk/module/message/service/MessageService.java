@@ -17,6 +17,7 @@ import com.cupk.module.user.service.UserService;
 import com.cupk.security.CurrentUserInfo;
 import com.cupk.security.CurrentUserInfoHolder;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -38,6 +39,7 @@ public class MessageService {
     private final PrivateMessageMapper privateMessageMapper;
     private final UserService userService;
     private final UserMapper userMapper;
+    private final JdbcTemplate jdbcTemplate;
 
     /**
      * 发送消息
@@ -169,6 +171,40 @@ public class MessageService {
             map.put("avatarUrl", user.getAvatarUrl());
             return map;
         }).collect(Collectors.toList());
+    }
+
+    /**
+     * 搜索学生（仅 STUDENT 角色），供管理端使用
+     */
+    public List<Map<String, Object>> searchStudents(String keyword) {
+        CurrentUserInfo currentUser = CurrentUserInfoHolder.get();
+
+        String sql = """
+                SELECT u.id, u.username, u.real_name, u.avatar_url, u.major
+                FROM user u
+                INNER JOIN user_role ur ON u.id = ur.user_id
+                INNER JOIN sys_role sr ON ur.role_id = sr.id
+                WHERE sr.role_name = 'STUDENT'
+                  AND (u.real_name LIKE ? OR u.username LIKE ?)
+                  AND u.id != ?
+                LIMIT 20
+                """;
+
+        String likeKeyword = "%" + keyword + "%";
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                sql, likeKeyword, likeKeyword, currentUser.getUserId());
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("userId", row.get("id"));
+            map.put("userName", row.get("username"));
+            map.put("realName", row.get("real_name"));
+            map.put("avatarUrl", row.get("avatar_url"));
+            map.put("major", row.get("major"));
+            result.add(map);
+        }
+        return result;
     }
 
     /**

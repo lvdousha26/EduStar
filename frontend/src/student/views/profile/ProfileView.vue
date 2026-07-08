@@ -3,7 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
-  User, Edit, Camera, Clock, Plus,
+  User, Edit, Camera, Clock, Plus, Star, Delete, Collection,
   Coin, Histogram, Medal, Finished, Cpu, ChatLineRound
 } from '@element-plus/icons-vue'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
@@ -54,6 +54,16 @@ const signatureSaving = ref(false)
 const activities = ref([])
 const heatmapValues = ref([])
 
+// 收藏
+const favorites = ref([])
+const favType = ref('course')
+const favLoading = ref(false)
+
+// 浏览记录
+const historyRecords = ref([])
+const histType = ref('')
+const histLoading = ref(false)
+
 const activeTab = ref('home')
 const tabs = [
   { key: 'home', label: '主页' },
@@ -91,6 +101,54 @@ async function fetchProfile() {
     loading.value = false
   }
 }
+
+async function fetchFavorites() {
+  favLoading.value = true
+  try {
+    const res = await request.get('/user-center/favorites', { params: { type: favType.value || undefined } })
+    favorites.value = res.data || []
+  } catch { /* 静默处理 */ }
+  finally { favLoading.value = false }
+}
+
+async function removeFavorite(item) {
+  try {
+    await request.delete(`/user-center/favorites/${item.favoriteId}`)
+    favorites.value = favorites.value.filter(f => f.favoriteId !== item.favoriteId)
+    ElMessage.success('已取消收藏')
+  } catch { /* 请求拦截器已处理 */ }
+}
+
+async function fetchHistory() {
+  histLoading.value = true
+  try {
+    const res = await request.get('/user-center/history', { params: { type: histType.value || undefined } })
+    historyRecords.value = res.data || []
+  } catch { /* 静默处理 */ }
+  finally { histLoading.value = false }
+}
+
+function goToTarget(item) {
+  if (item.targetType === 'course') {
+    router.push(`/student/course/${item.targetId}`)
+  } else if (item.targetType === 'forum_post') {
+    router.push(`/student/forum/${item.targetId}`)
+  }
+}
+
+function formatHistoryTime(timeStr) {
+  if (!timeStr) return ''
+  const date = new Date(timeStr)
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return month + '-' + day + ' ' + hours + ':' + minutes
+}
+
+// 切换收藏子类型
+watch(favType, () => { fetchFavorites() })
+watch(histType, () => { fetchHistory() })
 
 function startEditNickname() {
   nicknameDraft.value = profile.value.realName || ''
@@ -160,6 +218,8 @@ function cancelEditSignature() {
   editingSignature.value = false
 }
 
+const avatarInput = ref(null)
+const coverInput = ref(null)
 const avatarUploading = ref(false)
 
 async function handleAvatarChange(event) {
@@ -192,6 +252,23 @@ async function handleAvatarChange(event) {
 }
 
 const coverUploading = ref(false)
+
+async function resetAvatar() {
+  try {
+    await request.delete('/user-center/avatar')
+    profile.value.avatarUrl = ''
+    if (auth.user) auth.user.avatarUrl = ''
+    ElMessage.success('已恢复默认头像')
+  } catch { /* 请求拦截器已处理 */ }
+}
+
+async function resetCover() {
+  try {
+    await request.delete('/user-center/cover-image')
+    profile.value.coverImageUrl = ''
+    ElMessage.success('已恢复默认背景')
+  } catch { /* 请求拦截器已处理 */ }
+}
 
 async function handleCoverChange(event) {
   const file = event.target.files?.[0]
@@ -298,74 +375,95 @@ const playlist = [
         : { background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }"
     >
       <div class="cover-mask">
-        <label class="cover-upload-btn" :class="{ uploading: coverUploading }" @click="coverInput?.click()">
-          <el-icon :size="16"><Camera /></el-icon>
-          <span>{{ coverUploading ? '上传中...' : '更换封面' }}</span>
-          <input
-            ref="coverInput"
-            type="file"
-            accept="image/jpeg,image/png"
-            class="visually-hidden"
-            @change="handleCoverChange"
-          >
-        </label>
-
-        <div class="avatar-section">
-          <label class="avatar-wrapper" :class="{ uploading: avatarUploading }" @click="avatarInput?.click()">
-            <img
-              v-if="profile.avatarUrl"
-              :src="profile.avatarUrl"
-              alt="头像"
-              class="avatar-img"
-            >
-            <el-icon v-else :size="40" class="avatar-placeholder"><User /></el-icon>
-            <span class="avatar-overlay">
-              <el-icon :size="20"><Camera /></el-icon>
-            </span>
+        <div class="cover-actions">
+          <label class="cover-upload-btn" :class="{ uploading: coverUploading }" @click="coverInput?.click()">
+            <el-icon :size="16"><Camera /></el-icon>
+            <span>{{ coverUploading ? '上传中...' : '更换封面' }}</span>
             <input
-              ref="avatarInput"
+              ref="coverInput"
               type="file"
               accept="image/jpeg,image/png"
               class="visually-hidden"
-              @change="handleAvatarChange"
+              @change="handleCoverChange"
             >
           </label>
+          <button
+            v-if="profile.coverImageUrl"
+            class="cover-reset-btn"
+            @click="resetCover"
+          >
+            <el-icon :size="14"><Delete /></el-icon>
+            <span>重置</span>
+          </button>
         </div>
 
-        <div class="name-area">
-          <div class="nickname-row">
-            <template v-if="editingNickname">
-              <input
-                v-model="nicknameDraft"
-                class="inline-input"
-                maxlength="20"
-                @keyup.enter="saveNickname"
-                @keyup.escape="cancelEditNickname"
-                @blur="saveNickname"
+        <div class="profile-header">
+          <div class="avatar-section">
+            <div class="avatar-wrapper" :class="{ uploading: avatarUploading }">
+              <img
+                v-if="profile.avatarUrl"
+                :src="profile.avatarUrl"
+                alt="头像"
+                class="avatar-img"
               >
-            </template>
-            <template v-else>
-              <h1 class="nickname">{{ profile.realName || '未设置昵称' }}</h1>
-              <el-icon class="edit-icon" :size="16" @click="startEditNickname"><Edit /></el-icon>
-            </template>
+              <el-icon v-else :size="44" class="avatar-placeholder"><User /></el-icon>
+              <span class="avatar-overlay">
+                <span class="avatar-overlay-btn" @click.stop="avatarInput?.click()">
+                  <el-icon :size="18"><Camera /></el-icon>
+                </span>
+                <span
+                  v-if="profile.avatarUrl"
+                  class="avatar-overlay-btn"
+                  @click.stop="resetAvatar"
+                >
+                  <el-icon :size="18"><Delete /></el-icon>
+                </span>
+              </span>
+              <input
+                ref="avatarInput"
+                type="file"
+                accept="image/jpeg,image/png"
+                class="visually-hidden"
+                @change="handleAvatarChange"
+              >
+            </div>
           </div>
 
-          <div class="signature-row">
-            <template v-if="editingSignature">
-              <input
-                v-model="signatureDraft"
-                class="inline-input signature-input"
-                maxlength="100"
-                placeholder="写一句个性签名..."
-                @keyup.enter="saveSignature"
-                @keyup.escape="cancelEditSignature"
-                @blur="saveSignature"
-              >
-            </template>
-            <template v-else>
-              <p class="signature-text">{{ profile.signature || '写一句个性签名...' }}</p>
-              <el-icon class="edit-icon" :size="14" @click="startEditSignature"><Edit /></el-icon>
-            </template>
+          <div class="name-area">
+            <div class="nickname-row">
+              <template v-if="editingNickname">
+                <input
+                  v-model="nicknameDraft"
+                  class="inline-input"
+                  maxlength="20"
+                  @keyup.enter="saveNickname"
+                  @keyup.escape="cancelEditNickname"
+                  @blur="saveNickname"
+                >
+              </template>
+              <template v-else>
+                <h1 class="nickname">{{ profile.realName || '未设置昵称' }}</h1>
+                <el-icon class="edit-icon" :size="16" @click="startEditNickname"><Edit /></el-icon>
+              </template>
+            </div>
+
+            <div class="signature-row">
+              <template v-if="editingSignature">
+                <input
+                  v-model="signatureDraft"
+                  class="inline-input signature-input"
+                  maxlength="100"
+                  placeholder="写一句个性签名..."
+                  @keyup.enter="saveSignature"
+                  @keyup.escape="cancelEditSignature"
+                  @blur="saveSignature"
+                >
+              </template>
+              <template v-else>
+                <p class="signature-text">{{ profile.signature || '写一句个性签名...' }}</p>
+                <el-icon class="edit-icon" :size="14" @click="startEditSignature"><Edit /></el-icon>
+              </template>
+            </div>
           </div>
         </div>
       </div>
@@ -480,14 +578,92 @@ const playlist = [
     </div>
 
     <div v-if="activeTab === 'favorites'" class="tab-content">
-      <div class="glass-card empty-state-card">
-        <p class="empty-hint">收藏功能开发中，敬请期待</p>
+      <div class="fav-container">
+        <div class="fav-tabs">
+          <span
+            class="fav-tab-item"
+            :class="{ active: favType === 'course' }"
+            @click="favType = 'course'"
+          >课程收藏</span>
+          <span
+            class="fav-tab-item"
+            :class="{ active: favType === 'forum_post' }"
+            @click="favType = 'forum_post'"
+          >帖子收藏</span>
+        </div>
+        <div v-loading="favLoading" class="fav-list">
+          <div v-if="favorites.length === 0 && !favLoading" class="glass-card empty-state-card">
+            <p class="empty-hint">暂无收藏</p>
+          </div>
+          <div
+            v-for="item in favorites"
+            :key="item.favoriteId"
+            class="glass-card fav-item"
+            @click="goToTarget(item)"
+          >
+            <div class="fav-item-left">
+              <el-icon :size="20" color="#e6a23c"><Star /></el-icon>
+              <div class="fav-item-info">
+                <span class="fav-item-title">{{ item.title }}</span>
+                <span v-if="item.subtitle" class="fav-item-sub">{{ item.subtitle }}</span>
+              </div>
+            </div>
+            <el-button
+              class="fav-remove-btn"
+              :icon="Delete"
+              circle
+              size="small"
+              @click.stop="removeFavorite(item)"
+            />
+          </div>
+        </div>
       </div>
     </div>
 
     <div v-if="activeTab === 'records'" class="tab-content">
-      <div class="glass-card empty-state-card">
-        <p class="empty-hint">学习记录功能开发中，敬请期待</p>
+      <div class="records-container">
+        <div class="fav-tabs">
+          <span
+            class="fav-tab-item"
+            :class="{ active: histType === '' }"
+            @click="histType = ''"
+          >全部记录</span>
+          <span
+            class="fav-tab-item"
+            :class="{ active: histType === 'course' }"
+            @click="histType = 'course'"
+          >课程浏览</span>
+          <span
+            class="fav-tab-item"
+            :class="{ active: histType === 'forum_post' }"
+            @click="histType = 'forum_post'"
+          >帖子浏览</span>
+        </div>
+        <div v-loading="histLoading" class="history-list">
+          <div v-if="historyRecords.length === 0 && !histLoading" class="glass-card empty-state-card">
+            <p class="empty-hint">暂无浏览记录</p>
+          </div>
+          <div
+            v-for="item in historyRecords"
+            :key="item.recordId"
+            class="glass-card history-item"
+            @click="goToTarget(item)"
+          >
+            <div class="history-item-left">
+              <el-icon :size="20" :color="item.targetType === 'course' ? '#409eff' : '#67c23a'">
+                <Collection />
+              </el-icon>
+              <div class="history-item-info">
+                <span class="history-item-title">{{ item.title }}</span>
+                <span class="history-item-meta">
+                  {{ item.targetType === 'course' ? '课程' : '论坛帖子' }}
+                  <template v-if="item.subtitle"> · {{ item.subtitle }}</template>
+                </span>
+              </div>
+            </div>
+            <span class="history-item-time">{{ formatHistoryTime(item.viewTime) }}</span>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -521,9 +697,47 @@ const playlist = [
   min-height: 100vh;
 }
 
+/* ========== 入场动画 ========== */
+
+.cover-section {
+  animation: coverReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity;
+}
+
+.profile-header {
+  animation: headerSlideUp 0.55s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.tab-bar {
+  animation: headerSlideUp 0.45s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.tab-content {
+  animation: headerSlideUp 0.4s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes coverReveal {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes headerSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .cover-section {
   position: relative;
-  height: 280px;
+  height: 340px;
   background-size: cover;
   background-position: center;
   border-radius: 0 0 8px 8px;
@@ -533,18 +747,21 @@ const playlist = [
 .cover-mask {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.35) 100%);
+  background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.4) 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding-bottom: 20px;
+  padding-bottom: 32px;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
 }
 
 .cover-upload-btn {
-  position: absolute;
-  top: 16px;
-  right: 24px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -560,7 +777,8 @@ const playlist = [
   transition: opacity var(--transition-fast);
 }
 
-.cover-section:hover .cover-upload-btn {
+.cover-section:hover .cover-upload-btn,
+.cover-section:hover .cover-reset-btn {
   opacity: 1;
 }
 
@@ -569,11 +787,42 @@ const playlist = [
   cursor: not-allowed;
 }
 
-.avatar-section {
+.cover-actions {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 90px;
+  top: 16px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cover-reset-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.cover-section:hover .cover-reset-btn {
+  opacity: 1;
+}
+
+.cover-reset-btn:hover {
+  background: rgba(255,255,255,0.3);
+}
+
+.avatar-section {
+  /* 由 profile-header flex 容器居中对齐，不再需要绝对定位 */
 }
 
 .avatar-wrapper {
@@ -581,11 +830,11 @@ const playlist = [
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 96px;
-  height: 96px;
+  width: 120px;
+  height: 120px;
   border-radius: 50%;
   border: 4px solid #fff;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
   overflow: hidden;
   cursor: pointer;
   background: var(--bg-page);
@@ -607,11 +856,28 @@ const playlist = [
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   background: rgba(0,0,0,0.3);
   color: #fff;
   opacity: 0;
   transition: opacity var(--transition-fast);
   border-radius: 50%;
+}
+
+.avatar-overlay-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.avatar-overlay-btn:hover {
+  background: rgba(255,255,255,0.4);
 }
 
 .avatar-wrapper:hover .avatar-overlay {
@@ -621,37 +887,38 @@ const playlist = [
 .name-area {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .nickname-row,
 .signature-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .nickname {
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 26px;
+  font-weight: 700;
   color: #fff;
   margin: 0;
-  text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  letter-spacing: 1px;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.25);
 }
 
 .signature-text {
-  font-size: 14px;
-  color: rgba(255,255,255,0.85);
+  font-size: 16px;
+  color: rgba(255,255,255,0.9);
   margin: 0;
 }
 
 .edit-icon {
-  color: rgba(255,255,255,0.7);
+  color: rgba(255,255,255,0.8);
   cursor: pointer;
   opacity: 0;
   transition: opacity var(--transition-fast);
+  flex-shrink: 0;
 }
 
 .nickname-row:hover .edit-icon,
@@ -663,19 +930,19 @@ const playlist = [
   background: rgba(255,255,255,0.9);
   border: 1px solid var(--color-border);
   border-radius: 6px;
-  padding: 4px 10px;
-  font-size: 20px;
-  font-weight: 600;
+  padding: 6px 12px;
+  font-size: 26px;
+  font-weight: 700;
   color: var(--color-text-primary);
-  width: 200px;
-  text-align: center;
+  width: 220px;
+  text-align: left;
   outline: none;
 }
 
 .signature-input {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 400;
-  width: 260px;
+  width: 280px;
 }
 
 .tab-bar {
@@ -935,6 +1202,114 @@ const playlist = [
 .feed-time {
   font-size: 12px;
   color: var(--color-text-secondary);
+}
+
+/* ========== 收藏 ========== */
+
+.fav-container,
+.records-container {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.fav-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 20px;
+}
+
+.fav-tab-item {
+  padding: 8px 24px;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  border-radius: 0.5rem;
+  transition: background 0.15s, color 0.2s ease;
+}
+
+.fav-tab-item:hover {
+  background: #f5f5f5;
+  color: #111;
+}
+
+.fav-tab-item.active {
+  color: #111;
+  font-weight: 600;
+  background: #f5f5f5;
+}
+
+.fav-list,
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fav-item,
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.fav-item:hover,
+.history-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+}
+
+.fav-item-left,
+.history-item-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.fav-item-info,
+.history-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fav-item-title,
+.history-item-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fav-item-sub,
+.history-item-meta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.fav-remove-btn {
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.fav-item:hover .fav-remove-btn {
+  opacity: 1;
+}
+
+.history-item-time {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+  margin-left: 16px;
 }
 </style>
 

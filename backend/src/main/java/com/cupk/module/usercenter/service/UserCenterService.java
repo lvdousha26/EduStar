@@ -25,10 +25,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 个人中心业务服务
@@ -201,6 +205,28 @@ public class UserCenterService {
     }
 
     /**
+     * 重置头像为默认
+     */
+    @Transactional
+    public void resetAvatar() {
+        CurrentUserInfo currentUser = CurrentUserInfoHolder.get();
+        User user = userService.getById(currentUser.getUserId());
+        user.setAvatarUrl(null);
+        userService.updateById(user);
+    }
+
+    /**
+     * 重置背景图为默认
+     */
+    @Transactional
+    public void resetCoverImage() {
+        CurrentUserInfo currentUser = CurrentUserInfoHolder.get();
+        User user = userService.getById(currentUser.getUserId());
+        user.setCoverImage(null);
+        userService.updateById(user);
+    }
+
+    /**
      * 查询当前用户角色信息
      */
     public List<ProfileResponse.RoleInfo> getRoles() {
@@ -268,10 +294,83 @@ public class UserCenterService {
         // 金币（按完成关卡数 * 10 估算）
         stats.setTotalCoins(stats.getPassedLevels() * 10);
 
-        // 连续学习天数（近30天有活动的天数）
-        // 目前暂用 0 占位，因为精确计算需要更复杂的窗口函数
-        stats.setContinuousDays(0);
-        stats.setMaxContinuousDays(0);
+        // 收藏数
+        Integer favoriteCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM user_favorite WHERE user_id = ?", Integer.class, userId);
+        stats.setFavoriteCount(favoriteCount != null ? favoriteCount : 0);
+
+        // 当月热力图数据
+        LocalDate today = LocalDate.now();
+        LocalDate monthStart = today.withDayOfMonth(1);
+        LocalDate monthEnd = today.withDayOfMonth(today.lengthOfMonth());
+
+        String heatmapSql = """
+                SELECT activity_date, SUM(minutes) AS total_minutes FROM (
+                    SELECT s.user_id, DATE(m.create_time) AS activity_date, 15 AS minutes
+                    FROM ai_chat_message m
+                    JOIN ai_chat_session s ON m.session_id = s.id
+                    WHERE m.role = 'user' AND s.user_id = ?
+                    UNION ALL
+                    SELECT user_id, DATE(completion_time), 30
+                    FROM user_level_progress
+                    WHERE is_completed = 1 AND user_id = ?
+                    UNION ALL
+                    SELECT student_id, DATE(submit_time), 20
+                    FROM oj_submission
+                    WHERE student_id = ?
+                    UNION ALL
+                    SELECT student_id, DATE(submit_time), 25
+                    FROM homework_submission
+                    WHERE student_id = ?
+                ) t
+                WHERE activity_date BETWEEN ? AND ?
+                GROUP BY activity_date ORDER BY activity_date
+                """;
+
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                heatmapSql, userId, userId, userId, userId, monthStart, monthEnd);
+
+        // 构建当月每一天的热力图数据
+        Map<LocalDate, Integer> dateCounts = new LinkedHashMap<>();
+        int daysInMonth = monthEnd.getDayOfMonth();
+        for (int d = 1; d <= daysInMonth; d++) {
+            dateCounts.put(LocalDate.of(today.getYear(), today.getMonthValue(), d), 0);
+        }
+        for (Map<String, Object> row : rows) {
+            LocalDate date = ((java.sql.Date) row.get("activity_date")).toLocalDate();
+            int minutes = ((Number) row.get("total_minutes")).intValue();
+            dateCounts.put(date, minutes);
+        }
+
+        List<Map<String, Object>> heatmapData = new ArrayList<>();
+        for (Map.Entry<LocalDate, Integer> entry : dateCounts.entrySet()) {
+            heatmapData.add(Map.of("date", entry.getKey().toString(), "count", entry.getValue()));
+        }
+        stats.setHeatmapData(heatmapData);
+
+        // 计算连续学习天数（从今天向前数）
+        int continuousDays = 0;
+        int maxContinuousDays = 0;
+        int currentStreak = 0;
+        for (int d = 0; d < 30; d++) {
+            LocalDate checkDate = today.minusDays(d);
+            Integer count = dateCounts.get(checkDate);
+            if (count != null && count > 0) {
+                currentStreak++;
+                if (d == 0) {
+                    continuousDays = 1;
+                } else if (d == currentStreak - 1) {
+                    continuousDays = currentStreak;
+                }
+                if (currentStreak > maxContinuousDays) {
+                    maxContinuousDays = currentStreak;
+                }
+            } else {
+                currentStreak = 0;
+            }
+        }
+        stats.setContinuousDays(continuousDays);
+        stats.setMaxContinuousDays(maxContinuousDays);
 
         return stats;
     }

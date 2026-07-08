@@ -21,6 +21,7 @@ const navItems = [
   { path: '/admin/announcements', label: '公告管理' },
   { path: '/admin/orders', label: '订单管理' },
   { path: '/admin/forums', label: '论坛管理' },
+  { path: '/admin/messages', label: '消息中心' },
 ]
 
 function handleSelect(path) {

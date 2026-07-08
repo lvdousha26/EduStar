@@ -13,6 +13,8 @@ const chapters = ref([])
 const hasChallenges = ref(false)
 const loading = ref(true)
 const expandedChapters = ref({})
+const isFavorited = ref(false)
+const favToggling = ref(false)
 
 function toggleChapter(ch) {
   if (expandedChapters.value[ch.id]) {
@@ -34,6 +36,15 @@ async function fetchCourseDetail() {
     course.value = courseRes.data
     chapters.value = chaptersRes.data || []
     hasChallenges.value = hasRes.data === true
+    // 记录浏览
+    request.post('/user-center/history/record', {
+      targetType: 'course',
+      targetId: Number(courseId.value),
+    }, { silent: true }).catch(() => {})
+    // 查询收藏状态
+    request.get('/user-center/favorites/check', {
+      params: { targetType: 'course', targetId: courseId.value },
+    }).then(res => { isFavorited.value = res.data?.favorited || false }).catch(() => {})
   } catch {
     router.push('/student/courses')
   } finally {
@@ -47,6 +58,19 @@ function goBack() {
 
 function goToChallenges() {
   router.push(`/student/challenges?courseId=${courseId.value}`)
+}
+
+async function toggleFavorite() {
+  if (favToggling.value) return
+  favToggling.value = true
+  try {
+    const res = await request.post('/user-center/favorites/toggle', {
+      targetType: 'course',
+      targetId: Number(courseId.value),
+    })
+    isFavorited.value = res.data?.favorited || false
+  } catch { /* 静默处理 */ }
+  finally { favToggling.value = false }
 }
 
 const colorPool = [
@@ -94,6 +118,17 @@ onMounted(fetchCourseDetail)
               {{ tag.trim() }}
             </el-tag>
           </div>
+          <el-button
+            class="fav-btn"
+            :class="{ 'is-fav': isFavorited }"
+            :loading="favToggling"
+            :icon="Star"
+            size="small"
+            round
+            @click.stop="toggleFavorite"
+          >
+            {{ isFavorited ? '已收藏' : '收藏' }}
+          </el-button>
         </div>
       </div>
 
@@ -400,5 +435,15 @@ onMounted(fetchCourseDetail)
   .course-hero { flex-direction: column; }
   .hero-cover { width: 100%; min-height: 140px; }
   .detail-body { grid-template-columns: 1fr; }
+}
+
+.fav-btn {
+  margin-top: 8px;
+  transition: all 0.2s ease;
+}
+
+.fav-btn.is-fav {
+  color: #e6a23c;
+  border-color: #e6a23c;
 }
 </style>
