@@ -257,7 +257,7 @@ function formatTime(time) { if (!time) return ''; return time.replace('T', ' ').
 .post-time { font-size: 12px; color: var(--color-text-placeholder); }
 .pagination-wrap { display: flex; justify-content: center; margin-top: 32px; }
 
-/* 取消全局 glass-card 的 hover 上浮 */
-.post-card:hover,
-.filter-bar:hover { transform: none !important; box-shadow: var(--shadow-card) !important; background: var(--bg-card) !important; }
+/* 帖子卡片可点击，hover变灰；筛选栏保持原色 */
+.post-card:hover { transform: none !important; box-shadow: var(--shadow-card) !important; background: #f5f5f5; }
+.filter-bar:hover { transform: none !important; box-shadow: var(--shadow-card) !important; }
 </style>

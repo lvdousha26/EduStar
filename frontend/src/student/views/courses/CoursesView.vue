@@ -167,6 +167,7 @@ onMounted(fetchCourses)
 .course-card:hover {
   transform: translateY(-6px);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+  background: #f5f5f5;
 }
 
 .card-cover {

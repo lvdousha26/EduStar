@@ -729,6 +729,7 @@ onBeforeUnmount(() => {
 .link-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-card-hover);
+  background: #f5f5f5;
 }
 
 .link-dot {
