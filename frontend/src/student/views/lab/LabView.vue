@@ -6,7 +6,6 @@
         <button type="button" class="ai-create-btn" :disabled="aiCreateLoading" @click="startAiCreate">
           {{ aiCreateLoading ? '正在创建…' : 'AI 创建场景' }}
         </button>
-        <button type="button" class="open-scene-btn" @click="openScenePicker">打开本地场景</button>
         <button
           v-if="currentSceneServerFileId && !aiCreateMode"
           type="button"
@@ -16,19 +15,11 @@
         >
           {{ aiCreateLoading ? '正在创建…' : 'AI 改编' }}
         </button>
-        <input
-          ref="sceneFileInputRef"
-          type="file"
-          accept=".js"
-          class="scene-file-input"
-          @change="onSceneFileSelected"
-        />
-        <p v-if="openSceneError" class="open-scene-error">{{ openSceneError }}</p>
         <p v-if="serverError" class="open-scene-error">{{ serverError }}</p>
       </div>
       <nav class="scene-nav">
         <p v-if="serverLoading" class="scene-nav-empty">正在从服务器加载场景…</p>
-        <p v-else-if="!sceneGroups.length" class="scene-nav-empty">暂无场景，点击「打开本地场景」加载 .js 文件</p>
+        <p v-else-if="!sceneGroups.length" class="scene-nav-empty">暂无场景，可使用「AI 创建场景」开始创作</p>
         <section v-for="group in sceneGroups" :key="group.label" class="scene-group">
           <div class="group-label">{{ group.label }}</div>
           <button
@@ -313,11 +304,8 @@ const formP = ref(2)
 const formError = ref('')
 /** 最近一次传给 run() 的参数（用于错误上报） */
 const lastRunParams = ref(/** @type {Record<string, unknown>} */ ({}))
-const openSceneError = ref('')
 const serverLoading = ref(false)
 const serverError = ref('')
-/** @type {import('vue').Ref<HTMLInputElement|null>} */
-const sceneFileInputRef = ref(null)
 
 const aiCreateMode = ref(false)
 const aiCreateLoading = ref(false)
@@ -609,11 +597,6 @@ function selectScene(id) {
   }
 }
 
-function openScenePicker() {
-  openSceneError.value = ''
-  sceneFileInputRef.value?.click()
-}
-
 async function loadAiDraft(sessionId, { silent = false, onLoadError = false } = {}) {
   if (!app || !sessionId) return false
   try {
@@ -723,28 +706,6 @@ async function onAiScenePublished() {
   aiSessionPublished.value = true
   await loadServerScenes()
   exitAiCreateMode()
-}
-
-async function onSceneFileSelected(e) {
-  const input = /** @type {HTMLInputElement} */ (e.target)
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file || !app) return
-
-  exitAiCreateMode()
-  openSceneError.value = ''
-  app.stopAnimation()
-  const result = await app.loadUserScene(file)
-  if (!result.ok) {
-    openSceneError.value = result.error
-    return
-  }
-
-  refreshSceneNav()
-  currentSceneId.value = result.scene.id
-  hint.value = result.scene.hint
-  resetFormForScene(result.scene.id)
-  syncAnimating()
 }
 
 async function loadServerScenes() {
@@ -933,30 +894,6 @@ onUnmounted(() => {
 .ai-adapt-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-.open-scene-btn {
-  display: block;
-  width: 100%;
-  padding: 11px 14px;
-  border: 1px dashed rgba(74, 144, 217, 0.45);
-  border-radius: 8px;
-  background: rgba(74, 144, 217, 0.06);
-  text-align: center;
-  font-size: 14px;
-  font-weight: 600;
-  color: #2563eb;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.open-scene-btn:hover {
-  background: rgba(74, 144, 217, 0.12);
-  border-color: rgba(74, 144, 217, 0.65);
-}
-
-.scene-file-input {
-  display: none;
 }
 
 .open-scene-error {
