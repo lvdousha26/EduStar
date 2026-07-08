@@ -39,10 +39,15 @@ public interface HomeworkSubmissionMapper {
             "WHERE s.id = #{id}")
     HomeworkSubmission findById(@Param("id") Long id);
 
-    @Insert("INSERT INTO homework_submission (homework_id, student_id, content, submit_time) " +
-            "VALUES (#{homeworkId}, #{studentId}, #{content}, NOW())")
+    @Insert("INSERT INTO homework_submission (homework_id, student_id, content, file_url, submit_time) " +
+            "VALUES (#{homeworkId}, #{studentId}, #{content}, #{fileUrl}, NOW())")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(HomeworkSubmission submission);
+
+    @Update("UPDATE homework_submission SET content = #{content}, file_url = #{fileUrl}, " +
+            "score = #{score}, comment = #{comment}, grade_time = #{gradeTime}, submit_time = #{submitTime} " +
+            "WHERE id = #{id}")
+    int update(HomeworkSubmission submission);
 
     @Update("UPDATE homework_submission SET score = #{score}, comment = #{comment}, " +
             "grade_time = NOW() WHERE id = #{id}")

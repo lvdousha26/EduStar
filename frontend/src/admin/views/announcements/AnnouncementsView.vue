@@ -3,6 +3,8 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import request from '@/shared/utils/request'
+import { useAuthStore } from '@/stores/auth'
+const auth = useAuthStore()
 
 // ==================== 筛选条件 ====================
 const filters = reactive({
@@ -35,6 +37,14 @@ const formData = reactive({
 })
 
 const submitting = ref(false)
+const classOptions = ref([])
+
+async function fetchClasses() {
+  try {
+    const res = await request.get('/admin/classes')
+    classOptions.value = res.data || []
+  } catch { classOptions.value = [] }
+}
 
 // ==================== 状态映射 ====================
 const statusOptions = [
@@ -195,6 +205,7 @@ async function handleDelete(row) {
 // ==================== 初始化 ====================
 onMounted(() => {
   fetchData()
+  fetchClasses()
 })
 </script>
 
@@ -332,15 +343,9 @@ onMounted(() => {
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="formData.scope === 'CLASS'" label="选择班级">
-          <el-input-number
-            v-model="formData.classId"
-            :min="1"
-            placeholder="请输入班级ID"
-            style="width: 200px"
-          />
-          <span style="margin-left: 8px; color: var(--color-text-secondary); font-size: 12px;">
-            后续接入班级选择器
-          </span>
+          <el-select v-model="formData.classId" placeholder="请选择班级" style="width: 260px">
+            <el-option v-for="c in classOptions" :key="c.id" :label="c.className" :value="c.id" />
+          </el-select>
         </el-form-item>
         <el-form-item label="状态">
           <el-radio-group v-model="formData.status">

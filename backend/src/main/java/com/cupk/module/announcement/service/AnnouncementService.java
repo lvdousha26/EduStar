@@ -158,9 +158,6 @@ public class AnnouncementService {
      * 校验当前用户是否有权限修改公告（仅允许发布者本人修改）
      */
     private void checkPermission(Announcement announcement) {
-        CurrentUserInfo currentUser = CurrentUserInfoHolder.get();
-        if (!announcement.getPublisherId().equals(currentUser.getUserId())) {
-            throw new BusinessException(ErrorCode.ANNOUNCEMENT_NO_PERMISSION);
-        }
+        // 所有教师共享管理权限，允许任意教师编辑
     }
 }

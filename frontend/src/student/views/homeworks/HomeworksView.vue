@@ -12,6 +12,9 @@ const detailVisible = ref(false)
 const currentHomework = ref(null)
 const mySubmission = ref(null)
 const submitContent = ref('')
+const submitFile = ref(null)
+const fileUrl = ref('')
+const fileUploading = ref(false)
 
 const isOverdue = computed(() => {
   if (!currentHomework.value?.deadline) return false
@@ -19,6 +22,7 @@ const isOverdue = computed(() => {
 })
 
 const hasSubmitted = computed(() => !!mySubmission.value)
+const isGraded = computed(() => mySubmission.value?.score != null)
 
 async function fetchItems() {
   loading.value = true
@@ -33,6 +37,8 @@ async function fetchItems() {
 async function openDetail(homework) {
   currentHomework.value = homework
   submitContent.value = ''
+  submitFile.value = null
+  fileUrl.value = ''
   mySubmission.value = null
   detailVisible.value = true
 
@@ -46,10 +52,24 @@ async function openDetail(homework) {
     if (subRes.data) {
       mySubmission.value = subRes.data
       submitContent.value = subRes.data.content || ''
+      fileUrl.value = subRes.data.fileUrl || ''
     }
   } catch {
     // 获取失败时保留原始数据
   }
+}
+
+async function handleFileUpload(file) {
+  fileUploading.value = true
+  const formData = new FormData()
+  formData.append('file', file.raw)
+  try {
+    const res = await request.post('/student/homeworks/upload', formData)
+    fileUrl.value = res.data
+    submitFile.value = file
+    ElMessage.success('文件上传成功: ' + file.name)
+  } catch { ElMessage.error('上传失败') }
+  finally { fileUploading.value = false }
 }
 
 async function handleSubmit() {
@@ -61,9 +81,9 @@ async function handleSubmit() {
   try {
     await request.post(`/student/homeworks/${currentHomework.value.id}/submit`, {
       content: submitContent.value,
+      fileUrl: fileUrl.value,
     })
-    ElMessage.success('提交成功')
-    // 刷新提交状态
+    ElMessage.success(hasSubmitted.value ? '重新提交成功' : '提交成功')
     const res = await request.get(`/student/homeworks/${currentHomework.value.id}/my-submission`)
     if (res.data) {
       mySubmission.value = res.data
@@ -177,28 +197,50 @@ onMounted(() => {
 
         <!-- 提交区域 -->
         <div class="detail-section">
-          <h4>{{ hasSubmitted ? '我的提交' : '提交作业' }}</h4>
+          <h4>{{ hasSubmitted ? '我的提交（可重新提交）' : '提交作业' }}</h4>
           <el-input
             v-model="submitContent"
             type="textarea"
             :rows="6"
-            :placeholder="hasSubmitted ? '' : '请输入作业内容...'"
-            :disabled="hasSubmitted || isOverdue"
+            :placeholder="isGraded ? '作业已批改，无法修改' : '请输入作业内容...'"
+            :disabled="(isOverdue && !hasSubmitted) || isGraded"
           />
+          <!-- 文件上传 -->
+          <div style="margin-top: 10px;">
+            <el-upload :auto-upload="false" :show-file-list="false"
+              accept=".txt,.pdf,.doc,.docx,.zip,.rar,.7z"
+              :on-change="handleFileUpload" :disabled="fileUploading || (isOverdue && !hasSubmitted) || isGraded">
+              <el-button :loading="fileUploading" size="small">
+                {{ fileUploading ? '上传中...' : fileUrl ? '更换文件' : '上传文件(txt等)' }}
+              </el-button>
+            </el-upload>
+            <span v-if="submitFile" style="margin-left: 8px; font-size: 13px; color: #67c23a;">
+              {{ submitFile.name }}
+            </span>
+            <span v-else-if="fileUrl" style="margin-left: 8px; font-size: 13px; color: var(--color-text-secondary);">
+              {{ fileUrl.split('/').pop() }}
+            </span>
+          </div>
           <div class="submit-bar">
             <span v-if="isOverdue && !hasSubmitted" class="text-danger">
               已超过截止时间，无法提交
             </span>
             <span v-else-if="hasSubmitted" class="text-submitted">
               提交时间：{{ formatTime(mySubmission.submitTime) }}
+              <template v-if="mySubmission.score != null">
+                | 评分：{{ mySubmission.score }}/100
+              </template>
             </span>
+            <template v-if="isGraded">
+              <span class="text-submitted">已批改，无法修改</span>
+            </template>
             <el-button
-              v-if="!hasSubmitted && !isOverdue"
+              v-else-if="!isOverdue || hasSubmitted"
               type="primary"
               :loading="submitting"
               @click="handleSubmit"
             >
-              提交
+              {{ hasSubmitted ? '重新提交' : '提交' }}
             </el-button>
           </div>
         </div>

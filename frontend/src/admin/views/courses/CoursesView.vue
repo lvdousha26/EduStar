@@ -276,7 +276,9 @@ onMounted(() => { fetchCourses(); fetchTeachers() })
         </el-table-column>
         <el-table-column prop="id" label="ID" width="50" />
         <el-table-column prop="name" label="课程名称" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="teacherId" label="教师ID" width="70" />
+        <el-table-column label="教师" width="80">
+          <template #default="{ row }">{{ row.realName || row.teacherName || row.teacherId }}</template>
+        </el-table-column>
         <el-table-column prop="credits" label="学分" width="60" />
         <el-table-column prop="hours" label="课时" width="60" />
         <el-table-column prop="tags" label="标签" width="140" show-overflow-tooltip />

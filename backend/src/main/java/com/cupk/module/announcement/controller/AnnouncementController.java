@@ -6,7 +6,13 @@ import com.cupk.module.announcement.dto.AnnouncementDTO;
 import com.cupk.module.announcement.dto.AnnouncementQueryDTO;
 import com.cupk.module.announcement.entity.Announcement;
 import com.cupk.module.announcement.service.AnnouncementService;
+import com.cupk.module.classes.entity.UserClass;
+import com.cupk.module.classes.mapper.UserClassMapper;
+import com.cupk.security.CurrentUserInfo;
+import com.cupk.security.CurrentUserInfoHolder;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 公告接口控制器
@@ -22,9 +28,19 @@ import org.springframework.web.bind.annotation.*;
 public class AnnouncementController {
 
     private final AnnouncementService announcementService;
+    private final UserClassMapper userClassMapper;
 
-    public AnnouncementController(AnnouncementService announcementService) {
+    private Integer getStudentClassId() {
+        CurrentUserInfo user = CurrentUserInfoHolder.get();
+        if (user == null) return null;
+        List<UserClass> classes = userClassMapper.findByUserId(user.getUserId());
+        return (classes != null && !classes.isEmpty()) ? classes.get(0).getClassId() : null;
+    }
+
+    public AnnouncementController(AnnouncementService announcementService,
+                                   UserClassMapper userClassMapper) {
         this.announcementService = announcementService;
+        this.userClassMapper = userClassMapper;
     }
 
     // ==================== 学生端接口 ====================
@@ -38,8 +54,7 @@ public class AnnouncementController {
     public Result<PageResult<Announcement>> listForStudent(
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "10") int pageSize) {
-        // TODO: 后续接入班级模块后，从 Token 获取学生班级ID，当前传 null 只查全校公告
-        Integer studentClassId = null;
+        Integer studentClassId = getStudentClassId();
         PageResult<Announcement> page = announcementService.pageForStudent(pageNo, pageSize, studentClassId);
         return Result.page(page);
     }

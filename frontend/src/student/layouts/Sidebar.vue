@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { UserFilled } from '@element-plus/icons-vue'
+import { UserFilled, SwitchButton, Setting } from '@element-plus/icons-vue'
 import request from '@/shared/utils/request'
 import { useAuthStore } from '@/stores/auth'
 
