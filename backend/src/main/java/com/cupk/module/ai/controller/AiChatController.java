@@ -32,6 +32,6 @@ public class AiChatController {
     @PostMapping(value = "/challenge-hint", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter challengeHint(@RequestBody ChallengeHintRequest request) {
         Integer userId = CurrentUserInfoHolder.get().getUserId();
-        return aiChatService.challengeHint(userId, request.getDescription());
+        return aiChatService.challengeHint(userId, request.getLevelId(), request.getQuestionId(), request.getDescription());
     }
 }

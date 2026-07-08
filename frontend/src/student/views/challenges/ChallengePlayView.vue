@@ -109,16 +109,11 @@ fetchQuestions()
 // 监听全局 AI 面板打开，注入当前题目上下文
 watch(() => aiStore.panelState, (state) => {
   if (state === 'open' && currentQuestion.value) {
-    const q = currentQuestion.value
-    let ctx = `【题目】${q.stem}`
-    if (q.questionType === 'SINGLE_CHOICE') {
-      const opts = optionKeys.filter(k => getOptionText(q, k)).map(k => `${k}. ${getOptionText(q, k)}`)
-      ctx += `\n【选项】${opts.join('；')}`
+    aiStore.challengeContext = {
+      levelId: getLevelId(),
+      questionId: currentQuestion.value.id,
     }
-    ctx += '\n【类型】' + (q.questionType === 'SINGLE_CHOICE' ? '单选题' : '填空题')
-    ctx += '\n【要求】请给我解题思路引导，不要直接给出答案。'
-    aiStore.inputContext = 'explain'
-    aiStore.selectedText = ctx
+    aiStore.inputContext = 'challenge-hint'
     aiStore.sendMessage('请帮我分析这道题')
   }
 })

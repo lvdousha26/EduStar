@@ -6,6 +6,12 @@ import com.cupk.module.ai.config.DeepSeekConfig;
 import com.cupk.module.ai.entity.AiChatMessage;
 import com.cupk.module.ai.mapper.AiChatMessageMapper;
 import com.cupk.module.ai.mapper.AiChatSessionMapper;
+import com.cupk.module.challenge.entity.Chapter;
+import com.cupk.module.challenge.entity.Level;
+import com.cupk.module.challenge.entity.Question;
+import com.cupk.module.challenge.mapper.ChapterMapper;
+import com.cupk.module.challenge.mapper.LevelMapper;
+import com.cupk.module.challenge.mapper.QuestionMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -33,6 +39,9 @@ public class AiChatService {
     private final DeepSeekConfig.DeepSeekProperties deepSeekProperties;
     private final TransactionTemplate transactionTemplate;
     private final Executor aiTaskExecutor;
+    private final QuestionMapper questionMapper;
+    private final LevelMapper levelMapper;
+    private final ChapterMapper chapterMapper;
 
     public AiChatService(AiChatSessionMapper sessionMapper,
                          AiChatMessageMapper messageMapper,
@@ -40,7 +49,10 @@ public class AiChatService {
                          AiPaymentService paymentService,
                          DeepSeekConfig.DeepSeekProperties deepSeekProperties,
                          TransactionTemplate transactionTemplate,
-                         Executor aiTaskExecutor) {
+                         Executor aiTaskExecutor,
+                         QuestionMapper questionMapper,
+                         LevelMapper levelMapper,
+                         ChapterMapper chapterMapper) {
         this.sessionMapper = sessionMapper;
         this.messageMapper = messageMapper;
         this.sessionService = sessionService;
@@ -48,6 +60,9 @@ public class AiChatService {
         this.deepSeekProperties = deepSeekProperties;
         this.transactionTemplate = transactionTemplate;
         this.aiTaskExecutor = aiTaskExecutor;
+        this.questionMapper = questionMapper;
+        this.levelMapper = levelMapper;
+        this.chapterMapper = chapterMapper;
     }
 
     private static final String SYSTEM_PROMPT = "你是 EduStar 平台的 AI 学习助手，擅长用中文回答学生的问题。回答应简洁、准确、友好。使用 Markdown 格式组织内容。";
@@ -147,20 +162,59 @@ public class AiChatService {
         return emitter;
     }
 
-    public SseEmitter challengeHint(Integer userId, String challengeDesc) {
+    public SseEmitter challengeHint(Integer userId, Integer levelId, Integer questionId, String description) {
         if (!paymentService.isUnlocked(userId)) {
             throw new BusinessException(ErrorCode.AI_NOT_UNLOCKED);
+        }
+
+        // 从数据库查询完整题目、关卡、章节信息
+        StringBuilder ctx = new StringBuilder();
+        if (questionId != null) {
+            Question q = questionMapper.selectById(questionId);
+            if (q != null) {
+                ctx.append("【题目】").append(q.getStem()).append("\n");
+                ctx.append("【题型】").append("SINGLE_CHOICE".equals(q.getQuestionType()) ? "单选题" : "填空题").append("\n");
+                ctx.append("【选项】");
+                if (q.getOptionA() != null) ctx.append("A. ").append(q.getOptionA()).append("  ");
+                if (q.getOptionB() != null) ctx.append("B. ").append(q.getOptionB()).append("  ");
+                if (q.getOptionC() != null) ctx.append("C. ").append(q.getOptionC()).append("  ");
+                if (q.getOptionD() != null) ctx.append("D. ").append(q.getOptionD());
+                ctx.append("\n");
+                ctx.append("【正确答案】").append(q.getCorrectAnswer()).append("\n");
+                if (q.getExplanation() != null) {
+                    ctx.append("【解析】").append(q.getExplanation()).append("\n");
+                }
+                levelId = (levelId == null) ? q.getLevelId() : levelId;
+            }
+        }
+        if (levelId != null) {
+            Level level = levelMapper.selectById(levelId);
+            if (level != null) {
+                ctx.append("【所属关卡】").append(level.getLevelName()).append("\n");
+                if (level.getChapterId() != null) {
+                    Chapter chapter = chapterMapper.selectById(level.getChapterId());
+                    if (chapter != null) {
+                        ctx.append("【所属章节】").append(chapter.getChapterName()).append("\n");
+                    }
+                }
+            }
+        }
+        if (description != null && !description.isEmpty()) {
+            ctx.append("【学生补充】").append(description).append("\n");
         }
 
         List<Map<String, String>> messages = new ArrayList<>();
         Map<String, String> system = new HashMap<>();
         system.put("role", "system");
-        system.put("content", SYSTEM_PROMPT + "当学生向你寻求闯关提示时，请给出引导性的思路和知识点提示，但不要直接给出完整答案。帮助学生自己思考出解决方案。");
+        system.put("content", SYSTEM_PROMPT
+                + "当学生向你寻求闯关提示时，请给出引导性的思路和知识点提示，但不要直接给出完整答案。"
+                + "题干中已附有正确答案和官方解析，你可以据此给出更精准的知识点引导，"
+                + "帮助学生理解相关概念和解题思路，而不是直接告诉学生选哪个选项。");
         messages.add(system);
 
         Map<String, String> user = new HashMap<>();
         user.put("role", "user");
-        user.put("content", "我在做一道编程闯关题，请给我一些提示，但不要直接告诉我答案：\n\n" + challengeDesc);
+        user.put("content", "我在做一道编程闯关题，请给我一些提示，帮助我理解题目背后的知识点和解题思路：\n\n" + ctx);
         messages.add(user);
 
         SseEmitter emitter = new SseEmitter(120000L);

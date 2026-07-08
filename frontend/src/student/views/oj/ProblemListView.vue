@@ -48,8 +48,8 @@ async function fetchProblems() {
   }
 }
 
-function goToProblem(id) {
-  router.push(`/student/oj/${id}`)
+function goToProblem(row) {
+  router.push(`/student/oj/${row.id}`)
 }
 
 function handleSearch() {
