@@ -4,6 +4,7 @@ import com.cupk.common.exception.BusinessException;
 import com.cupk.common.infrastructure.ErrorCode;
 import com.cupk.module.ai.config.DeepSeekConfig;
 import com.cupk.module.ai.entity.AiChatMessage;
+import com.cupk.module.ai.tool.AiToolDefinitions;
 import com.cupk.module.ai.mapper.AiChatMessageMapper;
 import com.cupk.module.ai.mapper.AiChatSessionMapper;
 import com.cupk.module.challenge.entity.Chapter;
@@ -64,30 +65,6 @@ public class AiChatService {
         this.levelMapper = levelMapper;
         this.chapterMapper = chapterMapper;
     }
-
-    private static final String NAVIGATE_TOOL_JSON = """
-            {
-              "type": "function",
-              "function": {
-                "name": "navigate",
-                "description": "跳转到学生端页面。当学生要求打开、前往、跳转某个页面时调用。",
-                "parameters": {
-                  "type": "object",
-                  "properties": {
-                    "path": {
-                      "type": "string",
-                      "enum": [
-                        "/student/home","/student/courses","/student/challenges",
-                        "/student/oj","/student/lab","/student/homeworks",
-                        "/student/forum","/student/messages","/student/notices",
-                        "/student/profile","/student/heatmap","/student/orders","/student/grades"
-                      ]
-                    }
-                  },
-                  "required": ["path"]
-                }
-              }
-            }""";
 
     private static final String SYSTEM_PROMPT = "你是 EduStar 平台的 AI 学习助手，擅长用中文回答学生的问题。回答应简洁、准确、友好。使用 Markdown 格式组织内容。当学生要求跳转到某个页面时，调用 navigate 工具完成跳转，跳转后给出一句简短的确认。";
 
@@ -307,7 +284,7 @@ public class AiChatService {
             reqBody.put("stream", true);
 
             if (withTools) {
-                reqBody.put("tools", List.of(objectMapper.readValue(NAVIGATE_TOOL_JSON, Map.class)));
+                reqBody.put("tools", List.of(objectMapper.readValue(AiToolDefinitions.NAVIGATE, Map.class)));
             }
 
             String jsonBody = objectMapper.writeValueAsString(reqBody);
