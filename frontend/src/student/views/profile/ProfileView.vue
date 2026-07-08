@@ -160,6 +160,8 @@ function cancelEditSignature() {
   editingSignature.value = false
 }
 
+const coverInput = ref(null)
+const avatarInput = ref(null)
 const avatarUploading = ref(false)
 
 async function handleAvatarChange(event) {
@@ -298,7 +300,7 @@ const playlist = [
         : { background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }"
     >
       <div class="cover-mask">
-        <label class="cover-upload-btn" :class="{ uploading: coverUploading }" @click="coverInput?.click()">
+        <label class="cover-upload-btn" :class="{ uploading: coverUploading }" @click.prevent="coverInput?.click()">
           <el-icon :size="16"><Camera /></el-icon>
           <span>{{ coverUploading ? '上传中...' : '更换封面' }}</span>
           <input
@@ -311,7 +313,7 @@ const playlist = [
         </label>
 
         <div class="avatar-section">
-          <label class="avatar-wrapper" :class="{ uploading: avatarUploading }" @click="avatarInput?.click()">
+          <label class="avatar-wrapper" :class="{ uploading: avatarUploading }" @click.prevent="avatarInput?.click()">
             <img
               v-if="profile.avatarUrl"
               :src="profile.avatarUrl"
@@ -504,17 +506,13 @@ const playlist = [
 </template>
 
 <style scoped>
-/* 视觉隐藏但保持可交互，避免 hidden 属性（display:none）导致的文件选择器无法弹出 */
+/* 视觉隐藏但保持可交互，使用 opacity+position 方案避免浏览器阻止文件选择器 */
 .visually-hidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
+  width: 0.1px;
+  height: 0.1px;
+  opacity: 0;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 .profile-page {

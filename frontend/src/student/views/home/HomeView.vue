@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import LearningHeatmap from '@/shared/components/LearningHeatmap.vue'
 import EduStarLogo from '@/shared/components/EduStarLogo.vue'
@@ -17,7 +17,11 @@ import { dashboardMock } from '@/shared/mock/visualizationMock'
 const router = useRouter()
 const homeMock = dashboardMock.home
 
-onMounted(() => { fetchNotices(); fetchAssets(); fetchPendingLevels(); fetchRecommendCourses(); fetchTrendCourses(); fetchHeatmap() })
+onMounted(() => {
+  fetchNotices(); fetchAssets(); fetchPendingLevels()
+  fetchRecommendCourses(); fetchTrendCourses(); fetchHeatmap()
+  fetchPendingHomeworks(); fetchTeachers(); fetchAiStatus()
+})
 
 // --- 区块2: 统计数据 ---
 const userAssets = ref(null)
@@ -40,13 +44,14 @@ async function fetchPendingLevels() {
   try {
     const res = await request.get('/challenges/map', { params: { courseId: 1 } })
     const chapters = res.data?.chapters || []
-    const unlocked = []
+    const unlocked = []; const locked = []
     for (const ch of chapters) {
       for (const lv of ch.levels || []) {
         if (lv.status === 'UNLOCKED') unlocked.push(lv)
+        else if (lv.status === 'LOCKED') locked.push(lv)
       }
     }
-    pendingLevels.value = unlocked.slice(0, 5)
+    pendingLevels.value = [...unlocked, ...locked].slice(0, 5)
   } catch {
     pendingLevels.value = []
   } finally {
@@ -58,6 +63,8 @@ async function fetchPendingLevels() {
 const activeRecommendTab = ref('最受欢迎')
 const recommendCourses = ref([])
 const recommendLoading = ref(false)
+
+const sortMap = { '最受欢迎': 'popular', '最近上新': 'newest', '与你匹配': 'rating' }
 
 function mapCourses(apiCourses) {
   return (apiCourses || []).map((c, i) => ({
@@ -73,13 +80,9 @@ function mapCourses(apiCourses) {
 async function fetchRecommendCourses() {
   recommendLoading.value = true
   try {
-    const res = await request.get('/courses')
-    const mapped = mapCourses(res.data || [])
-    // 根据 tab 排序
-    if (activeRecommendTab.value === '最近上新') {
-      mapped.sort((a, b) => b.id - a.id)
-    }
-    recommendCourses.value = mapped.slice(0, 8)
+    const sort = sortMap[activeRecommendTab.value] || 'popular'
+    const res = await request.get('/courses', { params: { sort, pageSize: 8 } })
+    recommendCourses.value = mapCourses(res.data || [])
   } catch {
     recommendCourses.value = []
   } finally {
@@ -164,6 +167,67 @@ async function fetchHeatmap() {
 }
 
 
+// --- 本月学习时长（从热力图数据计算） ---
+const monthlyHours = computed(() => {
+  if (!heatValues.value.length) return 0
+  const totalMin = heatValues.value.reduce((sum, v) => sum + (v.count || 0), 0)
+  return (totalMin / 60).toFixed(1)
+})
+
+// --- 区块7: 待提交作业 ---
+const pendingHomeworks = ref([])
+const homeworksLoading = ref(false)
+
+async function fetchPendingHomeworks() {
+  homeworksLoading.value = true
+  try {
+    const res = await request.get('/student/homeworks')
+    const now = new Date()
+    pendingHomeworks.value = (res.data || [])
+      .filter(hw => !hw.submitted && new Date(hw.deadline) > now)
+      .sort((a, b) => new Date(a.deadline) - new Date(b.deadline))
+      .slice(0, 5)
+  } catch {
+    pendingHomeworks.value = []
+  } finally {
+    homeworksLoading.value = false
+  }
+}
+
+// --- AI 解锁状态 ---
+const aiUnlocked = ref(false)
+
+async function fetchAiStatus() {
+  try {
+    const res = await request.get('/ai/payment/status')
+    aiUnlocked.value = res.data?.unlocked === true
+  } catch {
+    aiUnlocked.value = false
+  }
+}
+
+// --- 合作教师（从课程数据提取） ---
+const cooperativeTeachers = ref([])
+
+async function fetchTeachers() {
+  try {
+    const res = await request.get('/courses', { params: { pageSize: 50 } })
+    const courses = res.data || []
+    const seen = new Set()
+    const teachers = []
+    for (const c of courses) {
+      const name = c.realName
+      if (name && !seen.has(name)) {
+        seen.add(name)
+        teachers.push({ name, id: c.teacherId })
+      }
+    }
+    cooperativeTeachers.value = teachers.slice(0, 8)
+  } catch {
+    cooperativeTeachers.value = []
+  }
+}
+
 // --- 区块9: 最新公告 ---
 const latestNotices = ref([])
 const noticesLoading = ref(false)
@@ -198,8 +262,8 @@ async function fetchNotices() {
       <StatCard :icon="Coin" label="累计金币" :value="userAssets?.totalCoins ?? 0" color="#e6a23c" />
       <StatCard :icon="Histogram" label="连续学习" :value="userAssets?.continuousDays ?? 0" unit="天" color="#f56c6c" />
       <StatCard :icon="Medal" label="通关关卡" :value="userAssets?.totalLevelsPassed ?? 0" color="#409eff" />
-      <StatCard :icon="Cpu" label="AI已解锁" value="已解锁" color="#67c23a" />
-      <StatCard :icon="Timer" label="本月时长" value="28" unit="h" color="#8e44ad" />
+      <StatCard :icon="Cpu" label="AI助手" :value="aiUnlocked ? '已解锁' : '未解锁'" :color="aiUnlocked ? '#67c23a' : '#909399'" />
+      <StatCard :icon="Timer" label="本月时长" :value="monthlyHours" unit="h" color="#8e44ad" />
     </section>
 
     <!-- 区块3: 为你推荐 -->
@@ -236,6 +300,7 @@ async function fetchNotices() {
         <div
           v-for="cat in categories" :key="cat.label"
           class="glass-card category-item"
+          @click="router.push(`/student/courses?tag=${encodeURIComponent(cat.label)}`)"
         >
           <el-icon :size="28" :color="cat.color"><component :is="cat.icon" /></el-icon>
           <span class="category-label">{{ cat.label }}</span>
@@ -271,12 +336,17 @@ async function fetchNotices() {
         <div class="task-list" v-loading="pendingLoading">
           <template v-if="pendingLevels.length > 0">
             <div v-for="level in pendingLevels" :key="level.levelId" class="task-item">
-              <span class="task-icon unlock"><el-icon><Unlock /></el-icon></span>
+              <span class="task-icon" :class="level.status === 'UNLOCKED' ? 'unlock' : 'lock'">
+                <el-icon><component :is="level.status === 'UNLOCKED' ? Unlock : Lock" /></el-icon>
+              </span>
               <div class="task-info">
                 <p class="task-name">{{ level.levelName }}</p>
-                <span class="task-status unlock-text">可挑战 · +{{ level.coinReward }}金币</span>
+                <span class="task-status" :class="level.status === 'UNLOCKED' ? 'unlock-text' : 'lock-text'">
+                  {{ level.status === 'UNLOCKED' ? `可挑战 · +${level.coinReward}金币` : '待解锁' }}
+                </span>
               </div>
-              <el-button size="small" type="primary" plain @click="router.push(`/student/challenges/${level.levelId}`)">去闯关</el-button>
+              <el-button v-if="level.status === 'UNLOCKED'" size="small" type="primary" plain @click="router.push(`/student/challenges/${level.levelId}`)">去闯关</el-button>
+              <el-button v-else size="small" plain disabled>未解锁</el-button>
             </div>
           </template>
           <p v-else class="task-empty">暂无待闯关关卡</p>
@@ -284,23 +354,18 @@ async function fetchNotices() {
       </div>
       <div class="glass-card two-col-card">
         <h4 class="card-heading">待提交作业</h4>
-        <div class="task-list">
-          <div class="task-item">
-            <span class="task-icon"><el-icon><Document /></el-icon></span>
-            <div class="task-info">
-              <p class="task-name">数据结构练习</p>
-              <span class="task-deadline">截止：01-20</span>
+        <div class="task-list" v-loading="homeworksLoading">
+          <template v-if="pendingHomeworks.length > 0">
+            <div v-for="hw in pendingHomeworks" :key="hw.id" class="task-item">
+              <span class="task-icon"><el-icon><Document /></el-icon></span>
+              <div class="task-info">
+                <p class="task-name">{{ hw.title }}</p>
+                <span class="task-deadline">截止：{{ hw.deadline?.slice(5, 10) || '-' }}</span>
+              </div>
+              <el-button size="small" type="warning" plain @click="router.push(`/student/homeworks/${hw.id}`)">提交</el-button>
             </div>
-            <el-button size="small" type="warning" plain>提交</el-button>
-          </div>
-          <div class="task-item">
-            <span class="task-icon"><el-icon><Document /></el-icon></span>
-            <div class="task-info">
-              <p class="task-name">算法实验报告</p>
-              <span class="task-deadline">截止：01-25</span>
-            </div>
-            <el-button size="small" type="warning" plain>提交</el-button>
-          </div>
+          </template>
+          <p v-else class="task-empty">暂无待提交作业</p>
         </div>
       </div>
     </section>
@@ -309,10 +374,15 @@ async function fetchNotices() {
     <section class="section">
       <h3 class="section-title">合作教师 & 机构</h3>
       <div class="logo-wall">
-        <div class="glass-card logo-item">张教授</div>
-        <div class="glass-card logo-item">李老师</div>
-        <div class="glass-card logo-item">王教授</div>
-        <div class="glass-card logo-item">赵教授</div>
+        <template v-if="cooperativeTeachers.length > 0">
+          <div v-for="t in cooperativeTeachers" :key="t.id" class="glass-card logo-item">{{ t.name }}</div>
+        </template>
+        <template v-else>
+          <div class="glass-card logo-item">张教授</div>
+          <div class="glass-card logo-item">李老师</div>
+          <div class="glass-card logo-item">王教授</div>
+          <div class="glass-card logo-item">赵教授</div>
+        </template>
       </div>
     </section>
 
