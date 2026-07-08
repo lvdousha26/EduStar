@@ -4,6 +4,7 @@ import request from '@/shared/utils/request'
 import { createSSEStream } from '@/shared/utils/sse'
 import { ElMessage } from 'element-plus'
 import router from '@/router'
+import { useAuthStore } from '@/stores/auth'
 
 export const useAiStore = defineStore('ai', () => {
   const panelState = ref('hidden') // 'hidden' | 'open' | 'minimized'
@@ -26,6 +27,12 @@ export const useAiStore = defineStore('ai', () => {
   // ==================== 解锁状态 ====================
 
   async function checkUnlockStatus() {
+    // 教师无需付费解锁
+    const authStore = useAuthStore()
+    if (authStore.isTeacher) {
+      isUnlocked.value = true
+      return
+    }
     try {
       const res = await request.get('/ai/payment/status')
       isUnlocked.value = res.data?.unlocked === true
