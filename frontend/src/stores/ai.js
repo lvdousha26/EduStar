@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import request from '@/shared/utils/request'
 import { createSSEStream } from '@/shared/utils/sse'
 import { ElMessage } from 'element-plus'
+import router from '@/router'
 
 export const useAiStore = defineStore('ai', () => {
   const panelState = ref('hidden') // 'hidden' | 'open' | 'minimized'
@@ -140,9 +141,13 @@ export const useAiStore = defineStore('ai', () => {
     activeStream = createSSEStream({
       url: getStreamUrl(),
       body: getStreamBody(text),
-      onMessage({ fullText }) {
+      onMessage({ type, path, fullText }) {
+        if (type === 'navigate' && path) {
+          router.push(path)
+          return
+        }
         const msg = currentAiMsg()
-        if (msg) msg.content = fullText
+        if (msg && fullText !== undefined) msg.content = fullText
       },
       onDone() {
         const msg = currentAiMsg()

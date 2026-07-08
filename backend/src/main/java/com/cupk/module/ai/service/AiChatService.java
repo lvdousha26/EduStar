@@ -65,7 +65,31 @@ public class AiChatService {
         this.chapterMapper = chapterMapper;
     }
 
-    private static final String SYSTEM_PROMPT = "你是 EduStar 平台的 AI 学习助手，擅长用中文回答学生的问题。回答应简洁、准确、友好。使用 Markdown 格式组织内容。";
+    private static final String NAVIGATE_TOOL_JSON = """
+            {
+              "type": "function",
+              "function": {
+                "name": "navigate",
+                "description": "跳转到学生端页面。当学生要求打开、前往、跳转某个页面时调用。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "enum": [
+                        "/student/home","/student/courses","/student/challenges",
+                        "/student/oj","/student/lab","/student/homeworks",
+                        "/student/forum","/student/messages","/student/notices",
+                        "/student/profile","/student/heatmap","/student/orders","/student/grades"
+                      ]
+                    }
+                  },
+                  "required": ["path"]
+                }
+              }
+            }""";
+
+    private static final String SYSTEM_PROMPT = "你是 EduStar 平台的 AI 学习助手，擅长用中文回答学生的问题。回答应简洁、准确、友好。使用 Markdown 格式组织内容。当学生要求跳转到某个页面时，调用 navigate 工具完成跳转，跳转后给出一句简短的确认。";
 
     public SseEmitter chat(Integer userId, Integer sessionId, String userMessage) {
         if (!paymentService.isUnlocked(userId)) {
@@ -262,6 +286,10 @@ public class AiChatService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private String callDeepSeekStream(List<Map<String, String>> messages, SseEmitter emitter) {
+        return callDeepSeekStream(messages, emitter, true);
+    }
+
+    private String callDeepSeekStream(List<Map<String, String>> messages, SseEmitter emitter, boolean withTools) {
         try {
             java.net.URL url = new java.net.URL(deepSeekProperties.getApiUrl());
             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
@@ -277,6 +305,11 @@ public class AiChatService {
             reqBody.put("model", deepSeekProperties.getModel());
             reqBody.put("messages", messages);
             reqBody.put("stream", true);
+
+            if (withTools) {
+                reqBody.put("tools", List.of(objectMapper.readValue(NAVIGATE_TOOL_JSON, Map.class)));
+            }
+
             String jsonBody = objectMapper.writeValueAsString(reqBody);
 
             try (OutputStream os = conn.getOutputStream()) {
@@ -290,6 +323,9 @@ public class AiChatService {
             }
 
             StringBuilder fullContent = new StringBuilder();
+            Map<Integer, StringBuilder> toolCallArgs = new HashMap<>();
+            Map<Integer, String> toolCallNames = new HashMap<>();
+
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
@@ -305,6 +341,27 @@ public class AiChatService {
                         Map<String, Object> delta = (Map<String, Object>) choices.get(0).get("delta");
                         if (delta == null) continue;
 
+                        // 处理 tool_calls
+                        List<Map<String, Object>> toolCalls = (List<Map<String, Object>>) delta.get("tool_calls");
+                        if (toolCalls != null) {
+                            for (Map<String, Object> tc : toolCalls) {
+                                int idx = ((Number) tc.get("index")).intValue();
+                                Map<String, Object> func = (Map<String, Object>) tc.get("function");
+                                if (func != null) {
+                                    String name = (String) func.get("name");
+                                    if (name != null) {
+                                        toolCallNames.put(idx, name);
+                                        toolCallArgs.put(idx, new StringBuilder());
+                                    }
+                                    String args = (String) func.get("arguments");
+                                    if (args != null) {
+                                        toolCallArgs.computeIfAbsent(idx, k -> new StringBuilder()).append(args);
+                                    }
+                                }
+                            }
+                            continue;
+                        }
+
                         String token = (String) delta.get("content");
                         if (token == null || token.isEmpty()) continue;
 
@@ -312,6 +369,23 @@ public class AiChatService {
                         emitter.send(SseEmitter.event().name("message").data(token));
                     } catch (Exception e) {
                         log.warn("Failed to parse SSE chunk: {}", data, e);
+                    }
+                }
+            }
+
+            // 处理完成后的 tool_call 执行
+            for (Map.Entry<Integer, String> entry : toolCallNames.entrySet()) {
+                int idx = entry.getKey();
+                String name = entry.getValue();
+                StringBuilder argsBuilder = toolCallArgs.get(idx);
+                if ("navigate".equals(name) && argsBuilder != null && argsBuilder.length() > 0) {
+                    Map<String, Object> argsMap = objectMapper.readValue(argsBuilder.toString(), Map.class);
+                    String path = (String) argsMap.get("path");
+                    if (path != null) {
+                        Map<String, String> navEvent = new HashMap<>();
+                        navEvent.put("type", "navigate");
+                        navEvent.put("path", path);
+                        emitter.send(SseEmitter.event().name("navigate").data(objectMapper.writeValueAsString(navEvent)));
                     }
                 }
             }

@@ -28,6 +28,8 @@ export function createSSEStream({ url, body, onMessage, onDone, onError }) {
       let buffer = ''
       let fullText = ''
 
+      let currentEvent = 'message'
+
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
@@ -37,6 +39,10 @@ export function createSSEStream({ url, body, onMessage, onDone, onError }) {
         buffer = lines.pop() || ''
 
         for (const line of lines) {
+          if (line.startsWith('event:')) {
+            currentEvent = line.slice(6).trim()
+            continue
+          }
           if (!line.startsWith('data:')) continue
           const data = line.slice(5).trim()
           if (!data) continue
@@ -47,16 +53,24 @@ export function createSSEStream({ url, body, onMessage, onDone, onError }) {
             return
           }
 
+          // 尝试 JSON 解析（可能是工具调用等结构化事件）
           try {
             const parsed = JSON.parse(data)
-            const delta = parsed.choices?.[0]?.delta?.content || data
-            fullText += delta
-            onMessage?.({ delta, fullText })
+            if (parsed.type) {
+              onMessage?.({ event: currentEvent, ...parsed })
+              continue
+            }
+            const delta = parsed.choices?.[0]?.delta?.content
+            if (delta) {
+              fullText += delta
+              onMessage?.({ event: currentEvent, delta, fullText })
+              continue
+            }
           } catch {
-            // 纯文本chunk
-            fullText += data
-            onMessage?.({ delta: data, fullText })
+            // 纯文本 chunk
           }
+          fullText += data
+          onMessage?.({ event: currentEvent, delta: data, fullText })
         }
       }
 
