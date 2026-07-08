@@ -2,6 +2,8 @@ package com.cupk.module.ai.tool;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cupk.module.ai.dto.ToolResult;
+import com.cupk.module.announcement.dto.AnnouncementDTO;
+import com.cupk.module.announcement.dto.AnnouncementQueryDTO;
 import com.cupk.module.announcement.service.AnnouncementService;
 import com.cupk.module.banner.entity.Banner;
 import com.cupk.module.banner.service.BannerService;
@@ -9,8 +11,11 @@ import com.cupk.module.classes.entity.Class;
 import com.cupk.module.classes.service.ClassService;
 import com.cupk.module.course.entity.Course;
 import com.cupk.module.course.service.CourseService;
+import com.cupk.module.forum.dto.PostListQuery;
 import com.cupk.module.forum.service.ForumService;
+import com.cupk.module.homework.entity.Homework;
 import com.cupk.module.homework.service.HomeworkService;
+import com.cupk.module.oj.dto.ProblemCreateRequest;
 import com.cupk.module.message.service.MessageService;
 import com.cupk.module.oj.service.OjService;
 import com.cupk.module.role.entity.SysRole;
@@ -80,8 +85,12 @@ public class AiToolExecutor {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    private Integer currentUserId;
+
     public ToolResult execute(String toolName, Map<String, Object> args,
                               Integer userId, String roleName) {
+        this.currentUserId = userId;
+
         // Admin tools only for TEACHER
         if (!"TEACHER".equals(roleName) && !"navigate".equals(toolName)
                 && !"join_class".equals(toolName) && !"send_message".equals(toolName)
@@ -108,6 +117,19 @@ public class AiToolExecutor {
             case "update_banner" -> updateBanner(args);
             case "delete_banner" -> deleteBanner(args);
             case "toggle_banner" -> toggleBanner(args);
+            case "list_announcements" -> listAnnouncements(args);
+            case "create_announcement" -> createAnnouncement(args);
+            case "delete_announcement" -> deleteAnnouncement(args);
+            case "toggle_announcement_publish" -> toggleAnnouncementPublish(args);
+            case "list_homeworks" -> listHomeworks(args);
+            case "create_homework" -> createHomework(args);
+            case "delete_homework" -> deleteHomework(args);
+            case "list_oj_problems" -> listOjProblems(args);
+            case "create_oj_problem" -> createOjProblem(args);
+            case "delete_oj_problem" -> deleteOjProblem(args);
+            case "list_forum_posts" -> listForumPosts(args);
+            case "delete_forum_post" -> deleteForumPost(args);
+            case "toggle_forum_pin" -> toggleForumPin(args);
             default -> ToolResult.error(toolName, "工具 " + toolName + " 尚未实现");
         };
     }
@@ -524,6 +546,232 @@ public class AiToolExecutor {
         } catch (Exception e) {
             log.error("toggle_banner failed", e);
             return ToolResult.error("toggle_banner", e.getMessage());
+        }
+    }
+
+    // ==================== Announcement Management ====================
+
+    private ToolResult listAnnouncements(Map<String, Object> args) {
+        try {
+            var query = new AnnouncementQueryDTO();
+            if (args.get("keyword") != null) query.setTitle((String) args.get("keyword"));
+            query.setPageNo(1);
+            query.setPageSize(20);
+            var result = announcementService.pageForAdmin(query);
+            List<Map<String, Object>> list = result.getRecords().stream().map(a ->
+                    Map.<String, Object>of(
+                            "id", a.getId() != null ? a.getId() : 0,
+                            "title", a.getTitle() != null ? a.getTitle() : "",
+                            "status", a.getStatus() != null ? a.getStatus() : 0,
+                            "scope", a.getScope() != null ? a.getScope() : "ALL",
+                            "createTime", a.getCreateTime() != null ? a.getCreateTime().toString() : ""
+                    )
+            ).collect(Collectors.toList());
+            return ToolResult.success("list_announcements", "list",
+                    "共查询到 " + result.getTotal() + " 条公告", list);
+        } catch (Exception e) {
+            log.error("list_announcements failed", e);
+            return ToolResult.error("list_announcements", e.getMessage());
+        }
+    }
+
+    private ToolResult createAnnouncement(Map<String, Object> args) {
+        try {
+            var dto = new AnnouncementDTO();
+            dto.setTitle((String) args.get("title"));
+            dto.setContent((String) args.get("content"));
+            if (args.get("scope") != null) dto.setScope((String) args.get("scope"));
+            dto.setStatus(1);
+
+            var created = announcementService.create(dto);
+            return ToolResult.success("create_announcement", "create",
+                    "公告 " + created.getTitle() + " 已发布", Map.of("id", created.getId()));
+        } catch (Exception e) {
+            log.error("create_announcement failed", e);
+            return ToolResult.error("create_announcement", e.getMessage());
+        }
+    }
+
+    private ToolResult deleteAnnouncement(Map<String, Object> args) {
+        try {
+            Integer id = (Integer) args.get("announcementId");
+            var announcement = announcementService.getById(id);
+            announcementService.delete(id);
+            return ToolResult.success("delete_announcement", "delete",
+                    "公告 " + announcement.getTitle() + " 已删除", Map.of("id", id));
+        } catch (Exception e) {
+            log.error("delete_announcement failed", e);
+            return ToolResult.error("delete_announcement", e.getMessage());
+        }
+    }
+
+    private ToolResult toggleAnnouncementPublish(Map<String, Object> args) {
+        try {
+            Integer id = (Integer) args.get("announcementId");
+            Integer status = (Integer) args.get("status");
+            var updated = announcementService.togglePublish(id, status);
+            String statusText = status == 1 ? "已发布" : "已下架";
+            return ToolResult.success("toggle_announcement_publish", "toggle",
+                    "公告 " + updated.getTitle() + " " + statusText, Map.of("id", id, "status", status));
+        } catch (Exception e) {
+            log.error("toggle_announcement_publish failed", e);
+            return ToolResult.error("toggle_announcement_publish", e.getMessage());
+        }
+    }
+
+    // ==================== Homework Management ====================
+
+    private ToolResult listHomeworks(Map<String, Object> args) {
+        try {
+            List<Homework> homeworks = homeworkService.listByTeacher(currentUserId);
+            List<Map<String, Object>> list = homeworks.stream().map(h ->
+                    Map.<String, Object>of(
+                            "id", h.getId() != null ? h.getId() : 0,
+                            "title", h.getTitle() != null ? h.getTitle() : "",
+                            "classId", h.getClassId() != null ? h.getClassId() : 0,
+                            "deadline", h.getDeadline() != null ? h.getDeadline().toString() : "",
+                            "createdAt", h.getCreateTime() != null ? h.getCreateTime().toString() : ""
+                    )
+            ).collect(Collectors.toList());
+            return ToolResult.success("list_homeworks", "list",
+                    "共查询到 " + homeworks.size() + " 个作业", list);
+        } catch (Exception e) {
+            log.error("list_homeworks failed", e);
+            return ToolResult.error("list_homeworks", e.getMessage());
+        }
+    }
+
+    private ToolResult createHomework(Map<String, Object> args) {
+        try {
+            Homework hw = new Homework();
+            hw.setTitle((String) args.get("title"));
+            hw.setContent((String) args.get("content"));
+            hw.setClassId((Integer) args.get("classId"));
+            if (args.get("deadline") != null) {
+                hw.setDeadline(java.time.LocalDateTime.parse((String) args.get("deadline"),
+                        java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+            }
+            Homework created = homeworkService.create(hw);
+            return ToolResult.success("create_homework", "create",
+                    "作业 " + created.getTitle() + " 创建成功", Map.of("id", created.getId()));
+        } catch (Exception e) {
+            log.error("create_homework failed", e);
+            return ToolResult.error("create_homework", e.getMessage());
+        }
+    }
+
+    private ToolResult deleteHomework(Map<String, Object> args) {
+        try {
+            Integer id = (Integer) args.get("homeworkId");
+            homeworkService.delete(id);
+            return ToolResult.success("delete_homework", "delete",
+                    "作业已删除", Map.of("id", id));
+        } catch (Exception e) {
+            log.error("delete_homework failed", e);
+            return ToolResult.error("delete_homework", e.getMessage());
+        }
+    }
+
+    // ==================== OJ Problem Management ====================
+
+    private ToolResult listOjProblems(Map<String, Object> args) {
+        try {
+            var problems = ojService.listAll();
+            List<Map<String, Object>> list = problems.stream().limit(20).map(p ->
+                    Map.<String, Object>of(
+                            "id", p.getId() != null ? p.getId() : 0,
+                            "title", p.getTitle() != null ? p.getTitle() : "",
+                            "difficulty", p.getDifficulty() != null ? p.getDifficulty() : "",
+                            "isPublic", p.getIsPublic() != null ? p.getIsPublic() : 1
+                    )
+            ).collect(Collectors.toList());
+            return ToolResult.success("list_oj_problems", "list",
+                    "共查询到 " + problems.size() + " 个OJ题目", list);
+        } catch (Exception e) {
+            log.error("list_oj_problems failed", e);
+            return ToolResult.error("list_oj_problems", e.getMessage());
+        }
+    }
+
+    private ToolResult createOjProblem(Map<String, Object> args) {
+        try {
+            ProblemCreateRequest req = new ProblemCreateRequest();
+            req.setTitle((String) args.get("title"));
+            req.setDescription((String) args.get("description"));
+            req.setDifficulty((String) args.get("difficulty"));
+            if (args.get("inputDescription") != null) req.setInputDescription((String) args.get("inputDescription"));
+            if (args.get("outputDescription") != null) req.setOutputDescription((String) args.get("outputDescription"));
+            if (args.get("timeLimitMs") != null) req.setTimeLimitMs((Integer) args.get("timeLimitMs"));
+            if (args.get("memoryLimitKb") != null) req.setMemoryLimitKb((Integer) args.get("memoryLimitKb"));
+            req.setIsPublic(1);
+            req.setJudgeMode("EXACT");
+
+            var created = ojService.create(req, currentUserId);
+            return ToolResult.success("create_oj_problem", "create",
+                    "OJ题目 " + created.getTitle() + " 创建成功", Map.of("id", created.getId()));
+        } catch (Exception e) {
+            log.error("create_oj_problem failed", e);
+            return ToolResult.error("create_oj_problem", e.getMessage());
+        }
+    }
+
+    private ToolResult deleteOjProblem(Map<String, Object> args) {
+        try {
+            Integer id = (Integer) args.get("problemId");
+            ojService.delete(id);
+            return ToolResult.success("delete_oj_problem", "delete",
+                    "OJ题目已删除", Map.of("id", id));
+        } catch (Exception e) {
+            log.error("delete_oj_problem failed", e);
+            return ToolResult.error("delete_oj_problem", e.getMessage());
+        }
+    }
+
+    // ==================== Forum Management ====================
+
+    private ToolResult listForumPosts(Map<String, Object> args) {
+        try {
+            var query = new PostListQuery();
+            query.setPageNo(1);
+            query.setPageSize(20);
+            if (args.get("keyword") != null) query.setKeyword((String) args.get("keyword"));
+            var result = forumService.getPostList(query);
+
+            @SuppressWarnings("unchecked")
+            List<Object> records = (List<Object>) result.get("records");
+            long total = ((Number) result.get("total")).longValue();
+
+            return ToolResult.success("list_forum_posts", "list",
+                    "共查询到 " + total + " 个帖子", records != null ? records : List.of());
+        } catch (Exception e) {
+            log.error("list_forum_posts failed", e);
+            return ToolResult.error("list_forum_posts", e.getMessage());
+        }
+    }
+
+    private ToolResult deleteForumPost(Map<String, Object> args) {
+        try {
+            Long postId = ((Number) args.get("postId")).longValue();
+            forumService.deletePost(postId);
+            return ToolResult.success("delete_forum_post", "delete",
+                    "帖子已删除", Map.of("id", postId));
+        } catch (Exception e) {
+            log.error("delete_forum_post failed", e);
+            return ToolResult.error("delete_forum_post", e.getMessage());
+        }
+    }
+
+    private ToolResult toggleForumPin(Map<String, Object> args) {
+        try {
+            Long postId = ((Number) args.get("postId")).longValue();
+            var updated = forumService.togglePin(postId);
+            String statusText = Boolean.TRUE.equals(updated.getIsPinned()) ? "已置顶" : "已取消置顶";
+            return ToolResult.success("toggle_forum_pin", "toggle",
+                    "帖子 " + updated.getTitle() + " " + statusText,
+                    Map.of("id", postId, "isPinned", updated.getIsPinned()));
+        } catch (Exception e) {
+            log.error("toggle_forum_pin failed", e);
+            return ToolResult.error("toggle_forum_pin", e.getMessage());
         }
     }
 }

@@ -360,6 +360,230 @@ public final class AiToolDefinitions {
               }
             }""";
 
+    // ==================== Announcement Management (admin) ====================
+
+    public static final String LIST_ANNOUNCEMENTS = """
+            {
+              "type": "function",
+              "function": {
+                "name": "list_announcements",
+                "description": "查询公告列表。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "keyword": {"type": "string", "description": "按标题模糊搜索"}
+                  },
+                  "required": []
+                }
+              }
+            }""";
+
+    public static final String CREATE_ANNOUNCEMENT = """
+            {
+              "type": "function",
+              "function": {
+                "name": "create_announcement",
+                "description": "创建新公告。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "title": {"type": "string", "description": "公告标题"},
+                    "content": {"type": "string", "description": "公告内容"},
+                    "scope": {"type": "string", "description": "可见范围：ALL=全校，CLASS=指定班级"}
+                  },
+                  "required": ["title", "content"]
+                }
+              }
+            }""";
+
+    public static final String DELETE_ANNOUNCEMENT = """
+            {
+              "type": "function",
+              "function": {
+                "name": "delete_announcement",
+                "description": "删除指定公告。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "announcementId": {"type": "integer", "description": "公告ID"}
+                  },
+                  "required": ["announcementId"]
+                }
+              }
+            }""";
+
+    public static final String TOGGLE_ANNOUNCEMENT_PUBLISH = """
+            {
+              "type": "function",
+              "function": {
+                "name": "toggle_announcement_publish",
+                "description": "发布或下架指定公告。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "announcementId": {"type": "integer", "description": "公告ID"},
+                    "status": {"type": "integer", "description": "1=发布，0=下架"}
+                  },
+                  "required": ["announcementId", "status"]
+                }
+              }
+            }""";
+
+    // ==================== Homework Management (admin) ====================
+
+    public static final String LIST_HOMEWORKS = """
+            {
+              "type": "function",
+              "function": {
+                "name": "list_homeworks",
+                "description": "查询当前教师创建的作业列表。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {},
+                  "required": []
+                }
+              }
+            }""";
+
+    public static final String CREATE_HOMEWORK = """
+            {
+              "type": "function",
+              "function": {
+                "name": "create_homework",
+                "description": "创建新作业。需要指定班级和截止时间。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "title": {"type": "string", "description": "作业标题"},
+                    "content": {"type": "string", "description": "作业内容/要求"},
+                    "classId": {"type": "integer", "description": "目标班级ID"},
+                    "deadline": {"type": "string", "description": "截止时间，格式：YYYY-MM-DD HH:mm"}
+                  },
+                  "required": ["title", "content", "classId"]
+                }
+              }
+            }""";
+
+    public static final String DELETE_HOMEWORK = """
+            {
+              "type": "function",
+              "function": {
+                "name": "delete_homework",
+                "description": "删除指定作业。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "homeworkId": {"type": "integer", "description": "作业ID"}
+                  },
+                  "required": ["homeworkId"]
+                }
+              }
+            }""";
+
+    // ==================== OJ Problem Management (admin) ====================
+
+    public static final String LIST_OJ_PROBLEMS = """
+            {
+              "type": "function",
+              "function": {
+                "name": "list_oj_problems",
+                "description": "查询OJ编程题目列表。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {},
+                  "required": []
+                }
+              }
+            }""";
+
+    public static final String CREATE_OJ_PROBLEM = """
+            {
+              "type": "function",
+              "function": {
+                "name": "create_oj_problem",
+                "description": "创建新的OJ编程题目。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "title": {"type": "string", "description": "题目标题"},
+                    "description": {"type": "string", "description": "题目描述"},
+                    "difficulty": {"type": "string", "description": "难度：easy/medium/hard"},
+                    "inputDescription": {"type": "string", "description": "输入说明"},
+                    "outputDescription": {"type": "string", "description": "输出说明"},
+                    "timeLimitMs": {"type": "integer", "description": "时间限制（毫秒）"},
+                    "memoryLimitKb": {"type": "integer", "description": "内存限制（KB）"}
+                  },
+                  "required": ["title", "description", "difficulty"]
+                }
+              }
+            }""";
+
+    public static final String DELETE_OJ_PROBLEM = """
+            {
+              "type": "function",
+              "function": {
+                "name": "delete_oj_problem",
+                "description": "删除指定OJ题目。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "problemId": {"type": "integer", "description": "题目ID"}
+                  },
+                  "required": ["problemId"]
+                }
+              }
+            }""";
+
+    // ==================== Forum Management (admin) ====================
+
+    public static final String LIST_FORUM_POSTS = """
+            {
+              "type": "function",
+              "function": {
+                "name": "list_forum_posts",
+                "description": "查询论坛帖子列表。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "keyword": {"type": "string", "description": "按标题模糊搜索"}
+                  },
+                  "required": []
+                }
+              }
+            }""";
+
+    public static final String DELETE_FORUM_POST = """
+            {
+              "type": "function",
+              "function": {
+                "name": "delete_forum_post",
+                "description": "删除指定论坛帖子。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "postId": {"type": "integer", "description": "帖子ID"}
+                  },
+                  "required": ["postId"]
+                }
+              }
+            }""";
+
+    public static final String TOGGLE_FORUM_PIN = """
+            {
+              "type": "function",
+              "function": {
+                "name": "toggle_forum_pin",
+                "description": "置顶或取消置顶指定帖子。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "postId": {"type": "integer", "description": "帖子ID"}
+                  },
+                  "required": ["postId"]
+                }
+              }
+            }""";
+
     // ==================== Student Tools ====================
 
 
@@ -388,6 +612,19 @@ public final class AiToolDefinitions {
         REGISTRY.put("update_banner", UPDATE_BANNER);
         REGISTRY.put("delete_banner", DELETE_BANNER);
         REGISTRY.put("toggle_banner", TOGGLE_BANNER);
+        REGISTRY.put("list_announcements", LIST_ANNOUNCEMENTS);
+        REGISTRY.put("create_announcement", CREATE_ANNOUNCEMENT);
+        REGISTRY.put("delete_announcement", DELETE_ANNOUNCEMENT);
+        REGISTRY.put("toggle_announcement_publish", TOGGLE_ANNOUNCEMENT_PUBLISH);
+        REGISTRY.put("list_homeworks", LIST_HOMEWORKS);
+        REGISTRY.put("create_homework", CREATE_HOMEWORK);
+        REGISTRY.put("delete_homework", DELETE_HOMEWORK);
+        REGISTRY.put("list_oj_problems", LIST_OJ_PROBLEMS);
+        REGISTRY.put("create_oj_problem", CREATE_OJ_PROBLEM);
+        REGISTRY.put("delete_oj_problem", DELETE_OJ_PROBLEM);
+        REGISTRY.put("list_forum_posts", LIST_FORUM_POSTS);
+        REGISTRY.put("delete_forum_post", DELETE_FORUM_POST);
+        REGISTRY.put("toggle_forum_pin", TOGGLE_FORUM_PIN);
     }
 
     public static String getJson(String toolName) {
@@ -405,5 +642,9 @@ public final class AiToolDefinitions {
             "list_courses", "create_course", "update_course", "delete_course", "toggle_course",
             "list_classes", "create_class", "delete_class",
             "add_student_to_class", "remove_student_from_class",
-            "list_banners", "create_banner", "update_banner", "delete_banner", "toggle_banner"));
+            "list_banners", "create_banner", "update_banner", "delete_banner", "toggle_banner",
+            "list_announcements", "create_announcement", "delete_announcement", "toggle_announcement_publish",
+            "list_homeworks", "create_homework", "delete_homework",
+            "list_oj_problems", "create_oj_problem", "delete_oj_problem",
+            "list_forum_posts", "delete_forum_post", "toggle_forum_pin"));
 }
