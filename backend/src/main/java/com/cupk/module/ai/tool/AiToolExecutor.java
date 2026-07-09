@@ -139,6 +139,7 @@ public class AiToolExecutor {
             case "join_class" -> joinClass(args);
             case "send_message" -> sendMessage(args);
             case "analyze_learning" -> analyzeLearning(args);
+            case "navigate" -> navigate(args);
             default -> ToolResult.error(toolName, "工具 " + toolName + " 尚未实现");
         };
     }
@@ -656,6 +657,7 @@ public class AiToolExecutor {
             hw.setTitle((String) args.get("title"));
             hw.setContent((String) args.get("content"));
             hw.setClassId((Integer) args.get("classId"));
+            hw.setTeacherId(this.currentUserId);
             if (args.get("deadline") != null) {
                 hw.setDeadline(java.time.LocalDateTime.parse((String) args.get("deadline"),
                         java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
@@ -891,5 +893,14 @@ public class AiToolExecutor {
             log.error("analyze_learning failed", e);
             return ToolResult.error("analyze_learning", e.getMessage());
         }
+    }
+
+    private ToolResult navigate(Map<String, Object> args) {
+        String path = (String) args.get("path");
+        if (path == null) {
+            return ToolResult.error("navigate", "缺少 path 参数");
+        }
+        return ToolResult.success("navigate", "navigate", "跳转到 " + path,
+                Map.of("path", path));
     }
 }
