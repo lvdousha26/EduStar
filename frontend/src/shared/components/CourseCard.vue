@@ -6,6 +6,7 @@ defineProps({
   rating: { type: Number, default: 4.5 },
   tags: { type: Array, default: () => [] },
   coverColor: { type: String, default: '#409eff' },
+  coverImage: { type: String, default: null },
   compact: { type: Boolean, default: false },
 })
 
@@ -14,8 +15,9 @@ const emit = defineEmits(['click'])
 
 <template>
   <div :class="['glass-card course-card', { compact }]" @click="emit('click')">
-    <div class="card-cover" :style="{ background: coverColor }">
-      <el-icon :size="36" color="rgba(255,255,255,0.8)"><Reading /></el-icon>
+    <div class="card-cover" :style="coverImage ? {} : { background: coverColor }">
+      <img v-if="coverImage" :src="coverImage" class="cover-img" />
+      <el-icon v-else :size="36" color="rgba(255,255,255,0.8)"><Reading /></el-icon>
     </div>
     <div class="card-info">
       <h4 class="card-title">{{ title }}</h4>
@@ -57,6 +59,25 @@ const emit = defineEmits(['click'])
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-card) var(--radius-card) 0 0;
+  overflow: hidden;
+}
+
+.cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.frost-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.25);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.card-cover {
+  position: relative;
 }
 
 .compact .card-cover {
@@ -65,6 +86,8 @@ const emit = defineEmits(['click'])
 
 .card-info {
   padding: 14px 16px;
+  background: #fff;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
 
 .card-title {

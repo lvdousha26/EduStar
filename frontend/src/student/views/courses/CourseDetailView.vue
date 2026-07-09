@@ -101,8 +101,9 @@ onMounted(fetchCourseDetail)
     <template v-if="course">
       <!-- 课程头部信息 -->
       <div class="course-hero glass-card">
-        <div class="hero-cover" :style="{ background: getCoverColor(course.id) }">
-          <el-icon :size="56" color="rgba(255,255,255,0.7)"><Reading /></el-icon>
+        <div class="hero-cover" :style="course.coverImage ? {} : { background: getCoverColor(course.id) }">
+          <img v-if="course.coverImage" :src="course.coverImage" class="hero-cover-img" />
+          <el-icon v-else :size="56" color="rgba(255,255,255,0.7)"><Reading /></el-icon>
         </div>
         <div class="hero-info">
           <h1 class="hero-title">{{ course.name }}</h1>
@@ -246,6 +247,27 @@ onMounted(fetchCourseDetail)
   width: 220px;
   min-height: 180px;
   display: flex;
+  overflow: hidden;
+}
+
+.hero-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  top: 0; left: 0;
+}
+
+.hero-frost {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.25);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.hero-cover {
+  position: relative;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;

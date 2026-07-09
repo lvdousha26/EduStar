@@ -30,6 +30,19 @@ const formRules = {
   name: [{ required: true, message: '请输入课程名称', trigger: 'blur' }],
   teacherId: [{ required: true, message: '请选择授课教师', trigger: 'change' }]
 }
+const coverUploading = ref(false)
+
+async function handleCoverUpload(file) {
+  coverUploading.value = true
+  const formData = new FormData()
+  formData.append('file', file.raw)
+  try {
+    const res = await request.post('/admin/courses/upload', formData)
+    form.coverImage = res.data
+    ElMessage.success('封面上传成功')
+  } catch { ElMessage.error('上传失败') }
+  finally { coverUploading.value = false }
+}
 
 // ---------- 章节弹窗 ----------
 const chapterDialog = ref(false)
@@ -323,6 +336,20 @@ onMounted(() => { fetchCourses(); fetchTeachers() })
         </el-form-item>
         <el-form-item label="课程介绍">
           <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入课程介绍" maxlength="500" show-word-limit />
+        </el-form-item>
+        <el-form-item label="课程封面">
+          <div style="display: flex; gap: 12px; align-items: flex-start;">
+            <div>
+              <el-upload :auto-upload="false" :show-file-list="false"
+                accept="image/*" :on-change="handleCoverUpload" :disabled="coverUploading">
+                <el-button :loading="coverUploading" size="small">
+                  {{ coverUploading ? '上传中...' : '上传封面' }}
+                </el-button>
+              </el-upload>
+            </div>
+            <img v-if="form.coverImage" :src="form.coverImage"
+              style="width: 120px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid #eee;" />
+          </div>
         </el-form-item>
         <el-form-item label="上架状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="上架" inactive-text="下架" />

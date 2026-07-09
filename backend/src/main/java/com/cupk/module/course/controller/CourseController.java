@@ -178,7 +178,7 @@ public class CourseController {
             file.transferTo(dest);
             String url = "/uploads/" + relativeDir + "/" + savedName;
             log.info("课程封面上传成功: {}", url);
-            return Result.success(url);
+            return Result.success("上传成功", url);
         } catch (IOException e) {
             log.error("课程封面上传失败", e);
             return Result.error(ErrorCode.FILE_UPLOAD_FAILED);

@@ -74,6 +74,7 @@ function mapCourses(apiCourses) {
     rating: c.rating || 4.5,
     tags: (c.tags || '').split(',').filter(Boolean),
     coverColor: colorPool[i % colorPool.length],
+    coverImage: c.coverImage || null,
   }))
 }
 

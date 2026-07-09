@@ -88,8 +88,9 @@ onMounted(() => {
     <div v-loading="loading" class="courses-grid">
       <div v-for="course in courses" :key="course.id" class="course-card glass-card"
         @click="goToDetail(course.id)">
-        <div class="card-cover" :style="{ background: getCoverColor(course.id) }">
-          <el-icon :size="40" color="rgba(255,255,255,0.75)"><Reading /></el-icon>
+        <div class="card-cover" :style="course.coverImage ? {} : { background: getCoverColor(course.id) }">
+          <img v-if="course.coverImage" :src="course.coverImage" class="cover-img" />
+          <el-icon v-else :size="40" color="rgba(255,255,255,0.75)"><Reading /></el-icon>
         </div>
         <div class="card-body">
           <h4 class="card-title">{{ course.name }}</h4>
@@ -181,14 +182,31 @@ onMounted(() => {
 }
 
 .card-cover {
+  position: relative;
   height: 140px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 14px 14px 0 0;
+  overflow: hidden;
+}
+
+.cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.frost-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.25);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .card-body {
+  background: #fff;
   padding: 16px 18px;
   flex: 1;
 }
