@@ -35,6 +35,8 @@ DROP TABLE IF EXISTS scene_file;
 DROP TABLE IF EXISTS user_role;
 DROP TABLE IF EXISTS user;
 DROP TABLE IF EXISTS sys_role;
+DROP TABLE IF EXISTS user_favorite;
+DROP TABLE IF EXISTS user_view_history;
 
 -- ============================================================
 -- 基础表
@@ -523,3 +525,28 @@ CREATE TABLE user_class (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='学生班级关联表';
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- ============================================================
+-- 收藏与浏览表
+-- ============================================================
+CREATE TABLE user_favorite (
+    id          BIGINT         AUTO_INCREMENT PRIMARY KEY COMMENT 'ID',
+    user_id     INT NOT NULL   COMMENT '用户ID',
+    target_type VARCHAR(16) NOT NULL COMMENT '目标类型',
+    target_id   BIGINT NOT NULL COMMENT '目标ID',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    UNIQUE KEY uk_user_favorite (user_id, target_type, target_id),
+    INDEX idx_user_favorite_target (target_type, target_id),
+    INDEX idx_user_favorite_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户收藏表';
+
+CREATE TABLE user_view_history (
+    id          BIGINT         AUTO_INCREMENT PRIMARY KEY COMMENT 'ID',
+    user_id     INT NOT NULL   COMMENT '用户ID',
+    target_type VARCHAR(16) NOT NULL COMMENT '目标类型',
+    target_id   BIGINT NOT NULL COMMENT '目标ID',
+    view_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '浏览时间',
+    INDEX idx_user_view_target (target_type, target_id),
+    INDEX idx_user_view_user_time (user_id, view_time),
+    INDEX idx_user_view_dedupe (user_id, target_type, target_id, view_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户浏览记录表';
