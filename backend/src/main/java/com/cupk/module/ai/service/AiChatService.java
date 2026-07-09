@@ -306,6 +306,17 @@ public class AiChatService {
                 if (tr.getData() != null) sseEvent.put("data", tr.getData());
                 emitter.send(SseEmitter.event().name("tool_result").data(objectMapper.writeValueAsString(sseEvent)));
 
+                // Navigate: send dedicated SSE event for frontend routing
+                if ("navigate".equals(ptc.name) && tr.isSuccess() && tr.getData() != null) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> data = (Map<String, Object>) tr.getData();
+                    Map<String, Object> navEvent = new LinkedHashMap<>();
+                    navEvent.put("type", "navigate");
+                    navEvent.put("path", data.get("path"));
+                    emitter.send(SseEmitter.event().name("navigate")
+                            .data(objectMapper.writeValueAsString(navEvent)));
+                }
+
                 toolResults.add(tr);
             } catch (Exception e) {
                 log.error("Tool execution failed: {}", ptc.name, e);
