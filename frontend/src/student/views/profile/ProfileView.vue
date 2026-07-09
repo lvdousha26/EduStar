@@ -362,6 +362,20 @@ const playlist = [
     cover: '/music/zhugu-fly-cover.jpg',
     src: '/music/zhugu-fly.mp3',
   },
+  {
+    id: 2,
+    title: 'From The Start',
+    artist: 'Laufey & Spencer Stewart',
+    cover: '/music/5bfa842eb9da689faebfadf1787cad09.png',
+    src: '/music/From The Start-Laufey&Spencer Stewart.mp3',
+  },
+  {
+    id: 3,
+    title: 'Gymnopedie No.1',
+    artist: 'Erik Satie',
+    cover: '/music/6d03c42cb7afbfe66aacedbf57e44ebf.png',
+    src: '/music/Gymnopedie No.1-Erik Satie.mp3',
+  },
 ]
 </script>
 
