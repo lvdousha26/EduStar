@@ -84,8 +84,7 @@ public class OjController {
 
     @GetMapping("/admin/oj/problems")
     public Result<List<OjProblem>> adminListProblems() {
-        CurrentUserInfo user = CurrentUserInfoHolder.get();
-        return Result.success(ojService.listByTeacher(user.getUserId()));
+        return Result.success(ojService.listAll());
     }
 
     @GetMapping("/admin/oj/problems/{id}")
