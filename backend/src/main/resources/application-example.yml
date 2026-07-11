@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: edu-star-backend
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  datasource:
+    url: ${backend.datasource.url:jdbc:mysql://localhost:3306/edu_star?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false}
+    username: ${backend.datasource.username:your-database-username}
+    password: ${backend.datasource.password:your-database-password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${backend.redis.host:localhost}
+      port: ${backend.redis.port:6379}
+      password: ${backend.redis.password:}
+      database: ${backend.redis.database:0}
+      timeout: 3s
+  mail:
+    host: smtp.qq.com
+    port: 587
+    username: your-qq-email@qq.com
+    password: your-qq-auth-code
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+app:
+  jwt:
+    secret: ${backend.sha256.secret:your-sha256-secret}
+    expire-minutes: 120
+    refresh-expire-days: 7
+  verify-code:
+    expire-minutes: 5
+    retry-after-seconds: 60
+  deepseek:
+    api-key: your-deepseek-api-key-here
+    api-url: https://api.deepseek.com/v1/chat/completions
+    model: deepseek-chat
