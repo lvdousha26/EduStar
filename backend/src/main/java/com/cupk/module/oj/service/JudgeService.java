@@ -170,7 +170,7 @@ public class JudgeService {
             Path inputFile = dir.resolve("input.txt");
             Files.writeString(inputFile, tc.getInputData());
             Path expectedFile = dir.resolve("expected.txt");
-            Files.writeString(expectedFile, tc.getExpectedOutput());
+            Files.writeString(expectedFile, tc.getExpectedOutput() != null ? tc.getExpectedOutput() : "");
 
             // 用户程序经沙箱执行，SPDocker模式下output已写入 output.txt
             SandboxResult result = sandboxService.execute(dir, "Main", inputFile, timeLimitMs, memoryLimitKb);
@@ -189,7 +189,7 @@ public class JudgeService {
             // 确保output.txt存在（ProcessBuilder回退时需手动写出）
             Path outputFile = dir.resolve("output.txt");
             if (!Files.exists(outputFile) || Files.size(outputFile) == 0) {
-                Files.writeString(outputFile, result.getStdout());
+                Files.writeString(outputFile, result.getStdout() != null ? result.getStdout() : "");
             }
 
             int spjExit;
@@ -246,13 +246,16 @@ public class JudgeService {
                 return tpr;
             }
 
-            String userOutput = result.getStdout().trim();
-            String expected = tc.getExpectedOutput().trim();
+            String userOutput = result.getStdout() != null ? result.getStdout().trim() : "";
+            String expected = tc.getExpectedOutput() != null ? tc.getExpectedOutput().trim() : "";
+
+            log.debug("TestCase {}: userOutput='{}' vs expected='{}'", tc.getId(), userOutput, expected);
 
             if (userOutput.equals(expected)) {
                 tpr.status = "AC";
             } else {
                 tpr.status = "WA";
+                tpr.errorMsg = "WA: expected='" + expected + "', actual='" + userOutput + "'";
             }
 
         } catch (Exception e) {
