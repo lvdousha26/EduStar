@@ -268,12 +268,12 @@ function formatTime(time) {
 
 function statusLabel(s) {
   const map = { AC: '通过', WA: '答案错误', TLE: '超时', MLE: '内存超限', RE: '运行错误', CE: '编译错误',
-    PENDING: '等待', COMPILING: '编译中', JUDGING: '判题中' }
+    PENDING: '等待', COMPILING: '编译中', JUDGING: '判题中', SystemError: '系统错误' }
   return map[s] || s
 }
 
 function statusTagType(s) {
-  return s === 'AC' ? 'success' : s === 'CE' ? 'info' : s === 'WA' || s === 'RE' ? 'danger' : 'warning'
+  return s === 'AC' ? 'success' : s === 'CE' ? 'info' : s === 'WA' || s === 'RE' || s === 'SystemError' ? 'danger' : 'warning'
 }
 
 function filteredProblems() {

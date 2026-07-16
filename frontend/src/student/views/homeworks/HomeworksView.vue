@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '@/shared/utils/request'
 
@@ -109,8 +110,15 @@ function getStatusTag(homework) {
   return { text: '待提交', type: 'warning' }
 }
 
-onMounted(() => {
-  fetchItems()
+const route = useRoute()
+
+onMounted(async () => {
+  await fetchItems()
+  const openId = route.query.open
+  if (openId) {
+    const hw = items.value.find(h => String(h.id) === String(openId))
+    if (hw) openDetail(hw)
+  }
 })
 </script>
 

@@ -45,6 +45,7 @@ const statusLabel = {
   MLE: 'Memory Limit Exceeded',
   RE: 'Runtime Error',
   CE: 'Compile Error',
+  SystemError: '系统错误',
 }
 
 const statusTagType = {
@@ -57,6 +58,7 @@ const statusTagType = {
   MLE: 'warning',
   RE: 'danger',
   CE: 'danger',
+  SystemError: 'danger',
 }
 
 const judgeDetails = ref([])
@@ -290,7 +292,7 @@ onUnmounted(() => {
             :closable="false"
             show-icon
           >
-            <template v-if="submission.status === 'CE'" #default>
+            <template v-if="submission.status === 'CE' || submission.status === 'SystemError'" #default>
               <pre class="compile-error">{{ submission.compileError }}</pre>
             </template>
             <template v-else-if="submission.status !== 'PENDING' && submission.status !== 'COMPILING' && submission.status !== 'JUDGING'" #default>
