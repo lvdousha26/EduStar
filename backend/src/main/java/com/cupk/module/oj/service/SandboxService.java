@@ -170,7 +170,7 @@ public class SandboxService {
             ProcessBuilder pb = new ProcessBuilder("./" + exeName);
             pb.directory(workDir.toFile());
             pb.redirectInput(inputFile.toFile());
-            pb.redirectErrorStream(false);
+            pb.redirectErrorStream(true);
 
             long start = System.currentTimeMillis();
             Process p = pb.start();
@@ -195,8 +195,12 @@ public class SandboxService {
                 return result;
             }
 
-            result.setExitCode(p.exitValue());
+            int exitCode = p.exitValue();
+            result.setExitCode(exitCode);
             result.setStdout(stdout.toString());
+            if (exitCode != 0) {
+                result.setErrorMsg("进程异常退出，退出码: " + exitCode + "，输出: " + stdout.toString().trim());
+            }
 
         } catch (Exception e) {
             result.setStatus("RE");

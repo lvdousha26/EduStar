@@ -91,11 +91,8 @@ public class AiToolExecutor {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    private Integer currentUserId;
-
     public ToolResult execute(String toolName, Map<String, Object> args,
                               Integer userId, String roleName) {
-        this.currentUserId = userId;
 
         // Admin tools only for TEACHER
         if (!"TEACHER".equals(roleName) && !"navigate".equals(toolName)
@@ -127,18 +124,18 @@ public class AiToolExecutor {
             case "create_announcement" -> createAnnouncement(args);
             case "delete_announcement" -> deleteAnnouncement(args);
             case "toggle_announcement_publish" -> toggleAnnouncementPublish(args);
-            case "list_homeworks" -> listHomeworks(args);
-            case "create_homework" -> createHomework(args);
+            case "list_homeworks" -> listHomeworks(userId);
+            case "create_homework" -> createHomework(args, userId);
             case "delete_homework" -> deleteHomework(args);
             case "list_oj_problems" -> listOjProblems(args);
-            case "create_oj_problem" -> createOjProblem(args);
+            case "create_oj_problem" -> createOjProblem(args, userId);
             case "delete_oj_problem" -> deleteOjProblem(args);
             case "list_forum_posts" -> listForumPosts(args);
             case "delete_forum_post" -> deleteForumPost(args);
             case "toggle_forum_pin" -> toggleForumPin(args);
-            case "join_class" -> joinClass(args);
-            case "send_message" -> sendMessage(args);
-            case "analyze_learning" -> analyzeLearning(args);
+            case "join_class" -> joinClass(args, userId);
+            case "send_message" -> sendMessage(args, userId);
+            case "analyze_learning" -> analyzeLearning(args, userId);
             case "navigate" -> navigate(args);
             default -> ToolResult.error(toolName, "工具 " + toolName + " 尚未实现");
         };
@@ -440,7 +437,6 @@ public class AiToolExecutor {
             Integer classId = (Integer) args.get("classId");
             Integer studentId = (Integer) args.get("userId");
 
-            classService.detail(classId);
             Class c = classService.detail(classId);
             classService.addStudent(classId, studentId);
 
@@ -631,9 +627,9 @@ public class AiToolExecutor {
 
     // ==================== Homework Management ====================
 
-    private ToolResult listHomeworks(Map<String, Object> args) {
+    private ToolResult listHomeworks(Integer userId) {
         try {
-            List<Homework> homeworks = homeworkService.listByTeacher(currentUserId);
+            List<Homework> homeworks = homeworkService.listByTeacher(userId);
             List<Map<String, Object>> list = homeworks.stream().map(h ->
                     Map.<String, Object>of(
                             "id", h.getId() != null ? h.getId() : 0,
@@ -651,13 +647,13 @@ public class AiToolExecutor {
         }
     }
 
-    private ToolResult createHomework(Map<String, Object> args) {
+    private ToolResult createHomework(Map<String, Object> args, Integer userId) {
         try {
             Homework hw = new Homework();
             hw.setTitle((String) args.get("title"));
             hw.setContent((String) args.get("content"));
             hw.setClassId((Integer) args.get("classId"));
-            hw.setTeacherId(this.currentUserId);
+            hw.setTeacherId(userId);
             if (args.get("deadline") != null) {
                 hw.setDeadline(java.time.LocalDateTime.parse((String) args.get("deadline"),
                         java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
@@ -704,7 +700,7 @@ public class AiToolExecutor {
         }
     }
 
-    private ToolResult createOjProblem(Map<String, Object> args) {
+    private ToolResult createOjProblem(Map<String, Object> args, Integer userId) {
         try {
             ProblemCreateRequest req = new ProblemCreateRequest();
             req.setTitle((String) args.get("title"));
@@ -717,7 +713,7 @@ public class AiToolExecutor {
             req.setIsPublic(1);
             req.setJudgeMode("EXACT");
 
-            var created = ojService.create(req, currentUserId);
+            var created = ojService.create(req, userId);
             return ToolResult.success("create_oj_problem", "create",
                     "OJ题目 " + created.getTitle() + " 创建成功", Map.of("id", created.getId()));
         } catch (Exception e) {
@@ -762,7 +758,11 @@ public class AiToolExecutor {
 
     private ToolResult deleteForumPost(Map<String, Object> args) {
         try {
-            Long postId = ((Number) args.get("postId")).longValue();
+            Object postIdObj = args.get("postId");
+            if (postIdObj == null) {
+                return ToolResult.error("delete_forum_post", "请指定要删除的帖子ID");
+            }
+            Long postId = ((Number) postIdObj).longValue();
             forumService.deletePost(postId);
             return ToolResult.success("delete_forum_post", "delete",
                     "帖子已删除", Map.of("id", postId));
@@ -774,7 +774,11 @@ public class AiToolExecutor {
 
     private ToolResult toggleForumPin(Map<String, Object> args) {
         try {
-            Long postId = ((Number) args.get("postId")).longValue();
+            Object postIdObj = args.get("postId");
+            if (postIdObj == null) {
+                return ToolResult.error("toggle_forum_pin", "请指定要操作的帖子ID");
+            }
+            Long postId = ((Number) postIdObj).longValue();
             var updated = forumService.togglePin(postId);
             String statusText = Boolean.TRUE.equals(updated.getIsPinned()) ? "已置顶" : "已取消置顶";
             return ToolResult.success("toggle_forum_pin", "toggle",
@@ -788,10 +792,10 @@ public class AiToolExecutor {
 
     // ==================== Student Tools ====================
 
-    private ToolResult joinClass(Map<String, Object> args) {
+    private ToolResult joinClass(Map<String, Object> args, Integer userId) {
         try {
             String inviteCode = (String) args.get("inviteCode");
-            Class joined = classService.joinByInviteCode(currentUserId, inviteCode);
+            Class joined = classService.joinByInviteCode(userId, inviteCode);
             return ToolResult.success("join_class", "create",
                     "已成功加入班级 " + joined.getClassName() + "，授课教师：" + joined.getTeacherName(),
                     Map.of("classId", joined.getId(), "className", joined.getClassName()));
@@ -801,7 +805,7 @@ public class AiToolExecutor {
         }
     }
 
-    private ToolResult sendMessage(Map<String, Object> args) {
+    private ToolResult sendMessage(Map<String, Object> args, Integer userId) {
         try {
             Integer receiverId = (Integer) args.get("receiverId");
             String content = (String) args.get("content");
@@ -812,7 +816,7 @@ public class AiToolExecutor {
             }
 
             PrivateMessage msg = new PrivateMessage();
-            msg.setSenderId(currentUserId);
+            msg.setSenderId(userId);
             msg.setReceiverId(receiverId);
             msg.setContent(content);
             msg.setIsRead(0);
@@ -827,26 +831,26 @@ public class AiToolExecutor {
         }
     }
 
-    private ToolResult analyzeLearning(Map<String, Object> args) {
+    private ToolResult analyzeLearning(Map<String, Object> args, Integer userId) {
         try {
             Map<String, Object> data = new HashMap<>();
 
             // Learning stats
             Integer passedLevels = jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM user_level_progress WHERE user_id = ? AND is_completed = 1",
-                    Integer.class, currentUserId);
+                    Integer.class, userId);
             Integer completedHomeworks = jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM homework_submission WHERE student_id = ?",
-                    Integer.class, currentUserId);
+                    Integer.class, userId);
             Integer forumPosts = jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM forum_post WHERE author_id = ? AND is_deleted = 0",
-                    Integer.class, currentUserId);
+                    Integer.class, userId);
             Integer ojSubmissions = jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM oj_submission WHERE student_id = ?",
-                    Integer.class, currentUserId);
+                    Integer.class, userId);
             Integer aiMessages = jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM ai_chat_message m JOIN ai_chat_session s ON m.session_id = s.id WHERE s.user_id = ? AND m.role = 'user'",
-                    Integer.class, currentUserId);
+                    Integer.class, userId);
 
             data.put("passedLevels", passedLevels != null ? passedLevels : 0);
             data.put("completedHomeworks", completedHomeworks != null ? completedHomeworks : 0);
@@ -874,7 +878,7 @@ public class AiToolExecutor {
                     " FROM homework_submission WHERE student_id = ? AND submit_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)" +
                     " GROUP BY DATE(submit_time)" +
                     ") t GROUP BY activity_date ORDER BY activity_date",
-                    new Object[]{currentUserId, currentUserId, currentUserId, currentUserId},
+                    new Object[]{userId, userId, userId, userId},
                     (rs, rowNum) -> Map.<String, Object>of(
                             "date", rs.getDate("activity_date").toString(),
                             "minutes", rs.getInt("minutes")

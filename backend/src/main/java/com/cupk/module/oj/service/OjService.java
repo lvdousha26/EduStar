@@ -12,12 +12,14 @@ import com.cupk.module.oj.mapper.OjTestCaseMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OjService {
@@ -205,8 +207,11 @@ public class OjService {
 
             List<OjTestCase> testCases = testCaseMapper.findByProblemId(problem.getId());
             if (testCases.isEmpty()) {
-                submission.setStatus("AC");
+                submission.setStatus("SystemError");
+                submission.setCompileError("该题目未配置测试用例，无法判题");
                 submissionMapper.updateResult(submission);
+                log.warn("OJ problem {} has no test cases, submission {} marked as SystemError",
+                        problem.getId(), submission.getId());
                 return;
             }
 

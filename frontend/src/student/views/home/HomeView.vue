@@ -127,7 +127,13 @@ async function fetchTrendCourses() {
   try {
     const keyword = trendKeywordMap[activeTrendTab.value] || activeTrendTab.value
     const res = await request.get('/courses', { params: { keyword } })
-    trendCourses.value = mapCourses(res.data || []).slice(0, 3)
+    let courses = mapCourses(res.data || [])
+    // 关键词搜索无结果时回退到热门课程
+    if (courses.length === 0) {
+      const fallback = await request.get('/courses', { params: { sort: 'popular', pageSize: 3 } })
+      courses = mapCourses(fallback.data || [])
+    }
+    trendCourses.value = courses.slice(0, 3)
   } catch {
     trendCourses.value = []
   } finally {
@@ -363,7 +369,7 @@ async function fetchNotices() {
                 <p class="task-name">{{ hw.title }}</p>
                 <span class="task-deadline">截止：{{ hw.deadline?.slice(5, 10) || '-' }}</span>
               </div>
-              <el-button size="small" type="warning" plain @click="router.push(`/student/homeworks/${hw.id}`)">提交</el-button>
+              <el-button size="small" type="warning" plain @click="router.push(`/student/homeworks?open=${hw.id}`)">提交</el-button>
             </div>
           </template>
           <p v-else class="task-empty">暂无待提交作业</p>

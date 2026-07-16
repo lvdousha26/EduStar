@@ -2,6 +2,8 @@ package com.cupk.module.ai.service;
 
 import com.cupk.common.exception.BusinessException;
 import com.cupk.common.infrastructure.ErrorCode;
+import com.cupk.security.CurrentUserInfo;
+import com.cupk.security.CurrentUserInfoHolder;
 import com.cupk.module.ai.config.DeepSeekConfig;
 import com.cupk.module.ai.dto.ToolResult;
 import com.cupk.module.ai.entity.AiChatMessage;
@@ -114,7 +116,10 @@ public class AiChatService {
             try { emitter.complete(); } catch (Exception ignored) {}
         });
 
+        CurrentUserInfo currentUserInfo = CurrentUserInfoHolder.optional().orElse(null);
+
         CompletableFuture.runAsync(() -> {
+            CurrentUserInfoHolder.set(currentUserInfo);
             try {
                 String reply = transactionTemplate.execute(status -> {
                     AiChatMessage userMsg = new AiChatMessage();
@@ -150,6 +155,8 @@ public class AiChatService {
                     emitter.send(SseEmitter.event().name("error").data("AI服务暂时不可用"));
                 } catch (IOException ignored) {}
                 emitter.completeWithError(e);
+            } finally {
+                CurrentUserInfoHolder.clear();
             }
         }, aiTaskExecutor);
 
@@ -263,13 +270,15 @@ public class AiChatService {
         }
 
         // Second pass: send results back to DeepSeek for natural language summary
+        String secondPassResponse;
         try {
-            callDeepSeekStream(messages, emitter, false);
+            secondPassResponse = callDeepSeekStream(messages, emitter, false);
         } catch (Exception e) {
             log.error("Second-pass DeepSeek call failed", e);
+            secondPassResponse = "";
         }
 
-        return extractTextContent(messages);
+        return secondPassResponse;
     }
 
     /**
@@ -277,7 +286,6 @@ public class AiChatService {
      */
     private boolean runStreamCall(List<Map<String, Object>> messages, SseEmitter emitter,
                                     Integer userId, String roleName) {
-        List<String> toolNames = new ArrayList<>();
         List<PendingToolCall> pendingToolCalls = new ArrayList<>();
 
         String result = callDeepSeekStream(messages, emitter, true, pendingToolCalls, false, roleName);
