@@ -56,3 +56,10 @@ app:
     api-key: your-deepseek-api-key-here
     api-url: https://api.deepseek.com/v1/chat/completions
     model: deepseek-chat
+
+# 安全相关开关
+edustar:
+  security:
+    # 是否接受固定的调试令牌 "dev-mock-token"（前端仅在 Vite DEV 模式下使用）。
+    # 生产环境必须保持 false，否则任何人带上该 token 即获得 TEACHER 权限。
+    dev-token-enabled: false

@@ -24,10 +24,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenService jwtTokenService;
     private final ObjectMapper objectMapper;
+    /**
+     * 是否接受固定调试令牌。前端只在 Vite 的 DEV 模式（import.meta.env.DEV）
+     * 下用它，后端原先却无条件放行，等于留了一个人人可用的后门：
+     * 带 Authorization: Bearer dev-mock-token 即获得 TEACHER 权限。
+     * 默认关闭，需要时显式配置 edustar.security.dev-token-enabled=true。
+     */
+    private final boolean devTokenEnabled;
 
-    public JwtAuthenticationFilter(JwtTokenService jwtTokenService, ObjectMapper objectMapper) {
+    public JwtAuthenticationFilter(JwtTokenService jwtTokenService, ObjectMapper objectMapper,
+                                   boolean devTokenEnabled) {
         this.jwtTokenService = jwtTokenService;
         this.objectMapper = objectMapper;
+        this.devTokenEnabled = devTokenEnabled;
     }
 
     @Override
@@ -51,7 +60,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             //如果JWT存在，就试着解析JWT，并且给当前请求授权
             if (token != null) {
                 final CurrentUserInfo currentUserInfo;
-                if ("dev-mock-token".equals(token)) {
+                if (devTokenEnabled && "dev-mock-token".equals(token)) {
                     currentUserInfo = new CurrentUserInfo(2, "devadmin", "开发管理员", 1, "TEACHER");
                 } else {
                     currentUserInfo = jwtTokenService.parseAccessToken(token);

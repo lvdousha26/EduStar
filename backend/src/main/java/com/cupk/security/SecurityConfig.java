@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -29,10 +30,11 @@ public class SecurityConfig {
     private final ObjectMapper objectMapper;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(JwtTokenService jwtTokenService, ObjectMapper objectMapper) {
+    public SecurityConfig(JwtTokenService jwtTokenService, ObjectMapper objectMapper,
+                          @Value("${edustar.security.dev-token-enabled:false}") boolean devTokenEnabled) {
         this.jwtTokenService = jwtTokenService;
         this.objectMapper = objectMapper;
-        this.jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtTokenService, objectMapper);
+        this.jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtTokenService, objectMapper, devTokenEnabled);
     }
 
     @Bean
